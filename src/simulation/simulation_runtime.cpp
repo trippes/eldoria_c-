@@ -4,12 +4,21 @@
 
 #include <limits>
 #include <stdexcept>
+#include <stdexcept>
 
 namespace eldoria::simulation
 {
 
 SimulationRuntime::SimulationRuntime(WorldClock& world_clock) noexcept
     : world_clock_{world_clock}
+{
+}
+
+SimulationRuntime::SimulationRuntime(
+    WorldClock& world_clock,
+    core::time::MonotonicClock& monotonic_clock) noexcept
+    : world_clock_{world_clock}
+    , monotonic_clock_{&monotonic_clock}
 {
 }
 
@@ -64,6 +73,45 @@ core::time::WorldTick SimulationRuntime::accumulate_elapsed(
     return newly_available_ticks;
 }
 
+core::time::WorldTick SimulationRuntime::accumulate_from_monotonic_clock()
+{
+    if (monotonic_clock_ == nullptr)
+    {
+        throw std::logic_error{"No monotonic clock is attached to SimulationRuntime"};
+    }
+
+    const auto current_sample = monotonic_clock_->now_nanoseconds();
+
+    if (!has_monotonic_sample_)
+    {
+        last_monotonic_sample_ = current_sample;
+        has_monotonic_sample_ = true;
+        return 0;
+    }
+
+    if (current_sample < last_monotonic_sample_)
+    {
+        throw std::logic_error{"Monotonic clock moved backwards"};
+    }
+
+    const auto elapsed_ns = current_sample - last_monotonic_sample_;
+    constexpr auto max_duration =
+        static_cast<std::uint64_t>(
+            std::numeric_limits<std::chrono::nanoseconds::rep>::max());
+
+    if (elapsed_ns > max_duration)
+    {
+        throw std::overflow_error{"Measured elapsed time exceeds nanoseconds range"};
+    }
+
+    const auto produced_ticks = accumulate_elapsed(
+        std::chrono::nanoseconds{
+            static_cast<std::chrono::nanoseconds::rep>(elapsed_ns)});
+
+    last_monotonic_sample_ = current_sample;
+    return produced_ticks;
+}
+
 bool SimulationRuntime::step_one_tick()
 {
     if (paused_ || pending_ticks_ == 0)
@@ -90,7 +138,18 @@ core::time::WorldTick SimulationRuntime::pending_ticks() const noexcept
 
 void SimulationRuntime::set_paused(bool paused) noexcept
 {
+    if (paused_ == paused)
+    {
+        return;
+    }
+
     paused_ = paused;
+
+    if (monotonic_clock_ != nullptr)
+    {
+        last_monotonic_sample_ = monotonic_clock_->now_nanoseconds();
+        has_monotonic_sample_ = true;
+    }
 }
 
 bool SimulationRuntime::is_paused() const noexcept
