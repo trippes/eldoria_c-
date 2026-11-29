@@ -26,6 +26,16 @@ Kabul:
 - açık kararlar listelenmiş,
 - ilk uygulama aşamasının sınırları tanımlanmış olmalıdır.
 
+## Dünya oturumu ve senaryo kapsamı
+
+Aynı dünya altyapısı üç başlangıç biçimini destekleyecektir:
+
+1. Her yeni kayıt için bağımsız prosedürel dünya.
+2. Birden fazla bağımsız kaydın kullanabileceği ortak/sabit dünya tanımı.
+3. Önceden hazırlanmış dünya ve başlangıç koşullarına sahip özel senaryo.
+
+Bu destek, ilk dünya üretim prototipinde World Definition ile World Instance/Save Game ayrımının doğrulanmasını gerektirir. Çok oyunculu ortak canlı dünya bu kapsamda değildir.
+
 ## Aşama 1 — Proje iskeleti ve geliştirme altyapısı
 
 Kapsam:
