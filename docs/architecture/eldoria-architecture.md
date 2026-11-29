@@ -152,6 +152,54 @@ Genel zaman hızlandırma çarpanları sunulmaz. Dinlenme, uyku veya bekleme gib
 
 Takvim, `World Definition` kapsamındadır. Her dünya kendi `WorldCalendar` tanımına ve sürümüne sahip olabilir. `WorldClock` yalnızca monoton tick değerini tutar; takvim bu değeri tarihe dönüştürür. Standart Eldoria takvimi 60 tick/saniye, 60 saniye/dakika, 60 dakika/saat, 24 saat/gün, 30 gün/ay ve 12 ay/yıl ölçeğini kullanır. Ayrıntılar ADR-0005'te tanımlanmıştır.
 
+
+
+### Zaman altyapısının modül sınırları
+
+Zaman sistemi, katmanlar arasındaki bağımlılık yönünü tersine çevirmemelidir:
+
+- **Core:** `WorldTick`, tick aralığı/değer türleri, taşma denetimli süre matematiği ve takvimden bağımsız temel zaman sözleşmeleri. Core, SDL veya oyun dünyası davranışını bilmez.
+- **Platform:** Monoton gerçek zaman kaynağının adaptörü. İlk uygulamada SDL3 performance counter kullanılabilir. Platform adaptörü geçen gerçek süreyi SimulationRuntime'a verir; WorldClock'u doğrudan değiştirmez.
+- **Simulation:** `SimulationRuntime`, `WorldClock`, `SimulationScheduler`, `ActionSystem` ve `TimeSkipController` sahipliği. Bu modül gerçek zaman kaynağına soyut arayüz üzerinden erişir.
+- **World Definition / World Foundation:** Sürümlenmiş `WorldCalendarDefinition` verisi ve dünya kimliği. Takvim tanımı dünya oturumunun yapılandırmasıdır; saat sayacı değildir.
+- **Persistence:** WorldInstance tick değeri, takvim tanımının kimliği/sürümü, devam eden aksiyonlar, bekleyen olaylar ve sistemlerin devam durumlarını kaydeder.
+- **Rendering:** Dünya zamanını ve gerekiyorsa görüntü interpolasyonu için sunulan snapshot verisini okur. Zamanı ilerletemez veya aksiyon tamamlayamaz.
+
+### Normal simülasyon adımının veri akışı
+
+1. Platform gerçek zaman adaptörü monoton sayaçtan yeni örnek alır.
+2. SimulationRuntime sayaç farkını gerçek süre biriktiricisine ekler.
+3. Biriktirici bir sabit adım eşiğine ulaştıkça SimulationRuntime bir simülasyon adımı yürütür.
+4. Adımın başlangıç/bitiş WorldTick aralığı belirlenir.
+5. Zamanlanmış olaylar, aksiyonlar ve etkin simülasyon sistemleri tanımlı faz/sıra kurallarıyla işlenir.
+6. WorldClock ilerletmesi yetkili yürütücü tarafından tam bir kez uygulanır.
+7. Render tarafına salt okunur ve tutarlı bir durum/snapshot sunulur.
+
+Uygulamada adımın olayları işleme ve saat commit sırası tek bir sözleşme olmalıdır. Sistemlerin bir kısmı saati önceden artırıp bir kısmının eski saati görmesi gibi belirsiz bir ara durum oluşmamalıdır. Önerilen sözleşme, adım aralığını açıkça `[start_tick, end_tick)` veya eşdeğer bir aralık olarak tüm sistemlere sunmak ve adım sonunda `end_tick` değerini otoriter saat olarak commit etmektir.
+
+### Zaman atlamasının veri akışı
+
+1. Kullanıcı arayüzü, izin verilen bir faaliyet bağlamında süre talebini ActionSystem/TimeSkipController'a iletir.
+2. TimeSkipController süreyi taşma denetimli biçimde WorldTick'e çevirir ve hedef tick'i belirler.
+3. Scheduler, hedef aralıktaki sıradaki olay zamanını bulur.
+4. Simülasyon sistemleri mevcut tick ile olay/ara hedef arasındaki aralığı kendi toplu ilerletme sözleşmeleriyle işler.
+5. Aynı tick'e ait olaylar deterministik öncelik ve kararlı kimlik sırasıyla yürütülür.
+6. Kritik olay politikası değerlendirilir. Kritik olay varsa zaman atlaması o olayın tutarlı biçimde işlendiği tick'te durdurulur.
+7. Kritik olay yoksa sonraki olay noktasına veya nihai hedef tick'e ilerlenir.
+8. Hedefe ulaşıldığında veya kesilme gerçekleştiğinde sonuç tutarlı bir dünya durumu olarak yayınlanır.
+
+Zaman atlaması, milyonlarca tick için her sistemi milyonlarca kez çalıştırma zorunluluğu getirmez. Her sistem, hangi zaman aralığında tam tick simülasyonu, hangi aralıkta analitik/toplu güncelleme yapabileceğini tanımlamalıdır. Bu optimizasyon, olayları veya simülasyon kurallarını atlama izni değildir.
+
+### Deterministik olay yürütme sözleşmesi
+
+Aynı WorldTick'te birden fazla olay gerçekleşebilir. Olay sistemi yalnızca önceliğe göre sıralanıp eşitlikte belirsiz konteyner sırasına bırakılmamalıdır. Her olay için kararlı kimlik veya monoton sıra numarası bulunmalıdır. Sıralama anahtarı en azından:
+1. `due_tick`,
+2. tanımlı olay önceliği,
+3. kararlı olay kimliği/sıra numarası
+alanlarını içermelidir.
+
+Olay işleme idempotent olmalı veya işlenme kaydıyla korunmalıdır. Kayıt yükleme ve zaman atlamasının kesilmesi, aynı olayın iki defa uygulanmasına yol açmamalıdır.
+
 ### 3.6 Persistence
 
 Dünya kimliği, üretim tohumu, üretilmiş temel veriler ve üretimden sonra gerçekleşen değişiklikleri kalıcı hâle getirir.
