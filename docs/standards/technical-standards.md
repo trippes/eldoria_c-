@@ -206,3 +206,73 @@ Kaynaklar:
 - https://github.com/catchorg/Catch2/blob/devel/docs/cmake-integration.md
 
 Bu inceleme API ve entegrasyon yaklaşımını destekler; derleyici, SDL3, CMake veya Catch2 sürümlerinin yerel MSYS2 UCRT64 ortamında kurulduğu ya da CI'da doğrulandığı anlamına gelmez.
+
+
+## 14. CMake, SDL3 ve Catch2 uygulama sözleşmeleri
+
+Bu bölüm Context7 üzerinden incelenen güncel proje dokümantasyonuna dayanır. Araçların kesin sürümleri, gerçek MSYS2 UCRT64 kurulumu ve CI üzerinde doğrulandıktan sonra ayrıca sabitlenecektir.
+
+### 14.1 CMake proje yapılandırması
+
+- Depoda paylaşılması gereken yapılandırma `CMakePresets.json` içinde tutulur.
+- `CMakeUserPresets.json` geliştiricinin makinesine özgü yerel ayarlar içindir ve Git'e eklenmez.
+- En azından Debug ve Release configure/build preset'leri sağlanır.
+- Test çalıştırma için test preset'i tanımlanır; CI yerel geliştirmeyle aynı preset ve hedefleri kullanır.
+- Preset'ler `binaryDir` değerini kaynak dizininden ayrı bir `build/` altına yönlendirir.
+- C++ standardı hedeflerde açıkça C++20 olarak belirtilir. Derleyici uzantıları kapatılır ve standardın zorunlu olduğu belirtilir.
+- Üçüncü taraf kütüphaneler hedef bazında bağlanır; küresel include/link ayarlarından kaçınılır.
+- Proje yapılandırması kullanıcıya özel VS Code ayarlarına veya elle tanımlanmış ortam değişkenlerine bağımlı olmamalıdır.
+- CMake'in asgari sürümü, kullanılan preset şeması ve komutları CI'da doğrulanan sürüme göre ilan edilir; doğrulanmamış sürüm numarası mimari belgede kesinleştirilmez.
+
+Örnek hedef ilkeleri (tam proje dosyası değil):
+
+```cmake
+cmake_minimum_required(VERSION <validated-version>)
+project(eldoria LANGUAGES CXX)
+
+add_library(eldoria_core)
+target_compile_features(eldoria_core PUBLIC cxx_std_20)
+set_target_properties(eldoria_core PROPERTIES
+    CXX_EXTENSIONS OFF
+)
+```
+
+### 14.2 SDL3 platform adaptörü
+
+- SDL3 yalnızca Platform/Infrastructure katmanında kullanılır.
+- İlk kullanım alanları pencere, giriş, platform olayları ve monoton yüksek çözünürlüklü zaman ölçümüdür.
+- `SDL_GetPerformanceCounter()` mevcut yüksek çözünürlüklü sayaç değerini verir.
+- `SDL_GetPerformanceFrequency()` sayaç frekansını (saniyedeki sayaç birimi) verir.
+- İki sayaç örneği arasındaki fark, frekansa bölünerek geçen gerçek saniyeye çevrilir.
+- SDL Wiki bu API'leri SDL 3.2.0'dan itibaren kullanılabilir olarak belirtir.
+- SDL sayaç değerleri mutlak tarih/saat değildir; yalnızca aynı sayaç kaynağındaki örneklerin farkı anlamlıdır.
+- Simülasyonun testleri SDL başlatılmasını gerektirmemelidir. Zaman kaynağı arayüz arkasında soyutlanır; testlerde kontrollü/sahte saat sağlanabilir.
+- Zamanlama doğruluğu için `SDL_Delay` veya görüntü kare hızına güvenilmez. Bekleme/pacing ayrı bir uygulama ayrıntısıdır; zamanın otoritesi yüksek çözünürlüklü sayaçtan ölçülen geçen süredir.
+
+### 14.3 Catch2 ve CTest
+
+- Catch2 v3 kullanılacaksa bağımlılık sürümü sabitlenir; hareketli `devel` dalı doğrudan bağımlılık olarak kullanılmaz.
+- Catch2 CMake hedefi test executable'ına hedef bazında bağlanır.
+- `include(CTest)`, `include(Catch)` ve `catch_discover_tests(<target>)` ile Catch2 testleri CTest tarafından keşfedilip çalıştırılabilir.
+- Testler birim, modül entegrasyonu, uzun süreli simülasyon ve performans kategorilerine ayrılır.
+- Deterministik simülasyon testleri sabit başlangıç durumu, sabit seed, kontrollü WorldTick ve kontrollü olay sırası kullanır.
+- Zaman testleri gerçek bekleme/sleep'e dayanmamalıdır; sahte saat veya doğrudan simülasyon adımı enjeksiyonu kullanmalıdır.
+- Gerçek zaman adaptörünün entegrasyon testi ayrı tutulur; duvar saati gecikmeleri birim testlerinin sonucunu etkilememelidir.
+- Zaman atlaması testleri olayların sırasını, tek kez işlenmesini, kritik kesilmeyi ve kayıt/yükleme devamlılığını doğrulamalıdır.
+
+### 14.4 Bağımlılık sürümleme ve doğrulama
+
+Context7 belgeleri API kullanımını ve entegrasyon yöntemlerini doğrulamak için kullanılır; tek başına kurulu paket veya yerel derleme kanıtı değildir. Bağımlılık sürümü ancak:
+1. hedef işletim sistemi ve derleyiciyle kurulabildiğinde,
+2. temiz CMake yapılandırması ve derlemesi geçtiğinde,
+3. test hedefleri çalıştığında,
+4. CI aynı sürüm ve yapılandırmayı doğruladığında
+proje standardında sabitlenmiş kabul edilir.
+
+İncelenen resmi kaynaklar:
+- SDL3 Performance Counter: https://wiki.libsdl.org/SDL3/SDL_GetPerformanceCounter
+- SDL3 Performance Frequency: https://wiki.libsdl.org/SDL3/SDL_GetPerformanceFrequency
+- SDL3 Timing FAQ: https://wiki.libsdl.org/SDL3/FAQDevelopment
+- CMake Presets: https://cmake.org/cmake/help/latest/guide/tutorial/Configuration%20and%20Cache%20Variables.html
+- CMake minimum version: https://cmake.org/cmake/help/latest/command/cmake_minimum_required.html
+- Catch2 CMake integration: https://github.com/catchorg/Catch2/blob/devel/docs/cmake-integration.md
