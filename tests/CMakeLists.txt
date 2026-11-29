@@ -16,7 +16,7 @@ add_executable(eldoria_time_tests
 
 target_link_libraries(eldoria_time_tests
     PRIVATE
-        eldoria::core
+        eldoria::simulation
         Catch2::Catch2WithMain
 )
 
