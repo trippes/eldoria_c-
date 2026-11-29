@@ -67,6 +67,35 @@ Kabul:
 - Core üst seviye oyun modüllerine bağımlı olmamalı,
 - deterministik ve sınır durum testleri geçmelidir.
 
+
+
+## Aşama 2B — Dünya zamanı ve takvim temeli
+
+Bu aşama Core zaman türlerinden sonra, dünya üretimi ve canlı simülasyon sistemlerinden önce yürütülür.
+
+Kapsam:
+- `WorldTick` ve `WorldClock`,
+- monoton gerçek zaman adaptörü,
+- 60 Hz sabit simülasyon adımı ve carry accumulator,
+- pause sözleşmesi,
+- World Definition'a bağlı `WorldCalendar`,
+- deterministik `SimulationScheduler`,
+- temel `ActionSystem` zaman sözleşmesi,
+- kontrollü `TimeSkipController` prototipi,
+- zaman ve aksiyon durumlarının kayıt sözleşmesi.
+
+Kabul:
+- 60 gerçek saniye 3.600 tick üretmeli,
+- render FPS değişiminde zaman doğruluğu korunmalı,
+- biriken süre kaybolmamalı,
+- pause ve uygulama kapalıyken dünya zamanı ilerlememeli,
+- farklı takvim tanımları aynı WorldTick altyapısını kullanmalı,
+- zaman atlaması olayları işlemeli ve kritik olayda kesilebilmeli,
+- aksiyonlar dünya saatini değiştirmeden ilerlemeli,
+- olay ve aksiyonlar kayıt/yükleme testleriyle doğrulanmalıdır.
+
+Bu aşama tamamlanmadan ekonomi, ekoloji, NPC faaliyetleri veya uzun süreli dünya simülasyonları kendi zaman mekanizmalarını geliştirmemelidir. Bütün bu sistemler ortak WorldClock ve zaman sözleşmelerini kullanmalıdır.
+
 ## Aşama 3 — Bölgesel dünya koordinatları ve adresleme
 
 Kapsam:
