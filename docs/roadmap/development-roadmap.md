@@ -1,0 +1,214 @@
+# Eldoria — Geliştirme Yol Haritası
+
+- Durum: Aşama 0 planı
+- Sürüm: 0.1
+
+## Geliştirme ilkeleri
+
+- Dünya, oyuncudan önce geliştirilir.
+- Her aşama ölçülebilir bir çıktı üretir.
+- Bir aşama, kendi otomatik testleri ve kabul koşulları sağlanmadan tamamlanmış sayılmaz.
+- Görsel altyapı simülasyonla paralel ilerler; ilk hedefi teknik gözlem ve doğrulamadır.
+- Python tabanlı önceki Eldoria çalışmaları tasarım ve davranış referansıdır; yeni C++ projesine doğrudan kod veya mimari kopyalanmaz.
+- Eldoria Engine ayrı bir projedir; bu depo onunla karıştırılmaz.
+
+## Aşama 0 — Mimari ve teknik standartlar
+
+Çıktılar:
+- mimari tasarım belgesi,
+- teknik standartlar,
+- mimari karar kayıtları,
+- modül bağımlılık kuralları,
+- aşamalı yol haritası.
+
+Kabul:
+- temel kararlar kayıt altına alınmış,
+- açık kararlar listelenmiş,
+- ilk uygulama aşamasının sınırları tanımlanmış olmalıdır.
+
+## Aşama 1 — Proje iskeleti ve geliştirme altyapısı
+
+Kapsam:
+- CMake tabanlı C++20 proje iskeleti,
+- derleyici ve araç zinciri doğrulaması,
+- temel uygulama hedefi,
+- Catch2 test hedefi,
+- clang-format ve clang-tidy yapılandırması,
+- ilk CI iş akışı,
+- bağımlılık yönetimi ve build klasörü düzeni.
+
+Kabul:
+- temiz checkout üzerinden belgelenmiş komutlarla derleme yapılabilmeli,
+- test hedefi çalışmalı,
+- Debug ve Release yapılandırmaları doğrulanmalı,
+- CI aynı temel kontrolleri çalıştırmalıdır.
+
+## Aşama 2 — Core temeli
+
+Kapsam:
+- temel türler ve kimlikler,
+- matematik temelleri,
+- deterministik rastgele sayı üretimi,
+- zaman soyutlamaları,
+- hata ve tanılama altyapısı.
+
+Kabul:
+- modüller Core'u kullanabilmeli,
+- Core üst seviye oyun modüllerine bağımlı olmamalı,
+- deterministik ve sınır durum testleri geçmelidir.
+
+## Aşama 3 — Bölgesel dünya koordinatları ve adresleme
+
+Kapsam:
+- World kimliği,
+- kıta ve bölge kimlikleri,
+- bölge/yerel alan adresleme,
+- komşuluk ve sınır sözleşmeleri,
+- chunk adresleme için ilk tasarım.
+
+Kabul:
+- dünya alanları çakışmasız adreslenebilmeli,
+- komşu bölgelerin sınırları tutarlı olmalı,
+- koordinat dönüşümleri test edilmelidir.
+
+## Aşama 4 — Prosedürel üretim çekirdeği
+
+Kapsam:
+- dünya seed'i ve alt seed politikası,
+- üretim aşaması arayüzleri,
+- deterministik üretim grafiği,
+- üretim yapılandırması ve sürümleme.
+
+Kabul:
+- aynı sürüm ve aynı girdiler aynı üretim sonucunu vermeli,
+- farklı seed'ler kontrollü biçimde farklı sonuçlar üretebilmeli,
+- üretim aşamaları bağımsız test edilebilmelidir.
+
+## Aşama 5 — Kıtalar ve büyük ölçekli coğrafya
+
+Kapsam:
+- kıta yerleşimi,
+- büyük ölçekli arazi biçimleri,
+- dağ sıraları ve havzalar,
+- deniz ve kara dağılımı,
+- nehir havzaları için temel veri.
+
+Kabul:
+- birden fazla kıta üretilebilmeli,
+- coğrafi veriler tutarlı olmalı,
+- sınır ve komşuluk testleri geçmelidir.
+
+## Aşama 6 — İklim ve biyomlar
+
+Kapsam:
+- sıcaklık ve yağış girdileri,
+- mevsimsel parametreler,
+- yükselti ve coğrafyanın iklime etkisi,
+- biyom sınıflandırması.
+
+Kabul:
+- biyom dağılımı girdilerle tutarlı olmalı,
+- iklim ve coğrafya arasındaki kurallar test edilebilmelidir.
+
+## Aşama 7 — Ekoloji ve canlı sistemlerinin temeli
+
+Kapsam:
+- bitki toplulukları,
+- hayvan popülasyonları,
+- habitat ve yaşam koşulları,
+- basit ekolojik etkileşimler.
+
+Kabul:
+- popülasyonlar zaman adımlarıyla değişebilmeli,
+- temel ekolojik sınırlar ve geçişler test edilmelidir.
+
+## Aşama 8 — Kaynaklar ve doğal döngüler
+
+Kapsam:
+- doğal kaynak stokları,
+- yenilenme ve tüketim,
+- kaynakların biyom/coğrafya ilişkisi,
+- bölgesel kaynak muhasebesi.
+
+Kabul:
+- kaynak miktarları kurallara göre değişmeli,
+- tüketim ve yenilenme dengeleri izlenebilmelidir.
+
+## Aşama 9 — Hibrit simülasyon altyapısı
+
+Kapsam:
+- simülasyon ayrıntı seviyeleri,
+- etkin/uzak bölge yönetimi,
+- özet simülasyon ve zaman atlatma,
+- bölge yeniden etkinleştirme,
+- olay önceliği ve catch-up kuralları.
+
+Kabul:
+- bölge ayrıntı seviyesi değiştirirken durum kaybı olmamalı,
+- uzak zaman ilerlemesi tanımlı kurallarla hesaplanmalı,
+- önemli olaylar uzak bölgelerde de korunmalıdır.
+
+## Aşama 10 — Yerleşimler ve toplumlar
+
+Kapsam:
+- yerleşim koşulları,
+- nüfus ve ihtiyaçlar,
+- üretim ve tüketim,
+- topluluk yapıları,
+- yerleşimler arası ilişkiler.
+
+Kabul:
+- yerleşimler dünya koşullarına bağlı biçimde var olabilmeli,
+- nüfus ve kaynak değişimleri izlenebilmelidir.
+
+## Aşama 11 — NPC ve canlı faaliyetleri
+
+Kapsam:
+- bireysel varlık modeli,
+- ihtiyaç ve faaliyetler,
+- hareket ve görev davranışları,
+- yerel etkileşimler,
+- uzak bölgelerde toplulaştırılmış faaliyetler.
+
+Kabul:
+- bireysel ve toplulaştırılmış davranışlar arasında tutarlı geçiş sağlanmalıdır.
+
+## Aşama 12 — Kalıcılık ve dünya devamlılığı
+
+Kapsam:
+- dünya kaydetme/yükleme,
+- seed ve üretim sürümü,
+- değişiklik kayıtları,
+- kayıt sürümleme,
+- bozuk kayıt yönetimi.
+
+Kabul:
+- kaydedilen dünya yeniden yüklendiğinde temel durumu korumalı,
+- prosedürel temel ile sonradan değişiklikler doğru birleştirilmelidir.
+
+## Görsel altyapı — Paralel teknik hat
+
+Bu hat Aşama 1'den itibaren kontrollü biçimde ilerler:
+
+1. SDL3 ile pencere ve giriş doğrulaması,
+2. basit debug çizim altyapısı,
+3. dünya koordinatlarını debug görünümünde gösterme,
+4. yükseklik, biyom ve bölge verisini görselleştirme,
+5. chunk yükleme ve simülasyon ayrıntı seviyelerini gösterme,
+6. performans sayaçları ve debug panelleri.
+
+Bu hat, dünya simülasyonu aşamalarını bloke etmemelidir. Nihai renderer ve grafik API'si teknik prototip ve donanım uyumluluğu değerlendirmesinden sonra seçilir.
+
+## Aşama geçiş kuralı
+
+Her aşama için ayrı bir çalışma kaydı hazırlanır:
+
+- amaç ve kapsam,
+- değiştirilecek modüller,
+- bağımlılıklar,
+- test planı,
+- kabul ölçütleri,
+- performans beklentisi,
+- tamamlanma ve bilinen sınırlamalar.
+
+Bir aşamanın sonraki aşamaya geçişi, kodun derlenmesinin ötesinde test ve kabul kanıtı gerektirir.
