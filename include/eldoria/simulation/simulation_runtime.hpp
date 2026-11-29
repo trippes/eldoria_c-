@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] core::time::WorldTick pending_ticks() const noexcept;
 
-    void set_paused(bool paused) noexcept;
+    void set_paused(bool paused);
 
     [[nodiscard]] bool is_paused() const noexcept;
 
