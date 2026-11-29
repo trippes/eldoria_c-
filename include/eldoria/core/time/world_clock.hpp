@@ -2,6 +2,8 @@
 
 #include "eldoria/core/time/world_tick.hpp"
 
+#include <stdexcept>
+
 namespace eldoria::simulation
 {
 class SimulationRuntime;
@@ -34,7 +36,7 @@ private:
     {
         if (target_tick < current_tick_)
         {
-            throw "WorldClock cannot move backwards";
+            throw std::logic_error{"WorldClock cannot move backwards"};
         }
 
         current_tick_ = target_tick;
