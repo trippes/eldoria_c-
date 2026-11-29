@@ -13,7 +13,7 @@ SimulationRuntime::SimulationRuntime(core::time::WorldClock& world_clock) noexce
 {
 }
 
-core::time::WorldTick SimulationRuntime::advance_elapsed(
+core::time::WorldTick SimulationRuntime::accumulate_elapsed(
     std::chrono::nanoseconds elapsed)
 {
     if (elapsed.count() < 0)
@@ -50,19 +50,42 @@ core::time::WorldTick SimulationRuntime::advance_elapsed(
         throw std::overflow_error{"Elapsed time exceeds the WorldTick range"};
     }
 
-    const auto ticks_to_advance = whole_ticks + fractional_ticks;
-    const auto current_tick = world_clock_.now();
+    const auto newly_available_ticks = whole_ticks + fractional_ticks;
 
-    if (ticks_to_advance > max_tick - current_tick)
+    if (newly_available_ticks > max_tick - pending_ticks_)
+    {
+        throw std::overflow_error{"Pending simulation tick counter overflow"};
+    }
+
+    // Commit only after all arithmetic and range checks have succeeded.
+    pending_ticks_ += newly_available_ticks;
+    fractional_tick_numerator_ = next_fractional_numerator;
+
+    return newly_available_ticks;
+}
+
+bool SimulationRuntime::step_one_tick()
+{
+    if (paused_ || pending_ticks_ == 0)
+    {
+        return false;
+    }
+
+    const auto current_tick = world_clock_.now();
+    if (current_tick == std::numeric_limits<core::time::WorldTick>::max())
     {
         throw std::overflow_error{"WorldClock tick counter overflow"};
     }
 
-    // Commit state only after every range check succeeds.
-    world_clock_.advance_to(current_tick + ticks_to_advance);
-    fractional_tick_numerator_ = next_fractional_numerator;
+    world_clock_.advance_to(current_tick + 1);
+    --pending_ticks_;
 
-    return ticks_to_advance;
+    return true;
+}
+
+core::time::WorldTick SimulationRuntime::pending_ticks() const noexcept
+{
+    return pending_ticks_;
 }
 
 void SimulationRuntime::set_paused(bool paused) noexcept
