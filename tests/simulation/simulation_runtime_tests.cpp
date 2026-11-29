@@ -1,3 +1,4 @@
+#include "eldoria/core/time/monotonic_clock.hpp"
 #include "eldoria/simulation/world_clock.hpp"
 #include "eldoria/simulation/simulation_runtime.hpp"
 
@@ -6,6 +7,28 @@
 #include <chrono>
 #include <limits>
 #include <stdexcept>
+
+namespace
+{
+
+class FakeMonotonicClock final : public eldoria::core::time::MonotonicClock
+{
+public:
+    [[nodiscard]] std::uint64_t now_nanoseconds() noexcept override
+    {
+        return current_time_;
+    }
+
+    void set_time(std::uint64_t time) noexcept
+    {
+        current_time_ = time;
+    }
+
+private:
+    std::uint64_t current_time_{0};
+};
+
+} // namespace
 
 using eldoria::simulation::WorldClock;
 using eldoria::core::time::WorldTick;
@@ -126,3 +149,83 @@ TEST_CASE("World clock overflow is rejected without consuming a pending tick")
     REQUIRE(runtime.pending_ticks() == 60);
 }
 
+
+TEST_CASE("Monotonic clock sampling establishes a baseline before accumulating time")
+{
+    WorldClock clock;
+    FakeMonotonicClock real_time;
+    SimulationRuntime runtime{clock, real_time};
+
+    real_time.set_time(5'000'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 0);
+    REQUIRE(runtime.pending_ticks() == 0);
+
+    real_time.set_time(6'000'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 60);
+    REQUIRE(runtime.pending_ticks() == 60);
+    REQUIRE(clock.now() == 0);
+}
+
+TEST_CASE("Monotonic clock sampling preserves fractional tick time")
+{
+    WorldClock clock;
+    FakeMonotonicClock real_time;
+    SimulationRuntime runtime{clock, real_time};
+
+    static_cast<void>(runtime.accumulate_from_monotonic_clock());
+
+    for (int sample = 1; sample <= 100; ++sample)
+    {
+        real_time.set_time(static_cast<std::uint64_t>(sample) * 10'000'000ULL);
+        static_cast<void>(runtime.accumulate_from_monotonic_clock());
+    }
+
+    REQUIRE(runtime.pending_ticks() == 60);
+}
+
+TEST_CASE("Pause and resume reset the monotonic sampling baseline")
+{
+    WorldClock clock;
+    FakeMonotonicClock real_time;
+    SimulationRuntime runtime{clock, real_time};
+
+    static_cast<void>(runtime.accumulate_from_monotonic_clock());
+    real_time.set_time(1'000'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 60);
+
+    runtime.set_paused(true);
+    real_time.set_time(11'000'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 0);
+    REQUIRE(runtime.pending_ticks() == 60);
+
+    runtime.set_paused(false);
+    real_time.set_time(12'000'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 60);
+    REQUIRE(runtime.pending_ticks() == 120);
+}
+
+TEST_CASE("A backwards monotonic clock sample is rejected")
+{
+    WorldClock clock;
+    FakeMonotonicClock real_time;
+    SimulationRuntime runtime{clock, real_time};
+
+    real_time.set_time(2'000'000'000ULL);
+    static_cast<void>(runtime.accumulate_from_monotonic_clock());
+
+    real_time.set_time(1'000'000'000ULL);
+    REQUIRE_THROWS_AS(
+        runtime.accumulate_from_monotonic_clock(),
+        std::logic_error);
+    REQUIRE(runtime.pending_ticks() == 0);
+}
+
+TEST_CASE("Sampling without an attached monotonic clock is rejected")
+{
+    WorldClock clock;
+    SimulationRuntime runtime{clock};
+
+    REQUIRE_THROWS_AS(
+        runtime.accumulate_from_monotonic_clock(),
+        std::logic_error);
+}
