@@ -9,7 +9,6 @@ project(Eldoria
 option(ELDORIA_BUILD_TESTS "Build Eldoria automated tests" ON)
 
 add_library(eldoria_core
-    src/core/time/world_clock.cpp
     src/simulation/simulation_runtime.cpp
 )
 
