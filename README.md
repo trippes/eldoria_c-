@@ -42,3 +42,15 @@ ctest --preset release
 ## Mimari belgeler
 
 Mimari kararlar ve geliştirme yol haritası `docs/` altında tutulur.
+
+## Current time-core implementation
+
+The initial implementation includes `WorldTick`, the read-only `WorldClock`
+interface, and `SimulationRuntime` for converting elapsed real time into
+60 Hz world ticks. Fractional tick time is retained across updates, pause
+ignores elapsed time, and invalid durations or tick-counter overflow are
+rejected before state is committed.
+
+The runtime currently provides the clock-driving foundation only. Calendar
+conversion, event scheduling, action execution, time skipping, persistence,
+and per-system simulation stepping remain subsequent implementation stages.
