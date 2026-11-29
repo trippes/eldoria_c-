@@ -135,20 +135,27 @@ core::time::WorldTick SimulationRuntime::pending_ticks() const noexcept
     return pending_ticks_;
 }
 
-void SimulationRuntime::set_paused(bool paused) noexcept
+void SimulationRuntime::set_paused(bool paused)
 {
     if (paused_ == paused)
     {
         return;
     }
 
-    paused_ = paused;
-
     if (monotonic_clock_ != nullptr)
     {
+        // Account for the final running interval before entering pause.
+        if (!paused_ && has_monotonic_sample_)
+        {
+            static_cast<void>(accumulate_from_monotonic_clock());
+        }
+
+        // On resume, establish a fresh baseline so paused time is discarded.
         last_monotonic_sample_ = monotonic_clock_->now_nanoseconds();
         has_monotonic_sample_ = true;
     }
+
+    paused_ = paused;
 }
 
 bool SimulationRuntime::is_paused() const noexcept
