@@ -229,3 +229,34 @@ TEST_CASE("Sampling without an attached monotonic clock is rejected")
         runtime.accumulate_from_monotonic_clock(),
         std::logic_error);
 }
+
+TEST_CASE("Monotonic sampling is independent of sample partitioning")
+{
+    WorldClock single_sample_clock;
+    FakeMonotonicClock single_sample_source;
+    SimulationRuntime single_sample_runtime{
+        single_sample_clock,
+        single_sample_source};
+    static_cast<void>(single_sample_runtime.accumulate_from_monotonic_clock());
+    single_sample_source.set_time(1'000'000'000ULL);
+    static_cast<void>(single_sample_runtime.accumulate_from_monotonic_clock());
+
+    WorldClock partitioned_clock;
+    FakeMonotonicClock partitioned_source;
+    SimulationRuntime partitioned_runtime{
+        partitioned_clock,
+        partitioned_source};
+    static_cast<void>(partitioned_runtime.accumulate_from_monotonic_clock());
+
+    for (std::uint64_t sample = 1; sample <= 60; ++sample)
+    {
+        partitioned_source.set_time(sample * 16'666'666ULL);
+        static_cast<void>(partitioned_runtime.accumulate_from_monotonic_clock());
+    }
+    partitioned_source.set_time(1'000'000'000ULL);
+    static_cast<void>(partitioned_runtime.accumulate_from_monotonic_clock());
+
+    REQUIRE(partitioned_runtime.pending_ticks() ==
+        single_sample_runtime.pending_ticks());
+    REQUIRE(partitioned_runtime.pending_ticks() == 60);
+}
