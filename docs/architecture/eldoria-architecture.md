@@ -32,13 +32,48 @@ Temel hedefler:
 | Oyun motoru yaklaşımı | Hazır oyun motoru kullanılmayacak; oyun altyapısı proje içinde geliştirilecek |
 | Dünya üretimi | Prosedürel |
 | Dünya ölçeği | Birden fazla kıta ve çok sayıda bölge |
-| Dünya geometrisi | Bölgesel (regional); küresel gezegen veya sonsuz düzlem kararı verilmiş değildir |
+| Dünya geometrisi | Bölgesel (regional); dünya, kıta ve coğrafi bölge hiyerarşisiyle temsil edilir |
+| Dünya oturumu türleri | Bağımsız prosedürel oturumlar ve ortak/sabit dünya tanımları birlikte desteklenir |
+| Senaryo desteği | Önceden tanımlanmış dünya ve başlangıç senaryoları desteklenir |
+| Oturum durumu | Dünya tanımı/başlangıç durumu ile her oyun kaydının ilerleyen durumu ayrıdır |
 | Dünya hiyerarşisi | Dünya → kıtalar → coğrafi bölgeler → yerel alanlar → chunk/hücre/nesne |
 | Uzak dünya simülasyonu | Hibrit; simülasyon ayrıntısı uzaklığa ve etkinlik önemine göre değişir |
 | Görsel altyapı | Dünya simülasyonuyla paralel geliştirilecek |
 | Simülasyon-görsel ayrımı | Simülasyon, renderer olmadan çalışabilmeli |
 | İlk görsellerin amacı | Dünya üretimi ve simülasyonunu teknik olarak gözlemlemek ve doğrulamak |
 | İlk geliştirme önceliği | Yaşayan dünya; menü, karakter sunumu ve animasyon değil |
+
+## 2.1 Dünya oturumu ve dünya tanımı modeli
+
+Eldoria aynı dünya altyapısını kullanan birden fazla dünya başlatma biçimini destekleyecektir:
+
+- **Bağımsız prosedürel oturum:** Yeni oyun kaydı için yeni bir dünya seed'i ve üretim yapılandırması kullanılır. Her kayıt kendi dünya durumunu ve ilerleyişini taşır.
+- **Ortak/sabit dünya tanımı:** Birden fazla oturum aynı dünya tanımını ve aynı başlangıç koşullarını kullanabilir. Tek oyunculu kayıtlar yine birbirinden bağımsız ilerleyebilir.
+- **Özel senaryo:** Önceden hazırlanmış coğrafya, yerleşimler, topluluklar, tarihsel başlangıç durumu ve senaryo kuralları yüklenebilir.
+
+Bu seçenekler ayrı dünya motorları değildir. Aynı World Foundation, World Generation, Simulation ve Persistence altyapısının farklı yapılandırmalarıdır.
+
+### Dünya tanımı ile oyun oturumu ayrımı
+
+- **World Definition:** Dünya kimliği, üretim seed'i, üretim algoritması sürümü, üretim parametreleri ve varsa senaryo tanımı.
+- **World Instance / Session:** Belirli bir oyunun canlı dünya durumu, simülasyon zamanı, olayları ve değişiklikleri.
+- **Save Game:** Bir oturumun devam ettirilebilmesi için gereken kalıcı durum ve referanslar.
+
+Aynı World Definition birden fazla bağımsız World Instance tarafından kullanılabilir. Bu oturumlar aynı başlangıç koşullarından doğsalar da oyuncu kararları ve simülasyon ilerleyişiyle birbirlerinden ayrışabilir.
+
+Ortak dünya tanımı, kendi başına eşzamanlı çok oyunculu veya oyuncular arasında paylaşılan canlı dünya anlamına gelmez. Kalıcı çevrimiçi dünya, ağ otoritesi, eşzamanlama ve çok oyunculu kuralları ileride ayrı mimari karar gerektirir.
+
+### Tekrarlanabilir üretim
+
+Aynı dünya tanımını yeniden oluşturmak için en azından şu bilgiler sürümlenmelidir:
+
+- dünya seed'i,
+- dünya üretim algoritması sürümü,
+- üretim parametreleri ve yapılandırması,
+- kullanılan içerik/veri tanımlarının sürümü,
+- gerekiyorsa senaryo kimliği ve sürümü.
+
+Aynı seed tek başına gelecekteki bütün sürümlerde bit düzeyinde aynı sonucu garanti etmez. Algoritma ve içerik sürümleri de eşleşmelidir. Üretim sonrası değişiklikler seed'den yeniden türetilmeye çalışılmamalı; oturum kaydında korunmalıdır.
 
 ## 3. Mimari katmanlar
 
