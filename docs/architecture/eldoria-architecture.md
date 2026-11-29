@@ -138,6 +138,20 @@ Oluşturulmuş dünya durumunun zaman içinde değişmesini sağlar:
 
 Simülasyon kuralları görsel kare hızına bağlanamaz. Görsel FPS ile simülasyon zamanı farklı kavramlardır.
 
+
+
+## 3.5.1 Dünya zamanı ve aksiyon süreleri
+
+Eldoria'nın dünya zamanı aksiyonlardan bağımsızdır. Her World Instance tek bir otoriter `WorldClock` taşır. Normal oyun akışında `SimulationRuntime`, monoton gerçek zaman kaynağından geçen süreyi ölçer ve 1/60 saniyelik sabit simülasyon adımları üretir. Her adım dünya saatini bir tick ilerletir. 60 tick bir oyun içi saniyedir; normal akışta gerçek zaman ve oyun zamanı 1:1 ilerler.
+
+Tick çözünürlüğü, bütün alt sistemlerin güncelleme frekansı değildir. Render FPS'si simülasyon zamanını belirlemez. Simülasyon geride kaldığında birikmiş süre korunur (carry); kare başına çalışma sınırı yalnızca iş yükünü bölebilir, zaman borcunu silemez. Pause dünya simülasyonunu durdurur. Oyun kapalıyken offline ilerleme yoktur.
+
+Oyuncu ve NPC aksiyonları kendi saatlerini oluşturmaz; başlangıç/bitiş tick'leri veya geçen dünya tick aralığı üzerinden ilerler. Sabit süreli faaliyetler hedef tick ile, değişken hızlı faaliyetler ise kendi ilerleme fonksiyonlarıyla temsil edilebilir. Hareket gibi sürekli sistemler geçen simülasyon süresini kullanır; adım başına global saate süre eklemez.
+
+Genel zaman hızlandırma çarpanları sunulmaz. Dinlenme, uyku veya bekleme gibi bağlamlarda oyuncu bir süre seçebilir. `TimeSkipController`, hedef tick'i hesaplar ve ortak simülasyonun aradaki olayları işlemesini ister. Dünya saati, aralık işlenmeden doğrudan hedefe taşınamaz. Olay noktaları deterministik sırayla işlenir; uzak sistemler tanımlı toplu ilerletme kullanabilir. Oyuncuyu doğrudan ilgilendiren kritik olay zaman atlamasını keser; ilgisiz uzak olaylar tek başına kesmez.
+
+Takvim, `World Definition` kapsamındadır. Her dünya kendi `WorldCalendar` tanımına ve sürümüne sahip olabilir. `WorldClock` yalnızca monoton tick değerini tutar; takvim bu değeri tarihe dönüştürür. Standart Eldoria takvimi 60 tick/saniye, 60 saniye/dakika, 60 dakika/saat, 24 saat/gün, 30 gün/ay ve 12 ay/yıl ölçeğini kullanır. Ayrıntılar ADR-0005'te tanımlanmıştır.
+
 ### 3.6 Persistence
 
 Dünya kimliği, üretim tohumu, üretilmiş temel veriler ve üretimden sonra gerçekleşen değişiklikleri kalıcı hâle getirir.
