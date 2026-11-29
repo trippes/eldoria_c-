@@ -8,7 +8,7 @@
 namespace eldoria::simulation
 {
 
-SimulationRuntime::SimulationRuntime(core::time::WorldClock& world_clock) noexcept
+SimulationRuntime::SimulationRuntime(WorldClock& world_clock) noexcept
     : world_clock_{world_clock}
 {
 }
