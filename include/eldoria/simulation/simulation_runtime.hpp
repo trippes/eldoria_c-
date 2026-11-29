@@ -1,6 +1,6 @@
 #pragma once
 
-#include "eldoria/core/time/world_clock.hpp"
+#include "eldoria/simulation/world_clock.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -16,7 +16,7 @@ namespace eldoria::simulation
 class SimulationRuntime final
 {
 public:
-    explicit SimulationRuntime(core::time::WorldClock& world_clock) noexcept;
+    explicit SimulationRuntime(WorldClock& world_clock) noexcept;
 
     /// Accumulates elapsed real time and returns the number of newly produced
     /// whole ticks. Fractional tick time and pending whole ticks are carried.
