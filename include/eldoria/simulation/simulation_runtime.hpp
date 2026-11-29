@@ -8,24 +8,27 @@
 namespace eldoria::simulation
 {
 
-/// Converts measured real elapsed time into the world's fixed 60-tick/second
-/// timeline. The runtime is the only component allowed to advance WorldClock.
+/// Converts measured real elapsed time into available fixed 60 Hz world ticks.
 ///
-/// Fractional tick time is carried between calls. Elapsed time is never
-/// discarded to enforce a per-call update limit; system execution and
-/// catch-up budgeting will be layered on top of this clock driver later.
+/// Elapsed-time accumulation and simulation-step execution are deliberately
+/// separate. Newly produced ticks remain pending until step_one_tick() is
+/// called, so the world clock never moves ahead of executed simulation steps.
 class SimulationRuntime final
 {
 public:
     explicit SimulationRuntime(core::time::WorldClock& world_clock) noexcept;
 
-    /// Advances the clock for the supplied elapsed real time.
-    ///
-    /// Returns the number of whole world ticks produced by this call.
-    /// While paused, elapsed time is ignored and no fractional time accrues.
-    /// Negative durations and tick overflow are rejected.
-    [[nodiscard]] core::time::WorldTick advance_elapsed(
+    /// Accumulates elapsed real time and returns the number of newly produced
+    /// whole ticks. Fractional tick time and pending whole ticks are carried.
+    /// While paused, elapsed time is ignored.
+    [[nodiscard]] core::time::WorldTick accumulate_elapsed(
         std::chrono::nanoseconds elapsed);
+
+    /// Executes one clock step if a tick is pending.
+    /// Returns false when no complete tick is available.
+    [[nodiscard]] bool step_one_tick();
+
+    [[nodiscard]] core::time::WorldTick pending_ticks() const noexcept;
 
     void set_paused(bool paused) noexcept;
 
@@ -36,6 +39,7 @@ private:
 
     core::time::WorldClock& world_clock_;
     std::uint64_t fractional_tick_numerator_{0};
+    core::time::WorldTick pending_ticks_{0};
     bool paused_{false};
 };
 
