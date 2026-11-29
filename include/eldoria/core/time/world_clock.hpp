@@ -32,7 +32,7 @@ public:
 private:
     friend class eldoria::simulation::SimulationRuntime;
 
-    constexpr void advance_to(WorldTick target_tick)
+    void advance_to(WorldTick target_tick)
     {
         if (target_tick < current_tick_)
         {
