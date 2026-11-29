@@ -53,6 +53,14 @@ clock by exactly one tick; pause prevents both new time accumulation and
 simulation-step execution. Invalid durations and tick-counter overflow are
 rejected before state is committed.
 
-The runtime currently provides the clock-driving foundation only. Calendar
-conversion, event scheduling, action execution, time skipping, persistence,
-and per-system simulation stepping remain subsequent implementation stages.
+The runtime currently provides the clock-driving foundation only. A
+platform-independent `MonotonicClock` contract can supply monotonic nanosecond
+samples to `SimulationRuntime`; the first sample establishes a baseline, and
+subsequent samples are converted into elapsed time. Pause/resume resets that
+baseline so paused wall time is not accumulated. The current tests use a
+controlled fake clock. A production platform adapter (including any SDL3
+integration) has not been added yet.
+
+Calendar conversion, event scheduling, action execution, time skipping,
+persistence, and per-system simulation stepping remain subsequent
+implementation stages.
