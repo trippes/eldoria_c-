@@ -4,7 +4,6 @@
 
 #include <limits>
 #include <stdexcept>
-#include <stdexcept>
 
 namespace eldoria::simulation
 {
