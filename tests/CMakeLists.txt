@@ -10,7 +10,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(Catch2)
 
 add_executable(eldoria_time_tests
-    core/time/world_clock_tests.cpp
+    simulation/world_clock_tests.cpp
     simulation/simulation_runtime_tests.cpp
 )
 
