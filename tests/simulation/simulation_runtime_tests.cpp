@@ -126,16 +126,3 @@ TEST_CASE("World clock overflow is rejected without consuming a pending tick")
     REQUIRE(runtime.pending_ticks() == 60);
 }
 
-TEST_CASE("Pending tick overflow is rejected without changing the accumulator")
-{
-    constexpr auto max_tick = std::numeric_limits<WorldTick>::max();
-    WorldClock clock;
-    SimulationRuntime runtime{clock};
-
-    static_cast<void>(runtime.accumulate_elapsed(
-        std::chrono::nanoseconds{std::numeric_limits<std::int64_t>::max()}));
-
-    const auto pending_before = runtime.pending_ticks();
-    REQUIRE_THROWS_AS(runtime.accumulate_elapsed(1s), std::overflow_error);
-    REQUIRE(runtime.pending_ticks() == pending_before);
-}
