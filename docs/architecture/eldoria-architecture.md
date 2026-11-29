@@ -1,0 +1,250 @@
+# Eldoria — Mimari Tasarım Belgesi
+
+- Durum: Taslak / Aşama 0
+- Sürüm: 0.1
+- Ana dil: C++20
+- Proje: `trippes/eldoria_c-`
+- Kapsam: Eldoria RPG'nin bağımsız oyun kod tabanı ve kendi geliştirilecek oyun altyapısı
+
+## 1. Vizyon ve mimari hedef
+
+Eldoria, birden fazla kıta ve çok sayıda coğrafi bölge içeren, prosedürel olarak oluşturulan ve zaman içinde kendi faaliyetlerini sürdüren büyük ölçekli bir oyun dünyasıdır.
+
+Geliştirme sırası sunum odaklı değil, dünya odaklıdır. Öncelik; dünya modelini, coğrafyayı, doğal sistemleri, canlıları ve toplulukları oluşturmak; oyuncuyu daha sonra bu dünyanın parçası hâline getirmektir.
+
+Proje hazır bir oyun motoruna dayanmayacaktır. Oyun döngüsü, dünya modeli, prosedürel üretim, simülasyon, veri yönetimi ve render mimarisi proje kapsamında geliştirilecektir. SDL3 gibi platform kütüphanelerinden yararlanılabilir; bu kütüphaneler oyun motoru veya oyun mimarisi yerine geçmez.
+
+Temel hedefler:
+
+1. Dünya simülasyonunu grafik ve ses sistemlerinden bağımsız tutmak.
+2. Büyük dünyayı hiyerarşik ve bölgesel olarak temsil etmek.
+3. Yakın ve uzak bölgelerde farklı simülasyon ayrıntı düzeyleri kullanmak.
+4. Prosedürel üretimi deterministik, tekrarlanabilir ve test edilebilir tasarlamak.
+5. Modüllerin sorumluluklarını ve bağımlılık yönlerini açıkça tanımlamak.
+6. Dünya verisini görsel sunumdan bağımsız kaydedip yükleyebilmek.
+7. Küçük, doğrulanabilir aşamalarla ilerlemek.
+
+## 2. Kesinleşmiş temel kararlar
+
+| Konu | Karar |
+|---|---|
+| Ana programlama dili | C++20 |
+| Oyun motoru yaklaşımı | Hazır oyun motoru kullanılmayacak; oyun altyapısı proje içinde geliştirilecek |
+| Dünya üretimi | Prosedürel |
+| Dünya ölçeği | Birden fazla kıta ve çok sayıda bölge |
+| Dünya geometrisi | Bölgesel (regional); küresel gezegen veya sonsuz düzlem kararı verilmiş değildir |
+| Dünya hiyerarşisi | Dünya → kıtalar → coğrafi bölgeler → yerel alanlar → chunk/hücre/nesne |
+| Uzak dünya simülasyonu | Hibrit; simülasyon ayrıntısı uzaklığa ve etkinlik önemine göre değişir |
+| Görsel altyapı | Dünya simülasyonuyla paralel geliştirilecek |
+| Simülasyon-görsel ayrımı | Simülasyon, renderer olmadan çalışabilmeli |
+| İlk görsellerin amacı | Dünya üretimi ve simülasyonunu teknik olarak gözlemlemek ve doğrulamak |
+| İlk geliştirme önceliği | Yaşayan dünya; menü, karakter sunumu ve animasyon değil |
+
+## 3. Mimari katmanlar
+
+### 3.1 Platform ve üçüncü taraf altyapı
+
+İşletim sistemi ve harici kütüphanelerle iletişim kurar. Pencere, giriş aygıtları, dosya erişimi, iş parçacıkları ve grafik API'si gibi platform hizmetlerini kapsar.
+
+Bu katman, dünya kurallarını veya oyun mekaniğini tanımlamaz.
+
+### 3.2 Core
+
+Diğer modüllerin kullanacağı temel ve mümkün olduğunca genel yetenekleri sağlar:
+
+- temel türler ve kimlikler,
+- matematik ve koordinat yardımcıları,
+- deterministik rastgele sayı üretimi,
+- saat ve zaman soyutlamaları,
+- hata ve tanılama altyapısı,
+- olay/mesaj sözleşmeleri,
+- bellek ve kaynak yaşam döngüsü yardımcıları.
+
+Core, World veya Simulation modüllerine bağımlı olamaz.
+
+### 3.3 World Foundation
+
+Dünyanın kalıcı yapısal modelini temsil eder:
+
+- dünya kimliği ve üretim tohumu,
+- kıta ve bölge hiyerarşisi,
+- coğrafi alanlar,
+- yerel alan ve chunk adresleme,
+- arazi ve yükseklik verisi,
+- su sistemleri,
+- biyom ve doğal kaynak yerleşimi için temel veriler.
+
+World Foundation, dünyanın ne olduğunu tanımlar; zaman içindeki davranışlarını tek başına yürütmez.
+
+### 3.4 World Generation
+
+Dünya başlangıç verisini deterministik biçimde üretir. Üretim aşamaları bağımsız ve sıralı modüller olarak tasarlanır. Örnek aşamalar:
+
+1. Dünya topolojisi ve kıta yerleşimi,
+2. büyük ölçekli yükseklik ve arazi biçimleri,
+3. dağ sıraları, havzalar ve su akış sistemleri,
+4. iklim girdileri,
+5. biyom dağılımı,
+6. doğal kaynak ve başlangıç ekolojisi.
+
+Bir aşamanın girdileri ve çıktıları açıkça tanımlanmalıdır. Üretim, renderer gerektirmemelidir.
+
+### 3.5 Simulation
+
+Oluşturulmuş dünya durumunun zaman içinde değişmesini sağlar:
+
+- dünya saati ve simülasyon adımları,
+- iklim ve mevsim süreçleri,
+- ekoloji ve popülasyonlar,
+- bitki ve hayvan yaşam döngüleri,
+- kaynak tüketimi ve yenilenmesi,
+- canlıların faaliyetleri,
+- ilerleyen aşamalarda toplumlar, yerleşimler ve ekonomi.
+
+Simülasyon kuralları görsel kare hızına bağlanamaz. Görsel FPS ile simülasyon zamanı farklı kavramlardır.
+
+### 3.6 Persistence
+
+Dünya kimliği, üretim tohumu, üretilmiş temel veriler ve üretimden sonra gerçekleşen değişiklikleri kalıcı hâle getirir.
+
+Prosedürel olarak yeniden üretilebilen veriler ile sonradan değişmiş durum verileri ayrılmalıdır. Kayıt biçimi sürümlenebilir olmalıdır.
+
+### 3.7 Rendering
+
+Dünya ve simülasyon durumunu görsel olarak sunar:
+
+- render backend,
+- kamera ve görünür alan,
+- arazi ve nesne çizimi,
+- debug görselleştirme,
+- ileride ışık, materyal, animasyon ve görsel efektler.
+
+Renderer, simülasyonun sahibi değildir. Simülasyon verisini değiştiremez; görüntüleme için gerekli veriyi kontrollü bir arayüz veya salt okunur snapshot üzerinden alır.
+
+### 3.8 App
+
+Uygulama yaşam döngüsünü ve modüllerin bir araya getirilmesini yönetir:
+
+- başlatma ve kapatma,
+- konfigürasyon yükleme,
+- ana çalışma döngüsü,
+- sistemlerin oluşturulması,
+- tanılama ve geliştirme kipleri.
+
+App, bütün iş kurallarını kendi içinde barındıran bir dev sınıf hâline gelmemelidir.
+
+## 4. Bağımlılık kuralları
+
+İzin verilen genel bağımlılık yönü:
+
+- Platform adaptörleri → Core sözleşmeleri
+- World Generation → Core ve World Foundation
+- World Foundation → Core
+- Simulation → Core ve World sözleşmeleri
+- Persistence → Core, World ve Simulation veri sözleşmeleri
+- Rendering → Core ve görselleştirme için dışarı sunulan World/Simulation verileri
+- App → modüllerin herkese açık arayüzleri
+
+Yasaklar:
+
+- Core, üst katmanları tanıyamaz.
+- World Generation, SDL veya renderer kullanamaz.
+- Simulation, pencere, grafik API'si veya FPS bilgisine bağımlı olamaz.
+- Rendering, dünya kurallarını veya simülasyon durumunu doğrudan değiştiremez.
+- Modüller birbirlerinin özel uygulama dosyalarına erişemez.
+- Döngüsel modül bağımlılıkları kabul edilmez.
+
+## 5. Bölgesel dünya modeli
+
+Dünya aşağıdaki kavramsal hiyerarşiyle temsil edilir:
+
+`World → Continent → GeographicRegion → LocalArea → Chunk → Cell/Entity`
+
+Bu hiyerarşi, her seviyenin mutlaka aynı veri yapısıyla uygulanacağı anlamına gelmez. Her seviyenin kimliği, sınırları, koordinat sistemi ve veri sahipliği ayrıca tasarlanacaktır.
+
+Açık bırakılan tasarım kararları:
+
+- Dünya koordinatlarının düzlemsel, küresel projeksiyonlu veya başka bir modelde tutulması,
+- kıta ve bölge sınırlarının nasıl tanımlanacağı,
+- yerel alan ve chunk boyutları,
+- yükseklik ve arazi verisinin çözünürlüğü,
+- bölgeler arası geçiş ve komşuluk sözleşmeleri,
+- üretim seed'inin bölgesel alt seed'lere ayrılması.
+
+Bu kararlar prototip, ölçüm ve teknik tasarım ile verilecektir; varsayılan değerler kalıcı mimari kararı sayılmayacaktır.
+
+## 6. Hibrit simülasyon modeli
+
+Simülasyon ayrıntısı yalnızca oyuncuya uzaklığa göre belirlenmemelidir. Önemli bir olay, oyuncudan uzakta olsa da gerekli ayrıntıyla işlenebilmelidir.
+
+İlk tasarım modeli:
+
+- **Yüksek ayrıntı:** Oyuncu etkileşimi veya hassas canlı davranışı gereken etkin alanlar.
+- **Orta ayrıntı:** Yakın çevredeki fakat tam etkileşim gerektirmeyen bölgeler.
+- **Düşük ayrıntı / özet:** Uzak bölgelerde popülasyon, kaynak, üretim ve olayların toplulaştırılmış ilerleyişi.
+- **Olayla yeniden etkinleşme:** Önemli olay veya bölgeye erişim olduğunda özet durumdan ayrıntılı duruma geçiş.
+
+Seviyeler arası geçişlerde durum kaybı ve tutarsızlık önlenmelidir. Simülasyon zamanı, son işlenme zamanı ve uygulanmamış zaman aralığı açıkça izlenmelidir. Özet simülasyonun hangi olayları yaklaşık hesaplayacağı ve hangilerini kesin işleyeceği ilgili sistemlerin tasarımında belirlenecektir.
+
+## 7. Görsel altyapının paralel geliştirilmesi
+
+Görsel altyapı, simülasyonla paralel geliştirilecektir; ancak başlangıçtaki amacı oynanabilir sunum değil, teknik doğrulamadır.
+
+İlk görsel hedefler:
+
+- üretilmiş kıta ve bölge sınırlarını göstermek,
+- yükseklik ve biyom verisini renklerle görselleştirmek,
+- bölge/chunk yükleme durumunu göstermek,
+- simülasyon ayrıntı seviyelerini göstermek,
+- canlı ve kaynak popülasyonlarını debug katmanlarıyla izlemek,
+- performans ve bellek ölçümlerini görünür kılmak.
+
+Görsel sistemin seçilecek grafik API'si ve renderer tasarımı ayrı teknik prototiplerle doğrulanacaktır. Grafik API'si bu belgeyle kesinleştirilmemiştir.
+
+## 8. Determinizm, performans ve ölçek
+
+- Aynı sürüm, aynı üretim girdileri ve aynı seed için dünya üretimi tekrarlanabilir olmalıdır.
+- Rastgelelik kaynakları merkezi ve seed yönetimli olmalıdır.
+- Simülasyon adımları render FPS değerinden bağımsız olmalıdır.
+- Uzak alanlar gereksiz yere yüksek ayrıntıda işlenmemelidir.
+- Bellek kullanımı bölgesel yükleme ve boşaltma stratejileriyle kontrol edilmelidir.
+- Performans optimizasyonları ölçüme dayanmalıdır.
+- Çok iş parçacıklı çalışma, veri sahipliği ve deterministik sonuçlar tanımlanmadan gelişigüzel eklenmemelidir.
+
+## 9. Test ve doğrulama yaklaşımı
+
+Her modül için uygun seviyede test yazılır:
+
+- birim testleri,
+- modül sözleşme testleri,
+- entegrasyon testleri,
+- deterministik üretim testleri,
+- uzun süreli simülasyon testleri,
+- performans ve bellek ölçümleri,
+- görsel debug kabul kontrolleri.
+
+Otomatik test başarısı ile uygulama üzerinde manuel kabul ayrı raporlanır. Henüz yapılmamış manuel testler başarılı kabul edilmez.
+
+## 10. Kapsam dışı olanlar
+
+İlk dünya temeli aşamalarında aşağıdakiler öncelikli değildir:
+
+- ana menü ve kullanıcı hesabı,
+- nihai karakter modeli ve animasyonlar,
+- savaş ve görev sunum arayüzleri,
+- nihai sanat varlıkları,
+- erken optimizasyon adına ölçülmemiş karmaşık sistemler.
+
+Bu özellikler ihtiyaç ve mimari hazır olduğunda ilgili aşamalarda ele alınacaktır.
+
+## 11. Aşama 0 çıkış koşulları
+
+Aşama 0 şu koşullar sağlandığında tamamlanmış sayılır:
+
+1. Mimari katmanlar ve sorumlulukları belgelenmiş olmalı.
+2. Bağımlılık yönleri ve yasaklar belgelenmiş olmalı.
+3. Teknik araç ve standartlar onaylanmış olmalı.
+4. Dünya geometrisi, hibrit simülasyon ve paralel görsel geliştirme kararları kaydedilmiş olmalı.
+5. Açık teknik kararlar listelenmiş olmalı.
+6. İlk uygulama aşamasının kapsamı ve kabul ölçütleri belirlenmiş olmalı.
+7. Belgeler Git üzerinde sürümlenmiş olmalı.
