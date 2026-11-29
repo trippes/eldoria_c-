@@ -129,3 +129,80 @@ Başlangıç teknoloji adayları:
 5. statik analiz için belirlenmiş hedefler.
 
 CI platformu ve tam iş akışı Aşama 1'de kurulup doğrulanacaktır.
+
+
+## 12. Zaman ve simülasyon zamanlaması standardı
+
+Zaman altyapısı, Eldoria'nın dünya simülasyonunun temel sözleşmesidir.
+
+### 12.1 Türler ve sahiplik
+
+- Dünya tick türü `std::uint64_t` tabanlı `WorldTick` olarak tanımlanır.
+- Tick ekleme, süre çarpımı ve hedef tick hesaplamalarında taşma kontrolü zorunludur.
+- `WorldClock` tek oturumun tek zaman otoritesidir. Global değiştirilebilir sayaç veya sistem başına bağımsız oyun saati oluşturulmaz.
+- Dünya saatini yalnızca yetkili simülasyon yürütücüsü ilerletir. Diğer modüller saat değerini salt okunur sözleşmeyle kullanır.
+- Aksiyon süreleri ve zamanlanmış olaylar WorldTick cinsinden ifade edilir.
+
+### 12.2 Sabit zaman adımı
+
+- Normal simülasyon hedefi 60 tick/saniyedir; bir simülasyon tick'i 1/60 saniyelik gerçek zaman birikimine karşılık gelir.
+- Gerçek zaman ölçümü monoton saatten yapılır; sistem duvar saati, saat dilimi veya kullanıcı takvim değişikliklerinden etkilenmemelidir.
+- SDL3 platform adaptöründe `SDL_GetPerformanceCounter()` ve `SDL_GetPerformanceFrequency()` yüksek çözünürlüklü sayaç çifti olarak kullanılabilir. Sayaç farkı frekansa bölünerek saniyeye dönüştürülür.
+- SDL3 API'si Platform katmanında kalır. Core, World ve Simulation SDL başlıklarına veya SDL türlerine bağımlı olamaz.
+- Gerçek süre biriktiricisi kayan nokta yuvarlama hatasını kontrol altında tutacak tamsayı/rasyonel temsile ve kalıntı korumaya sahip olmalıdır.
+- Render kare döngüsü sıfır, bir veya birden fazla sabit simülasyon adımı çalıştırabilir. Render FPS'si dünya tick sayısını belirlemez.
+- Birikmiş süre politikası **carry**'dir. Geride kalan süre silinmez veya sessizce atlanmaz. Kare başına adım bütçesi uygulanırsa kalan borç sonraki karelere taşınır.
+- Pause sırasında simülasyon adımları ve WorldClock ilerlemez. UI/platform olayları çalışmaya devam edebilir.
+- Uygulama kapalıyken offline simülasyon ilerlemesi yapılmaz.
+
+### 12.3 Takvim ve zaman atlaması
+
+- Takvim tanımı World Definition verisidir ve sürümlenir. World Instance kullandığı takvim tanımına referans verir.
+- WorldClock tick değerini tarih alanlarına dönüştürmez; bu dönüşüm WorldCalendar sorumluluğudur.
+- Genel 2x/4x gibi zaman hızlandırma özelliği yoktur.
+- Zaman atlaması hedef tick hesaplar; aradaki dünya olaylarını ve sistem aralıklarını işlemeden saati doğrudan hedefe yazamaz.
+- Zaman atlaması normal akışla aynı dünya simülasyon kurallarını kullanır.
+- Kesilme politikası critical'dır: yalnızca oyuncuyu doğrudan ilgilendiren/müdahale gerektiren kritik olaylar atlamayı keser.
+- Olaylar kararlı sıralama anahtarı ve tek-seferlik işlenme güvencesi taşımalıdır.
+
+### 12.4 Aksiyon süreleri
+
+- Oyuncu ve NPC aynı ActionSystem sözleşmesini kullanır.
+- Aksiyonlar dünya saatini artırmaz; ortak WorldClock üzerinden geçen süreye göre ilerler.
+- Sabit süreli aksiyonlar başlangıç ve hedef bitiş tick'i tutabilir.
+- Değişken hızlı faaliyetler iş gücü, kaynak, koşul veya başka girdilere göre geçen tick aralığını işler.
+- Sürekli hareket, her adımda global saate süre ekleyen komut modeliyle uygulanmaz.
+- Aksiyon durumları ve bekleyen olaylar Save Game içinde sürümlü biçimde korunur.
+
+### 12.5 Test zorunlulukları
+
+- 60 gerçek saniye → 3.600 tick dönüşümü.
+- Farklı render FPS değerlerinde zaman doğruluğu.
+- Carry altında birikmiş sürenin kaybolmaması.
+- Pause ve uygulama kapalıyken dünya zamanının ilerlememesi.
+- Tick ve süre çarpımlarında taşma sınırları.
+- Aksiyonun hedef tick'te yalnızca bir kez tamamlanması.
+- Aynı tick olaylarının deterministik sırası.
+- Zaman atlamasında olayların korunması ve critical kesilme.
+- Farklı World Definition takvimleri ve bağımsız World Instance saatleri.
+- Save/load sonrasında aksiyon ve olay durumlarının korunması.
+
+Ayrıntılı mimari karar ve kabul ölçütleri: [ADR-0005: Dünya Zamanı ve Aksiyon Süreleri](../decisions/ADR-0005-world-time-and-action-time.md).
+
+## 13. Context7 ile doğrulanan araç kullanımı
+
+Kütüphane API'leri uygulanmadan önce güncel resmi dokümantasyonla doğrulanır. 2026-11-29 tarihli Aşama 0 incelemesinde Context7 üzerinden şu dokümantasyonlar incelenmiştir:
+
+- SDL Wiki: `SDL_GetPerformanceCounter` ve `SDL_GetPerformanceFrequency`. Sayaç değeri tek başına süre değildir; iki sayaç değeri arasındaki fark, frekansa bölünerek saniyeye çevrilir. SDL belgeleri hassas zaman ölçümünde düşük çözünürlüklü `SDL_GetTicks` yerine yüksek çözünürlüklü sayaç veya `SDL_GetTicksNS` kullanımını önerir.
+- CMake resmi belgeleri: `CMakePresets.json` kaynak kontrolünde paylaşılabilir proje yapılandırması, `CMakeUserPresets.json` ise kişisel yerel ayarlar içindir. Preset'ler yapılandırma seçeneklerini ve build dizinini tekrarlanabilir kılar.
+- Catch2 resmi belgeleri: Catch2 v3, CMake hedefleriyle entegre edilebilir; `catch_discover_tests` testleri CTest'e kaydeder. Catch2 sürümü proje bağımlılığı olarak sabitlenmeli, ancak gerçek araç zinciriyle doğrulanmadan varsayımsal sürüm zorunlu kılınmamalıdır.
+
+Kaynaklar:
+- https://wiki.libsdl.org/SDL3/SDL_GetPerformanceCounter
+- https://wiki.libsdl.org/SDL3/SDL_GetPerformanceFrequency
+- https://wiki.libsdl.org/SDL3/FAQDevelopment
+- https://cmake.org/cmake/help/latest/guide/tutorial/Configuration%20and%20Cache%20Variables.html
+- https://cmake.org/cmake/help/latest/command/cmake_minimum_required.html
+- https://github.com/catchorg/Catch2/blob/devel/docs/cmake-integration.md
+
+Bu inceleme API ve entegrasyon yaklaşımını destekler; derleyici, SDL3, CMake veya Catch2 sürümlerinin yerel MSYS2 UCRT64 ortamında kurulduğu ya da CI'da doğrulandığı anlamına gelmez.
