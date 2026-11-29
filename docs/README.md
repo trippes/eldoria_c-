@@ -16,7 +16,11 @@ Bu dizin, Eldoria C++ projesinin mimari kararlarını, teknik standartlarını v
 - [ADR-0002: Hibrit Dünya Simülasyonu](decisions/ADR-0002-hybrid-world-simulation.md)
 - [ADR-0003: Görsel Altyapının Paralel Geliştirilmesi](decisions/ADR-0003-parallel-rendering.md)
 
-## Yol haritası
+## Dünya oturumu kararı
+
+- [ADR-0004: Bağımsız, Ortak ve Senaryo Tabanlı Dünya Oturumları](decisions/ADR-0004-world-session-modes.md)
+
+## Yol haritas
 
 - [Geliştirme Yol Haritası](roadmap/development-roadmap.md)
 
