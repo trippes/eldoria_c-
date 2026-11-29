@@ -47,7 +47,7 @@ public:
 private:
     static constexpr std::uint64_t nanoseconds_per_second = 1'000'000'000ULL;
 
-    core::time::WorldClock& world_clock_;
+    WorldClock& world_clock_;
     core::time::MonotonicClock* monotonic_clock_{nullptr};
     std::uint64_t last_monotonic_sample_{0};
     bool has_monotonic_sample_{false};
