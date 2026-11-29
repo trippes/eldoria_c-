@@ -1,4 +1,4 @@
-#include "eldoria/core/time/world_clock.hpp"
+#include "eldoria/simulation/world_clock.hpp"
 #include "eldoria/simulation/simulation_runtime.hpp"
 
 #include <catch2/catch_test_macros.hpp>
@@ -7,7 +7,7 @@
 #include <limits>
 #include <stdexcept>
 
-using eldoria::core::time::WorldClock;
+using eldoria::simulation::WorldClock;
 using eldoria::core::time::WorldTick;
 using eldoria::simulation::SimulationRuntime;
 using namespace std::chrono_literals;
