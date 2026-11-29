@@ -96,13 +96,12 @@ TEST_CASE("World tick overflow is rejected without partial state changes")
     REQUIRE_THROWS_AS(runtime.advance_elapsed(1s), std::overflow_error);
     REQUIRE(clock.now() == max_tick - 59);
 
-    // A failed update must not consume its fractional accumulator either.
     WorldClock fractional_clock;
     SimulationRuntime fractional_runtime{fractional_clock};
     static_cast<void>(fractional_runtime.advance_elapsed(10ms));
     fractional_runtime.set_paused(true);
     REQUIRE(fractional_runtime.advance_elapsed(1s) == 0);
     fractional_runtime.set_paused(false);
-    REQUIRE(fractional_runtime.advance_elapsed(990ms) == 59);
+    REQUIRE(fractional_runtime.advance_elapsed(990ms) == 60);
     REQUIRE(fractional_clock.now() == 60);
 }
