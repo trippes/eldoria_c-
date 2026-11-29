@@ -19,6 +19,7 @@ Bu dizin, Eldoria C++ projesinin mimari kararlarını, teknik standartlarını v
 ## Dünya oturumu kararı
 
 - [ADR-0004: Bağımsız, Ortak ve Senaryo Tabanlı Dünya Oturumları](decisions/ADR-0004-world-session-modes.md)
+- [ADR-0005: Dünya Zamanı ve Aksiyon Süreleri](decisions/ADR-0005-world-time-and-action-time.md)
 
 ## Yol haritas
 
