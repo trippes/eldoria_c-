@@ -276,3 +276,10 @@ proje standardında sabitlenmiş kabul edilir.
 - CMake Presets: https://cmake.org/cmake/help/latest/guide/tutorial/Configuration%20and%20Cache%20Variables.html
 - CMake minimum version: https://cmake.org/cmake/help/latest/command/cmake_minimum_required.html
 - Catch2 CMake integration: https://github.com/catchorg/Catch2/blob/devel/docs/cmake-integration.md
+
+
+## 15. Dünya zamanı çekirdeği — uygulama kapısı
+
+Dünya zamanı çekirdeğinin ayrıntılı yürütme, hata/commit, deterministik sıralama, olay, zaman atlaması, kayıt/yükleme ve aşamalı kabul sözleşmesi [Dünya Zamanı Çekirdeği — Teknik Tasarım](../architecture/world-time-core-design.md) belgesinde tanımlanır. Bu tasarım ADR-0005'i ayrıntılandırır; çelişki halinde ADR'nin kabul edilmiş temel kararları (60 Hz, carry, critical, tek WorldClock, SDL3 bağımsız çekirdek) korunur.
+
+İlk uygulama aşaması tick pipeline ve Runtime/WorldClock commit sınırıyla sınırlıdır. Diğer oyun sistemleri, bu aşamanın otomatik testleri ve Windows/Linux CI kabul kapısı geçilmeden başlatılmaz.
