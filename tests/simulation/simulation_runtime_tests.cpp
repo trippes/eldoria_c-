@@ -260,3 +260,20 @@ TEST_CASE("Monotonic sampling is independent of sample partitioning")
         single_sample_runtime.pending_ticks());
     REQUIRE(partitioned_runtime.pending_ticks() == 60);
 }
+
+TEST_CASE("Pausing preserves elapsed time up to the pause transition")
+{
+    WorldClock clock;
+    FakeMonotonicClock real_time;
+    SimulationRuntime runtime{clock, real_time};
+
+    static_cast<void>(runtime.accumulate_from_monotonic_clock());
+    real_time.set_time(500'000'000ULL);
+    runtime.set_paused(true);
+
+    REQUIRE(runtime.pending_ticks() == 30);
+
+    real_time.set_time(10'500'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 0);
+    REQUIRE(runtime.pending_ticks() == 30);
+}
