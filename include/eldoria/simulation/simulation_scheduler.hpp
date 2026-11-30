@@ -49,7 +49,9 @@ public:
         core::time::WorldTick current_tick) {
         if (scheduled_tick < current_tick
             || (phase_ != EventSchedulingPhase::outside_tick
-                && scheduled_tick < active_tick_))
+                && scheduled_tick < active_tick_)
+            || (phase_ == EventSchedulingPhase::outside_tick
+                && has_committed_tick_ && scheduled_tick <= last_committed_tick_))
             throw std::invalid_argument{"Cannot schedule an event in the past"};
         if (event_type.empty())
             throw std::invalid_argument{"Event type cannot be empty"};
@@ -96,7 +98,7 @@ public:
     void begin_tick(core::time::WorldTick target_tick) {
         if (phase_ != EventSchedulingPhase::outside_tick)
             throw std::logic_error{"A scheduler tick is already active"};
-        if (target_tick <= last_committed_tick_)
+        if (has_committed_tick_ && target_tick <= last_committed_tick_)
             throw std::invalid_argument{"Scheduler tick must advance beyond the last committed tick"};
         active_tick_ = target_tick;
         phase_ = EventSchedulingPhase::input_command_boundary;
@@ -185,6 +187,7 @@ public:
                 throw std::logic_error{"Cannot commit a tick with due events not completed"};
         }
         last_committed_tick_ = active_tick_;
+        has_committed_tick_ = true;
         phase_ = EventSchedulingPhase::outside_tick;
         claimed_this_tick_.clear();
     }
@@ -196,6 +199,7 @@ public:
         std::swap(sequence_, other.sequence_);
         std::swap(active_tick_, other.active_tick_);
         std::swap(last_committed_tick_, other.last_committed_tick_);
+        std::swap(has_committed_tick_, other.has_committed_tick_);
         std::swap(phase_, other.phase_);
     }
     friend void swap(SimulationScheduler& lhs, SimulationScheduler& rhs) noexcept {
@@ -227,6 +231,7 @@ private:
     StableSequenceGenerator sequence_{};
     core::time::WorldTick active_tick_{0};
     core::time::WorldTick last_committed_tick_{0};
+    bool has_committed_tick_{false};
     EventSchedulingPhase phase_{EventSchedulingPhase::outside_tick};
 };
 

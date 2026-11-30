@@ -197,3 +197,24 @@ TEST_CASE("Independent scheduler replays produce the same canonical event state 
 
     REQUIRE(replay_hash() == replay_hash());
 }
+
+
+TEST_CASE("Completed events cannot be completed twice or rescheduled into a committed tick")
+{
+    SimulationScheduler scheduler;
+    const auto id = scheduler.schedule(1, 0, "event.test", {}, 0);
+    scheduler.begin_tick(1);
+    scheduler.enter_phase(EventSchedulingPhase::due_events);
+    static_cast<void>(scheduler.take_due_events());
+    scheduler.complete(id);
+    REQUIRE_THROWS_AS(scheduler.complete(id), std::logic_error);
+    scheduler.enter_phase(EventSchedulingPhase::world_state_transitions);
+    scheduler.enter_phase(EventSchedulingPhase::actors_and_continuous_simulation);
+    scheduler.enter_phase(EventSchedulingPhase::actions_and_activities);
+    scheduler.enter_phase(EventSchedulingPhase::post_simulation_events);
+    scheduler.enter_phase(EventSchedulingPhase::validation_and_commit);
+    scheduler.finish_tick();
+    REQUIRE_THROWS_AS(
+        scheduler.schedule(1, 0, "event.test", {}, 1),
+        std::invalid_argument);
+}
