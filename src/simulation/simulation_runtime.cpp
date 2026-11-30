@@ -2,6 +2,7 @@
 
 #include "eldoria/core/time/world_tick.hpp"
 
+#include <limits>
 #include <stdexcept>
 
 namespace eldoria::simulation
