@@ -109,6 +109,22 @@ TEST_CASE("Commit failure preserves a pre-tick scheduler checkpoint and remains 
     REQUIRE(pipeline.pre_tick_checkpoint().has_value());
     REQUIRE(pipeline.pre_tick_checkpoint()->state(id) == ScheduledEventState::pending);
     REQUIRE_THROWS_AS(runtime.step_one_tick(), std::logic_error);
+
+    // Explicit recovery uses the pre-tick scheduler checkpoint after the caller
+    // has reconciled the failed world commit.
+    SimulationScheduler recovered_scheduler = *pipeline.pre_tick_checkpoint();
+    EventHandlerRegistry recovery_handlers;
+    recovery_handlers.register_handler("world.change",
+        [](const TickContext&, const EventRecord&)
+        {
+            return PipelineOperationResult::success();
+        });
+    ScheduledEventPipeline recovery_pipeline{recovered_scheduler, recovery_handlers};
+    SimulationRuntime recovery_runtime{clock, recovery_pipeline};
+    static_cast<void>(recovery_runtime.accumulate_elapsed(
+        std::chrono::nanoseconds{16'666'667}));
+    REQUIRE(recovery_runtime.step_one_tick());
+    REQUIRE(recovered_scheduler.state(id) == ScheduledEventState::completed);
 }
 
 
