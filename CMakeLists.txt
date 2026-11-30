@@ -18,6 +18,7 @@ target_include_directories(eldoria_core
 )
 
 add_library(eldoria_simulation
+    src/simulation/simulation_pipeline.cpp
     src/simulation/simulation_runtime.cpp
 )
 add_library(eldoria::simulation ALIAS eldoria_simulation)

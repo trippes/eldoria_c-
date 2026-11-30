@@ -10,6 +10,7 @@ namespace eldoria::simulation
 
 SimulationRuntime::SimulationRuntime(WorldClock& world_clock) noexcept
     : world_clock_{world_clock}
+    , pipeline_{&default_pipeline_}
 {
 }
 
@@ -17,6 +18,25 @@ SimulationRuntime::SimulationRuntime(
     WorldClock& world_clock,
     core::time::MonotonicClock& monotonic_clock) noexcept
     : world_clock_{world_clock}
+    , pipeline_{&default_pipeline_}
+    , monotonic_clock_{&monotonic_clock}
+{
+}
+
+SimulationRuntime::SimulationRuntime(
+    WorldClock& world_clock,
+    SimulationPipeline& pipeline) noexcept
+    : world_clock_{world_clock}
+    , pipeline_{&pipeline}
+{
+}
+
+SimulationRuntime::SimulationRuntime(
+    WorldClock& world_clock,
+    SimulationPipeline& pipeline,
+    core::time::MonotonicClock& monotonic_clock) noexcept
+    : world_clock_{world_clock}
+    , pipeline_{&pipeline}
     , monotonic_clock_{&monotonic_clock}
 {
 }
@@ -113,6 +133,12 @@ core::time::WorldTick SimulationRuntime::accumulate_from_monotonic_clock()
 
 bool SimulationRuntime::step_one_tick()
 {
+    if (faulted_)
+    {
+        throw std::logic_error{
+            "SimulationRuntime is fail-stopped: " + fault_message_};
+    }
+
     if (paused_ || pending_ticks_ == 0)
     {
         return false;
@@ -124,9 +150,30 @@ bool SimulationRuntime::step_one_tick()
         throw std::overflow_error{"WorldClock tick counter overflow"};
     }
 
-    world_clock_.advance_to(current_tick + 1);
-    --pending_ticks_;
+    const TickContext context{
+        current_tick,
+        current_tick + 1,
+        SimulationStep{1}
+    };
 
+    const auto result = pipeline_->execute_tick(context);
+    if (result.status == TickExecutionStatus::phase_failed)
+    {
+        throw std::runtime_error{
+            "Simulation tick evaluation failed: " + result.message};
+    }
+
+    if (result.status == TickExecutionStatus::commit_failed)
+    {
+        faulted_ = true;
+        fault_message_ = result.message;
+        throw std::runtime_error{
+            "Simulation tick commit failed; runtime entered fail-stop state: "
+            + fault_message_};
+    }
+
+    world_clock_.advance_to(context.target_tick);
+    --pending_ticks_;
     return true;
 }
 
@@ -163,6 +210,16 @@ void SimulationRuntime::set_paused(bool paused)
 bool SimulationRuntime::is_paused() const noexcept
 {
     return paused_;
+}
+
+bool SimulationRuntime::is_faulted() const noexcept
+{
+    return faulted_;
+}
+
+const std::string& SimulationRuntime::fault_message() const noexcept
+{
+    return fault_message_;
 }
 
 } // namespace eldoria::simulation
