@@ -226,12 +226,12 @@ TEST_CASE("PCG32 v1 produces the documented sequence for a fixed seed and stream
     DeterministicRng rng{42, 54};
 
     constexpr std::array<std::uint32_t, 6> expected{
-        0xe15c02b7U,
+        0xa15c02b7U,
         0x7b47f409U,
-        0xba1db330U,
-        0x83d2f2fbU,
-        0xbfa478ebU,
-        0xcbfd606eU
+        0xba1d3330U,
+        0x83d2f293U,
+        0xbfa4784bU,
+        0xcbed606eU
     };
 
     for (const auto value : expected)
