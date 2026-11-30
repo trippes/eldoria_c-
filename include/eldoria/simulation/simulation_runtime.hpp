@@ -11,11 +11,15 @@
 namespace eldoria::simulation
 {
 
+struct SimulationRuntimeTestAccess;
+
 /// Converts measured real elapsed time into available fixed 60 Hz world ticks.
 /// Tick execution is delegated to SimulationPipeline; only a successful
 /// pipeline commit advances WorldClock and consumes one pending tick.
 class SimulationRuntime final
 {
+    friend struct SimulationRuntimeTestAccess;
+
 public:
     explicit SimulationRuntime(WorldClock& world_clock) noexcept;
     SimulationRuntime(
