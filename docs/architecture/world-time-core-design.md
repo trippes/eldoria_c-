@@ -358,3 +358,23 @@ Bu çekirdekte ortak bir WorldState modeli henüz bulunmadığından özet, ça�
 İki bağımsız runtime aynı başlangıç tick'i, sabit 60 Hz adımlama, aynı sistem tanımları, seed/stream, kontrollü olay anahtarları ve aynı süre girdisiyle çalıştırılır. Kayıt sırası ve olay giriş sırası testte ters çevrilir. Sistem izi, sıralanmış olay anahtarları, RNG çıktıları, her tick'in ilerleme izi, son tick ve durum özeti birebir karşılaştırılır.
 
 Platformlar arası aynı algoritma davranışı Ubuntu ve Windows MSYS2 UCRT64 Debug/Release CI matrisinde aynı test vektörleriyle doğrulanır. Gerçek sleep, sistem saati, SDL veya render döngüsü kullanılmaz.
+
+## 10. Aşama 4 — zamanlanmış olay altyapısı
+
+Aşama 4, mevcut EventOrderKey ve StableSequenceGenerator bileşenlerini kullanarak SimulationScheduler ve EventHandlerRegistry ekler. EventId monoton kimlik alanıdır; stable_sequence ise aynı tick ve öncelikte deterministik sıralama içindir. İki değer birbirinin yerine kullanılmaz.
+
+EventRecord şu verileri taşır: kimlik, (scheduled_tick, priority, stable_sequence) sıralama anahtarı, kararlı ASCII olay türü ve schema_version alanı taşıyan opak payload. Bu aşama payload serileştirmesi veya kayıt/yükleme uygulamaz.
+
+Scheduler yaşam döngüsü Pending → Claimed → Completed şeklindedir. Yalnızca Pending olay iptal edilebilir; yalnızca Claimed olay tamamlanabilir veya tekrar Pending durumuna döndürülebilir. Bir tick için scheduler'ın değer kopyası alınabilir; faz hatasında bu checkpoint geri yüklenerek hem olay durumu hem de ID/sequence üreticileri eski haline getirilir. Commit hatası sonrasında mevcut SimulationRuntime fail-stop sözleşmesi değişmez.
+
+Faz politikası:
+- Tick başlangıcında hedef tick ve Input/Command boundary açılır.
+- Due-events fazında hedef tick'e kadar bekleyen olaylar sıralanarak Claim edilir.
+- Due-events sırasında aynı tick'e eklenen olaylar Post-simulation events fazına ertelenir; Due-events kuyruğuna ikinci kez dahil edilmez.
+- Post-simulation events başladıktan sonra aynı tick'e yeni olay eklemek reddedilir.
+- Gelecek tick'e olay eklemek kabul edilir; geçmiş tick'e olay eklemek reddedilir.
+- Tick commit edilebilmek için hedef tick'e kadar vadesi gelmiş bütün olaylar Completed olmalıdır.
+
+Handler kayıtları olay türü kimliği üzerinden std::map ile tutulur. Yinelenen tür kaydı reddedilir. Handler'lar TickContext ve salt okunur EventRecord alır; çağrı sırası scheduler tarafından üretilen sıralı olay listesiyle belirlenir. Handler'a WorldClock veya scheduler iç kapsayıcısına doğrudan erişim verilmez.
+
+Bu modül tek iş parçacıklı yürütme içindir. Dış dünya yan etkileri handler içinde yapılmamalı; dünya değişiklikleri pipeline'ın prepare/commit sınırına taşınmalıdır. Olay handler'larının tüm dünya değişiklikleri için atomik transaction sağlayan genel bir world-state deposu bu aşamada mevcut değildir; pipeline entegrasyonunda scheduler checkpoint'i ile dünya değişiklik checkpoint'i aynı tick transaction'ına bağlanmalıdır.

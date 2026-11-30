@@ -9,13 +9,14 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(Catch2)
 
-list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
+list(APPEND CMAKE_MODULE_PATH \${catch2_SOURCE_DIR}/extras)
 
 add_executable(eldoria_time_tests
     simulation/world_clock_tests.cpp
     simulation/simulation_runtime_tests.cpp
     simulation/simulation_pipeline_tests.cpp
     simulation/deterministic_simulation_tests.cpp
+    simulation/simulation_scheduler_tests.cpp
 )
 
 target_link_libraries(eldoria_time_tests

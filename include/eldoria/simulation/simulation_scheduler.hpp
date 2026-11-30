@@ -1,0 +1,239 @@
+#pragma once
+#include "eldoria/core/time/world_tick.hpp"
+#include "eldoria/simulation/deterministic_event_order.hpp"
+#include "eldoria/simulation/simulation_pipeline.hpp"
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <limits>
+#include <map>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace eldoria::simulation {
+struct EventId final {
+    std::uint64_t value{0};
+    [[nodiscard]] friend constexpr auto operator<=>(EventId, EventId) noexcept = default;
+};
+struct EventPayload final {
+    std::uint32_t schema_version{1};
+    std::vector<std::byte> bytes;
+};
+struct EventRecord final {
+    EventId id{};
+    EventOrderKey order{};
+    std::string event_type;
+    EventPayload payload;
+};
+enum class ScheduledEventState : std::uint8_t { pending, claimed, completed };
+enum class EventSchedulingPhase : std::uint8_t {
+    outside_tick, input_command_boundary, due_events, world_state_transitions,
+    actors_and_continuous_simulation, actions_and_activities,
+    post_simulation_events, validation_and_commit
+};
+
+/// Deterministic, single-threaded scheduler. A value copy is a complete
+/// in-memory checkpoint for a caller-owned tick transaction.
+class SimulationScheduler final {
+public:
+    explicit SimulationScheduler(std::uint64_t first_event_id = 1,
+        std::uint64_t first_sequence = 0) noexcept
+        : next_event_id_{first_event_id}, sequence_{first_sequence} {}
+
+    [[nodiscard]] EventId schedule(core::time::WorldTick scheduled_tick,
+        std::int32_t priority, std::string event_type, EventPayload payload,
+        core::time::WorldTick current_tick) {
+        if (scheduled_tick < current_tick)
+            throw std::invalid_argument{"Cannot schedule an event in the past"};
+        if (event_type.empty())
+            throw std::invalid_argument{"Event type cannot be empty"};
+        for (const unsigned char c : event_type) {
+            const bool valid = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
+            if (!valid)
+                throw std::invalid_argument{"Event type must be a stable ASCII identifier"};
+        }
+        if (scheduled_tick == active_tick_
+            && (phase_ == EventSchedulingPhase::post_simulation_events
+                || phase_ == EventSchedulingPhase::validation_and_commit))
+            throw std::logic_error{"Same-tick scheduling is closed after the post-event boundary"};
+        if (event_ids_exhausted_ || sequence_.exhausted())
+            throw std::overflow_error{"Event identity or stable sequence space exhausted"};
+
+        const auto id_value = next_event_id_;
+        const auto sequence_value = sequence_.next();
+        if (!sequence_value)
+            throw std::overflow_error{"Stable event sequence space exhausted"};
+        if (next_event_id_ == std::numeric_limits<std::uint64_t>::max())
+            event_ids_exhausted_ = true;
+        else
+            ++next_event_id_;
+
+        const auto eligible_phase =
+            scheduled_tick == active_tick_ && phase_ == EventSchedulingPhase::due_events
+                ? EventSchedulingPhase::post_simulation_events
+                : EventSchedulingPhase::due_events;
+        EventRecord record{EventId{id_value},
+            EventOrderKey{scheduled_tick, priority, *sequence_value},
+            std::move(event_type), std::move(payload)};
+        const auto id = record.id;
+        entries_.emplace(id, Entry{std::move(record), ScheduledEventState::pending,
+            eligible_phase});
+        return id;
+    }
+
+    void begin_tick(core::time::WorldTick target_tick) {
+        if (phase_ != EventSchedulingPhase::outside_tick)
+            throw std::logic_error{"A scheduler tick is already active"};
+        if (target_tick < last_committed_tick_)
+            throw std::invalid_argument{"Scheduler cannot move backwards"};
+        active_tick_ = target_tick;
+        phase_ = EventSchedulingPhase::input_command_boundary;
+        claimed_this_tick_.clear();
+        for (auto& [id, entry] : entries_) {
+            static_cast<void>(id);
+            if (entry.state == ScheduledEventState::pending
+                && entry.record.order.scheduled_tick <= active_tick_)
+                entry.eligible_phase = EventSchedulingPhase::due_events;
+        }
+    }
+
+    void enter_phase(EventSchedulingPhase phase) {
+        if (phase_ == EventSchedulingPhase::outside_tick
+            || phase == EventSchedulingPhase::outside_tick
+            || static_cast<std::uint8_t>(phase) < static_cast<std::uint8_t>(phase_))
+            throw std::logic_error{"Invalid or backwards scheduler phase transition"};
+        phase_ = phase;
+    }
+
+    [[nodiscard]] std::vector<EventRecord> take_due_events() {
+        if (phase_ != EventSchedulingPhase::due_events
+            && phase_ != EventSchedulingPhase::post_simulation_events)
+            throw std::logic_error{"Due events can only be claimed in an event phase"};
+        std::vector<Entry*> due;
+        for (auto& [id, entry] : entries_) {
+            static_cast<void>(id);
+            if (entry.state == ScheduledEventState::pending
+                && entry.record.order.scheduled_tick <= active_tick_
+                && entry.eligible_phase == phase_)
+                due.push_back(&entry);
+        }
+        std::sort(due.begin(), due.end(), [](const Entry* lhs, const Entry* rhs) {
+            return lhs->record.order < rhs->record.order;
+        });
+        std::vector<EventRecord> result;
+        result.reserve(due.size());
+        for (auto* entry : due) {
+            entry->state = ScheduledEventState::claimed;
+            claimed_this_tick_.push_back(entry->record.id);
+            result.push_back(entry->record);
+        }
+        return result;
+    }
+
+    [[nodiscard]] bool cancel(EventId id) noexcept {
+        const auto found = entries_.find(id);
+        if (found == entries_.end() || found->second.state != ScheduledEventState::pending)
+            return false;
+        entries_.erase(found);
+        return true;
+    }
+    [[nodiscard]] bool contains(EventId id) const noexcept { return entries_.contains(id); }
+    [[nodiscard]] std::optional<core::time::WorldTick> next_scheduled_tick() const noexcept {
+        std::optional<core::time::WorldTick> next;
+        for (const auto& [id, entry] : entries_) {
+            static_cast<void>(id);
+            if (entry.state != ScheduledEventState::pending) continue;
+            const auto tick = entry.record.order.scheduled_tick;
+            if (!next || tick < *next) next = tick;
+        }
+        return next;
+    }
+    [[nodiscard]] ScheduledEventState state(EventId id) const {
+        const auto found = entries_.find(id);
+        if (found == entries_.end()) throw std::out_of_range{"Unknown event ID"};
+        return found->second.state;
+    }
+    void complete(EventId id) { require_claimed(id).state = ScheduledEventState::completed; }
+    void fail(EventId id) { require_claimed(id).state = ScheduledEventState::pending; }
+    void release_claims() noexcept {
+        for (const auto id : claimed_this_tick_) {
+            const auto found = entries_.find(id);
+            if (found != entries_.end() && found->second.state == ScheduledEventState::claimed)
+                found->second.state = ScheduledEventState::pending;
+        }
+        claimed_this_tick_.clear();
+    }
+    void finish_tick() {
+        if (phase_ != EventSchedulingPhase::validation_and_commit)
+            throw std::logic_error{"Scheduler tick can finish only at validation/commit"};
+        for (const auto& [id, entry] : entries_) {
+            static_cast<void>(id);
+            if (entry.record.order.scheduled_tick <= active_tick_
+                && entry.state != ScheduledEventState::completed)
+                throw std::logic_error{"Cannot commit a tick with due events not completed"};
+        }
+        last_committed_tick_ = active_tick_;
+        phase_ = EventSchedulingPhase::outside_tick;
+        claimed_this_tick_.clear();
+    }
+    [[nodiscard]] core::time::WorldTick active_tick() const noexcept { return active_tick_; }
+    [[nodiscard]] EventSchedulingPhase phase() const noexcept { return phase_; }
+    [[nodiscard]] core::time::WorldTick last_committed_tick() const noexcept {
+        return last_committed_tick_;
+    }
+
+private:
+    struct Entry final {
+        EventRecord record;
+        ScheduledEventState state{ScheduledEventState::pending};
+        EventSchedulingPhase eligible_phase{EventSchedulingPhase::due_events};
+    };
+    [[nodiscard]] Entry& require_claimed(EventId id) {
+        const auto found = entries_.find(id);
+        if (found == entries_.end() || found->second.state != ScheduledEventState::claimed)
+            throw std::logic_error{"Only a claimed event can transition"};
+        return found->second;
+    }
+    std::map<EventId, Entry> entries_;
+    std::vector<EventId> claimed_this_tick_;
+    std::uint64_t next_event_id_{1};
+    bool event_ids_exhausted_{false};
+    StableSequenceGenerator sequence_{};
+    core::time::WorldTick active_tick_{0};
+    core::time::WorldTick last_committed_tick_{0};
+    EventSchedulingPhase phase_{EventSchedulingPhase::outside_tick};
+};
+
+using ScheduledEventHandler =
+    std::function<PipelineOperationResult(const TickContext&, const EventRecord&)>;
+
+/// Stable event-type registry; invocation follows the already ordered event vector.
+class EventHandlerRegistry final {
+public:
+    void register_handler(std::string event_type, ScheduledEventHandler handler) {
+        if (event_type.empty() || !handler)
+            throw std::invalid_argument{"Event handler requires a type and callback"};
+        if (!handlers_.emplace(std::move(event_type), std::move(handler)).second)
+            throw std::logic_error{"Duplicate event handler registration"};
+    }
+    [[nodiscard]] PipelineOperationResult dispatch(const TickContext& context,
+        const std::vector<EventRecord>& events) const {
+        for (const auto& event : events) {
+            const auto found = handlers_.find(event.event_type);
+            if (found == handlers_.end())
+                return PipelineOperationResult::failure(
+                    "No handler registered for event type: " + event.event_type);
+            auto result = found->second(context, event);
+            if (!result.succeeded) return result;
+        }
+        return PipelineOperationResult::success();
+    }
+private:
+    std::map<std::string, ScheduledEventHandler, std::less<>> handlers_;
+};
+} // namespace eldoria::simulation

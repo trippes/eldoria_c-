@@ -296,3 +296,17 @@ Dünya zamanı çekirdeğinin ayrıntılı yürütme, hata/commit, deterministik
 - Hash özeti kalıcı kimlik veya kriptografik güvenlik aracı değildir; yalnızca açıkça kapsama alınmış simülasyon alanlarının karşılaştırmasıdır.
 - Tekrar oynatma testleri iki bağımsız yürütmeyi karşılaştırmalı; sabit seed, kontrollü tick ve girdiler kullanmalı, sleep veya duvar saatine dayanmamalıdır.
 - Deterministik algoritmaların sürümü ve test vektörleri değişiklik yönetimine tabidir. Algoritma sürümünü değiştirmek tekrar oynatma uyumluluğunu etkileyen mimari değişikliktir.
+
+### 16.1 Zamanlanmış olay sistemi (Aşama 4)
+
+- Olay kimliği (EventId) ve kararlı sıralama numarası (stable_sequence) ayrı alanlardır.
+- Olay sırası yalnızca (scheduled_tick, priority, stable_sequence) ile belirlenir.
+- EventId ve sequence üreticileri uint64_t taşmasında açık hata verir; wraparound yasaktır.
+- Olay payload'ı şema sürümü taşır. Bu aşamada payload serialization/persistence kapsam dışıdır.
+- Olay yaşam döngüsü Pending → Claimed → Completed'tır. İptal yalnızca Pending için, tamamlanma yalnızca Claimed için mümkündür.
+- Aynı tick'te Due-events sırasında oluşturulan olaylar Post-simulation events fazına ayrılır. Post fazında aynı tick'e yeni olay reddedilir.
+- Geçmiş tick'e planlama reddedilir; gelecek tick'e planlama kabul edilir.
+- Handler tür kimlikleri kararlı ASCII tanımlayıcılarıdır; duplicate handler kayıtları hata verir.
+- Handler sırası olay sıralı listesi üzerinden yürütülür; unordered container iterasyonu yürütme sırası olamaz.
+- Tick transaction'ı scheduler ve dünya değişikliklerinin checkpoint/rollback sınırını birlikte tanımlamalıdır. Commit hatası fail-stop davranışını korur.
+- Scheduler ilk sürümde tek iş parçacıklıdır; eşzamanlı schedule/cancel/dispatch desteklenmez.
