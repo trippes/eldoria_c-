@@ -44,6 +44,12 @@ SimulationRuntime::SimulationRuntime(
 core::time::WorldTick SimulationRuntime::accumulate_elapsed(
     std::chrono::nanoseconds elapsed)
 {
+    if (faulted_)
+    {
+        throw std::logic_error{
+            "SimulationRuntime is fail-stopped: " + fault_message_};
+    }
+
     if (elapsed.count() < 0)
     {
         throw std::invalid_argument{"Elapsed simulation time cannot be negative"};
@@ -94,6 +100,12 @@ core::time::WorldTick SimulationRuntime::accumulate_elapsed(
 
 core::time::WorldTick SimulationRuntime::accumulate_from_monotonic_clock()
 {
+    if (faulted_)
+    {
+        throw std::logic_error{
+            "SimulationRuntime is fail-stopped: " + fault_message_};
+    }
+
     if (monotonic_clock_ == nullptr)
     {
         throw std::logic_error{"No monotonic clock is attached to SimulationRuntime"};

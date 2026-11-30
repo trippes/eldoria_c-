@@ -221,6 +221,7 @@ TEST_CASE("A commit failure puts the runtime in fail-stop state")
     REQUIRE(pipeline.commit_count == 1);
 
     REQUIRE_THROWS_AS(runtime.step_one_tick(), std::logic_error);
+    REQUIRE_THROWS_AS(runtime.accumulate_elapsed(1s), std::logic_error);
     REQUIRE(pipeline.commit_count == 1);
     REQUIRE(clock.now() == 0);
     REQUIRE(runtime.pending_ticks() == 60);
