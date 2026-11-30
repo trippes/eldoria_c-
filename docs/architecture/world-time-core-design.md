@@ -286,3 +286,14 @@ Her aşama Ubuntu ve Windows MSYS2 UCRT64 Debug/Release CI yapılandırmalarınd
 - hata, pause, carry ve taşma davranışları.
 
 Zamanlanmış olaylar, takvim, zaman atlaması, aksiyonlar ve persistence bu aşamada uygulama kapsamına alınmaz; ancak arayüz sınırları bu tasarımla çelişmeyecek şekilde korunur. Dünya, NPC, ekonomi, üretim, savaş veya ekoloji kodlamasına bu temel kabul kapısı geçilmeden başlanmaz.
+
+
+## 13. Aşama 2 — aritmetik güvenliği ve zamansal bütünlük
+
+WorldTick hâlâ std::uint64_t tür takma adı olarak kalır. try_add, try_subtract ve try_multiply yardımcıları yalnızca işlem sonucu temsil aralığına sığıyorsa çıktı parametresini günceller; başarısız işlem çıktı değerini değiştirmez. Runtime, saniye-tick çarpımında, tam tick toplamında, pending tick birikiminde ve hedef tick üretiminde bu kontrolleri kullanır.
+
+Gerçek süre dönüşümü kayan nokta kullanmaz. Nanosaniyeler önce tam saniye ve saniye altı kalan olarak ayrılır; yalnızca 1 milyardan küçük kalan değer 60 ile çarpılır. Bu ara çarpımın üst sınırı 60 milyardır ve uint64 aralığındadır. Kesirli pay, 1 saniyenin nanosaniye paydasıyla saklanır ve her başarılı birikimde korunur. Runtime'ın pending ve fractional durumları, bütün aritmetik kontrolleri tamamlandıktan sonra birlikte güncellenir.
+
+Monoton örnekleme, geriye giden sayaç değerini ve farkın std::chrono::nanoseconds::rep aralığına sığmamasını reddeder. Süre biriktirme başarısız olursa son başarılı örnek baseline olarak kalır; sonraki geçerli örneklemeyle devam edilebilir. Pause geçişi çalışan aralığı kapatır, resume yeni baseline kurar; pending tick ve fractional remainder korunur.
+
+Bu aşamadaki taşma testleri gerçek zaman beklemesi kullanmaz. Pending tick'in en üst sınıra yakın durumunu üretmek için üretim API'sine test setter eklenmemiştir; pending toplama sınırı, Runtime'ın kullandığı aynı try_add fonksiyonunun sınır testleriyle doğrulanır.

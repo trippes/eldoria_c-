@@ -277,3 +277,130 @@ TEST_CASE("Pausing preserves elapsed time up to the pause transition")
     REQUIRE(runtime.accumulate_from_monotonic_clock() == 0);
     REQUIRE(runtime.pending_ticks() == 30);
 }
+
+
+TEST_CASE("WorldTick checked addition accepts zero at the maximum")
+{
+    constexpr auto max_tick = std::numeric_limits<WorldTick>::max();
+    WorldTick result{17};
+
+    REQUIRE(eldoria::core::time::try_add(max_tick, 0, result));
+    REQUIRE(result == max_tick);
+}
+
+TEST_CASE("WorldTick checked addition rejects overflow without changing output")
+{
+    constexpr auto max_tick = std::numeric_limits<WorldTick>::max();
+    WorldTick result{17};
+
+    REQUIRE_FALSE(eldoria::core::time::try_add(max_tick, 1, result));
+    REQUIRE(result == 17);
+}
+
+TEST_CASE("WorldTick checked subtraction rejects unsigned underflow")
+{
+    WorldTick result{23};
+
+    REQUIRE_FALSE(eldoria::core::time::try_subtract(0, 1, result));
+    REQUIRE(result == 23);
+    REQUIRE(eldoria::core::time::try_subtract(23, 23, result));
+    REQUIRE(result == 0);
+}
+
+TEST_CASE("WorldTick checked multiplication rejects overflow without changing output")
+{
+    constexpr auto max_tick = std::numeric_limits<WorldTick>::max();
+    WorldTick result{31};
+
+    REQUIRE_FALSE(eldoria::core::time::try_multiply(max_tick, 2, result));
+    REQUIRE(result == 31);
+    REQUIRE(eldoria::core::time::try_multiply(max_tick, 1, result));
+    REQUIRE(result == max_tick);
+}
+
+TEST_CASE("Maximum nanosecond duration is converted without intermediate overflow")
+{
+    WorldClock clock;
+    SimulationRuntime runtime{clock};
+    constexpr auto elapsed = std::chrono::nanoseconds::max();
+    constexpr auto ns_per_second = std::uint64_t{1'000'000'000};
+    constexpr auto count = static_cast<std::uint64_t>(elapsed.count());
+    constexpr auto expected =
+        (count / ns_per_second) * eldoria::core::time::ticks_per_real_second
+        + ((count % ns_per_second) * eldoria::core::time::ticks_per_real_second)
+            / ns_per_second;
+
+    REQUIRE(runtime.accumulate_elapsed(elapsed) == expected);
+    REQUIRE(runtime.pending_ticks() == expected);
+}
+
+TEST_CASE("A chrono-range monotonic sample failure preserves baseline and can recover")
+{
+    WorldClock clock;
+    FakeMonotonicClock real_time;
+    SimulationRuntime runtime{clock, real_time};
+
+    real_time.set_time(0);
+    static_cast<void>(runtime.accumulate_from_monotonic_clock());
+
+    real_time.set_time(std::numeric_limits<std::uint64_t>::max());
+    REQUIRE_THROWS_AS(
+        runtime.accumulate_from_monotonic_clock(),
+        std::overflow_error);
+    REQUIRE(runtime.pending_ticks() == 0);
+
+    real_time.set_time(1'000'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 60);
+    REQUIRE(runtime.pending_ticks() == 60);
+}
+
+TEST_CASE("A backwards monotonic sample preserves baseline and can recover")
+{
+    WorldClock clock;
+    FakeMonotonicClock real_time;
+    SimulationRuntime runtime{clock, real_time};
+
+    real_time.set_time(2'000'000'000ULL);
+    static_cast<void>(runtime.accumulate_from_monotonic_clock());
+
+    real_time.set_time(1'000'000'000ULL);
+    REQUIRE_THROWS_AS(
+        runtime.accumulate_from_monotonic_clock(),
+        std::logic_error);
+    REQUIRE(runtime.pending_ticks() == 0);
+
+    real_time.set_time(3'000'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 60);
+    REQUIRE(runtime.pending_ticks() == 60);
+}
+
+TEST_CASE("Pause and resume preserve fractional remainder and ignore pause duration")
+{
+    WorldClock clock;
+    FakeMonotonicClock real_time;
+    SimulationRuntime runtime{clock, real_time};
+
+    real_time.set_time(0);
+    static_cast<void>(runtime.accumulate_from_monotonic_clock());
+
+    real_time.set_time(25'000'000ULL);
+    runtime.set_paused(true);
+    REQUIRE(runtime.pending_ticks() == 1);
+
+    real_time.set_time(100'025'000'000ULL);
+    runtime.set_paused(false);
+    REQUIRE(runtime.pending_ticks() == 1);
+
+    real_time.set_time(100'033'333'334ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 1);
+    REQUIRE(runtime.pending_ticks() == 2);
+
+    for (int transition = 0; transition < 5; ++transition)
+    {
+        runtime.set_paused(true);
+        real_time.set_time(real_time.now_nanoseconds() + 10'000'000'000ULL);
+        runtime.set_paused(false);
+    }
+
+    REQUIRE(runtime.pending_ticks() == 2);
+}

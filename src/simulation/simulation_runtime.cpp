@@ -2,7 +2,6 @@
 
 #include "eldoria/core/time/world_tick.hpp"
 
-#include <limits>
 #include <stdexcept>
 
 namespace eldoria::simulation
@@ -65,34 +64,32 @@ core::time::WorldTick SimulationRuntime::accumulate_elapsed(
     const auto remaining_ns = elapsed_ns % nanoseconds_per_second;
 
     constexpr auto tick_rate = core::time::ticks_per_real_second;
-    constexpr auto max_tick = std::numeric_limits<core::time::WorldTick>::max();
+    core::time::WorldTick whole_ticks{0};
 
-    if (whole_seconds > max_tick / tick_rate)
+    if (!core::time::try_multiply(whole_seconds, tick_rate, whole_ticks))
     {
         throw std::overflow_error{"Elapsed time exceeds the WorldTick range"};
     }
-
-    const auto whole_ticks = whole_seconds * tick_rate;
     const auto fractional_numerator =
         remaining_ns * tick_rate + fractional_tick_numerator_;
     const auto fractional_ticks = fractional_numerator / nanoseconds_per_second;
     const auto next_fractional_numerator =
         fractional_numerator % nanoseconds_per_second;
 
-    if (fractional_ticks > max_tick - whole_ticks)
+    core::time::WorldTick newly_available_ticks{0};
+    if (!core::time::try_add(whole_ticks, fractional_ticks, newly_available_ticks))
     {
         throw std::overflow_error{"Elapsed time exceeds the WorldTick range"};
     }
 
-    const auto newly_available_ticks = whole_ticks + fractional_ticks;
-
-    if (newly_available_ticks > max_tick - pending_ticks_)
+    core::time::WorldTick next_pending_ticks{0};
+    if (!core::time::try_add(pending_ticks_, newly_available_ticks, next_pending_ticks))
     {
         throw std::overflow_error{"Pending simulation tick counter overflow"};
     }
 
     // Commit only after all arithmetic and range checks have succeeded.
-    pending_ticks_ += newly_available_ticks;
+    pending_ticks_ = next_pending_ticks;
     fractional_tick_numerator_ = next_fractional_numerator;
 
     return newly_available_ticks;
@@ -162,9 +159,15 @@ bool SimulationRuntime::step_one_tick()
         throw std::overflow_error{"WorldClock tick counter overflow"};
     }
 
+    core::time::WorldTick target_tick{0};
+    if (!core::time::try_add(current_tick, 1, target_tick))
+    {
+        throw std::overflow_error{"WorldClock tick counter overflow"};
+    }
+
     const TickContext context{
         current_tick,
-        current_tick + 1,
+        target_tick,
         SimulationStep{1}
     };
 
@@ -184,8 +187,14 @@ bool SimulationRuntime::step_one_tick()
             + fault_message_};
     }
 
+    core::time::WorldTick remaining_pending_ticks{0};
+    if (!core::time::try_subtract(pending_ticks_, 1, remaining_pending_ticks))
+    {
+        throw std::logic_error{"Pending simulation tick invariant violated"};
+    }
+
     world_clock_.advance_to(context.target_tick);
-    --pending_ticks_;
+    pending_ticks_ = remaining_pending_ticks;
     return true;
 }
 
