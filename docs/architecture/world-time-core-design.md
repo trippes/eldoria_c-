@@ -343,11 +343,11 @@ Rastgele sayı üretimi algoritması PCG-XSH-RR 64/32 (PCG32), uygulama sürüm�
 - Durum dışarı alınabilir ve yalnızca tek increment doğrulamasından sonra geri yüklenebilir. Tam kayıt/yükleme entegrasyonu Aşama 8'e aittir.
 - RNG güvenlik/kriptografik amaçlı değildir. Simülasyonun tek iş parçacıklı yürütmesinde her sistem kendi tanımlı akışını kullanmalıdır; ortak bir global RNG oluşturulmaz.
 
-Aynı seed, stream kimliği ve çağrı dizisi aynı uint32 dizisini üretir. Algoritma ve seeding davranışı test vektörüyle sabitlenmiştir.
+Aynı seed, stream kimliği ve çağrı dizisi aynı uint32 dizisini üretir. Referans test vektörü seed=42, stream_id=54 için A15C02B7, 7B47F409, BA1D3330, 83D2F293, BFA4784B, CBED606E çıktılarıdır. Algoritma ve seeding davranışı bu vektörle sabitlenmiştir.
 
 ### 12.4 Durum özeti
 
-DeterministicStateHasher, FNV-1a 64-bit, kanonik little-endian alan kodlaması, sürüm fnv1a64-le-v1 kullanır. Her alan; alan adı uzunluğu, alan adı baytları, tip etiketi ve değer baytları olarak sırayla beslenir. Tamsayılar little-endian olarak byte byte yazılır; signed 32-bit değerlerin uint32 dönüşümü C++20 modulo dönüşüm kurallarını izler. String uzunluğu ve bayt içeriği açıkça eklenir.
+DeterministicStateHasher, FNV-1a 64-bit (offset basis 14695981039346656037, prime 1099511628211), kanonik little-endian alan kodlaması, sürüm fnv1a64-le-v1 kullanır. Tip etiketleri sırasıyla u8=0x01, u32=0x02, u64=0x03, i32=0x04 ve string=0x05'tir. Her alan; alan adı uzunluğu, alan adı baytları, tip etiketi ve değer baytları olarak sırayla beslenir. Tamsayılar little-endian olarak byte byte yazılır; signed 32-bit değerlerin uint32 dönüşümü C++20 modulo dönüşüm kurallarını izler. String uzunluğu ve bayt içeriği açıkça eklenir.
 
 Hasher hiçbir C++ nesnesinin bellek temsilini okumaz; padding, pointer, native endianness ve container iterasyon sırası otomatik olarak dahil edilmez. Sırasız koleksiyon kullanan çağıran kod, alanları kararlı bir anahtara göre sıralayıp eklemelidir. Floating-point overload'u bilerek sunulmaz.
 
@@ -355,6 +355,6 @@ Bu çekirdekte ortak bir WorldState modeli henüz bulunmadığından özet, ça�
 
 ### 12.5 Tekrar oynatma kabul testi
 
-İki bağımsız runtime aynı başlangıç tick'i, sabit 60 Hz adımlama, aynı sistem tanımları, seed/stream, kontrollü olay anahtarları ve aynı süre girdisiyle çalıştırılır. Kayıt sırası ve olay giriş sırası testte ters çevrilir. Sistem izi, sıralanmış olay anahtarları, RNG çıktıları, son tick ve durum özeti birebir karşılaştırılır.
+İki bağımsız runtime aynı başlangıç tick'i, sabit 60 Hz adımlama, aynı sistem tanımları, seed/stream, kontrollü olay anahtarları ve aynı süre girdisiyle çalıştırılır. Kayıt sırası ve olay giriş sırası testte ters çevrilir. Sistem izi, sıralanmış olay anahtarları, RNG çıktıları, her tick'in ilerleme izi, son tick ve durum özeti birebir karşılaştırılır.
 
 Platformlar arası aynı algoritma davranışı Ubuntu ve Windows MSYS2 UCRT64 Debug/Release CI matrisinde aynı test vektörleriyle doğrulanır. Gerçek sleep, sistem saati, SDL veya render döngüsü kullanılmaz.

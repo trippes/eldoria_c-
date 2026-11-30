@@ -343,6 +343,7 @@ TEST_CASE("State hasher encodes integers canonically and preserves field order")
     forward_fields.append_u32("first", 1);
     forward_fields.append_u32("second", 2);
 
+    REQUIRE(little_endian.finish() == 0x107077e548392a21ULL);
     REQUIRE(little_endian.finish() != different_value.finish());
     REQUIRE(reversed_fields.finish() != forward_fields.finish());
 }
@@ -388,6 +389,7 @@ struct ReplayResult final
     std::vector<std::string> system_trace;
     std::vector<EventOrderKey> event_order;
     std::vector<std::uint32_t> random_values;
+    std::vector<WorldTick> tick_progression;
     WorldTick final_tick{0};
     std::uint64_t state_digest{0};
 };
@@ -399,15 +401,17 @@ struct ReplayResult final
     std::uint64_t simulated_value{0};
     std::vector<std::string> system_trace;
     std::vector<std::uint32_t> random_values;
+    std::vector<WorldTick> tick_progression;
     DeterministicRng rng{0xdecafbad12345678ULL, 23};
 
     const auto register_alpha = [&]
     {
         pipeline.register_system(
             {"replay.alpha", TickPhase::actors_and_continuous_simulation, 0},
-            [&](const TickContext&)
+            [&](const TickContext& context)
             {
                 system_trace.emplace_back("replay.alpha");
+                tick_progression.push_back(context.target_tick);
                 const auto value = rng.next_u32();
                 random_values.push_back(value);
                 simulated_value = simulated_value * 1099511628211ULL + value;
@@ -457,6 +461,10 @@ struct ReplayResult final
     DeterministicStateHasher hasher;
     hasher.append_u64("world.tick", clock.now());
     hasher.append_u64("replay.value", simulated_value);
+    for (const auto tick : tick_progression)
+    {
+        hasher.append_u64("tick.progression", tick);
+    }
     for (const auto value : random_values)
     {
         hasher.append_u32("rng.output", value);
@@ -472,6 +480,7 @@ struct ReplayResult final
         std::move(system_trace),
         std::move(events),
         std::move(random_values),
+        std::move(tick_progression),
         clock.now(),
         hasher.finish()
     };
@@ -485,6 +494,9 @@ TEST_CASE("Independent deterministic replays produce identical observable result
     REQUIRE(first.system_trace == second.system_trace);
     REQUIRE(first.event_order == second.event_order);
     REQUIRE(first.random_values == second.random_values);
+    REQUIRE(first.tick_progression == second.tick_progression);
+    const std::vector<WorldTick> expected_tick_progression{1, 2, 3, 4, 5, 6};
+    REQUIRE(first.tick_progression == expected_tick_progression);
     REQUIRE(first.final_tick == second.final_tick);
     REQUIRE(first.final_tick == 6);
     REQUIRE(first.state_digest == second.state_digest);
