@@ -8,6 +8,35 @@
 #include <limits>
 #include <stdexcept>
 
+namespace eldoria::simulation
+{
+
+struct SimulationRuntimeTestAccess final
+{
+    static void set_pending_state(
+        SimulationRuntime& runtime,
+        core::time::WorldTick pending_ticks,
+        std::uint64_t fractional_tick_numerator) noexcept
+    {
+        runtime.pending_ticks_ = pending_ticks;
+        runtime.fractional_tick_numerator_ = fractional_tick_numerator;
+    }
+
+    [[nodiscard]] static core::time::WorldTick pending_ticks(
+        const SimulationRuntime& runtime) noexcept
+    {
+        return runtime.pending_ticks_;
+    }
+
+    [[nodiscard]] static std::uint64_t fractional_tick_numerator(
+        const SimulationRuntime& runtime) noexcept
+    {
+        return runtime.fractional_tick_numerator_;
+    }
+};
+
+} // namespace eldoria::simulation
+
 namespace
 {
 
@@ -316,6 +345,32 @@ TEST_CASE("WorldTick checked multiplication rejects overflow without changing ou
     REQUIRE(result == 31);
     REQUIRE(eldoria::core::time::try_multiply(max_tick, 1, result));
     REQUIRE(result == max_tick);
+}
+
+TEST_CASE("Pending tick overflow preserves runtime pending and fractional state")
+{
+    constexpr auto max_tick = std::numeric_limits<WorldTick>::max();
+    constexpr auto initial_pending = max_tick - 5;
+    constexpr std::uint64_t initial_fractional_numerator = 123;
+
+    WorldClock clock;
+    SimulationRuntime runtime{clock};
+    eldoria::simulation::SimulationRuntimeTestAccess::set_pending_state(
+        runtime,
+        initial_pending,
+        initial_fractional_numerator);
+
+    REQUIRE_THROWS_AS(
+        runtime.accumulate_elapsed(100ms),
+        std::overflow_error);
+    REQUIRE(runtime.pending_ticks() == initial_pending);
+    REQUIRE(
+        eldoria::simulation::SimulationRuntimeTestAccess::pending_ticks(runtime)
+        == initial_pending);
+    REQUIRE(
+        eldoria::simulation::SimulationRuntimeTestAccess::fractional_tick_numerator(runtime)
+        == initial_fractional_numerator);
+    REQUIRE(clock.now() == 0);
 }
 
 TEST_CASE("Maximum nanosecond duration is converted without intermediate overflow")
