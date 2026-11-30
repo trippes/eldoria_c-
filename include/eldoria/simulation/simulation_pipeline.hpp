@@ -4,8 +4,10 @@
 
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <ratio>
 #include <string>
+#include <vector>
 
 namespace eldoria::simulation
 {
@@ -35,7 +37,19 @@ enum class TickPhase : std::uint8_t
     validation_and_commit
 };
 
-/// Result returned by a phase or commit operation.
+/// Stable, explicit system ordering metadata. IDs are restricted to ASCII.
+struct SimulationSystemDescriptor final
+{
+    std::string id;
+    TickPhase phase{TickPhase::input_command_boundary};
+    std::int32_t priority{0};
+
+    [[nodiscard]] friend bool operator==(
+        const SimulationSystemDescriptor&,
+        const SimulationSystemDescriptor&) = default;
+};
+
+/// Result returned by a phase, system, or commit operation.
 struct PipelineOperationResult final
 {
     bool succeeded{true};
@@ -44,6 +58,9 @@ struct PipelineOperationResult final
     [[nodiscard]] static PipelineOperationResult success();
     [[nodiscard]] static PipelineOperationResult failure(std::string message);
 };
+
+using SimulationSystemCallback =
+    std::function<PipelineOperationResult(const TickContext&)>;
 
 enum class TickExecutionStatus : std::uint8_t
 {
@@ -64,30 +81,49 @@ struct TickExecutionResult final
     }
 };
 
-/// Executes the fixed phase sequence for one tick.
+/// Executes the fixed phase sequence and registered systems in stable order.
 ///
-/// Phase implementations must only evaluate and stage changes. They must not
-/// publish changes to shared world state. commit_tick() is called only after
-/// every phase, including validation, succeeds. A failed commit is considered
-/// potentially partial and must never be retried automatically.
+/// System callbacks are non-owning with respect to any captured objects; those
+/// objects must outlive the pipeline. Registration order and callable address
+/// never participate in ordering. IDs must be unique ASCII identifiers.
 class SimulationPipeline
 {
 public:
     virtual ~SimulationPipeline() = default;
 
-    /// Executes one phase. The default implementation is an empty phase,
-    /// allowing the time core to run before gameplay systems are registered.
+    /// Registers a system. Lower priority values run first; ties are resolved
+    /// by ascending stable ID. Duplicate IDs and invalid descriptors throw.
+    void register_system(
+        SimulationSystemDescriptor descriptor,
+        SimulationSystemCallback callback);
+
+    /// Returns the deterministic execution order, without exposing callbacks.
+    [[nodiscard]] std::vector<SimulationSystemDescriptor>
+    registered_system_order() const;
+
+    /// Executes one phase boundary hook. The default is an empty phase,
+    /// preserving the time-core-only configuration before gameplay systems exist.
     [[nodiscard]] virtual PipelineOperationResult execute_phase(
         TickPhase phase,
         const TickContext& context);
 
-    /// Publishes the staged changes. Override when a world state is present.
+    /// Publishes staged changes. Override when a world state is present.
     [[nodiscard]] virtual PipelineOperationResult commit_tick(
         const TickContext& context);
 
-    /// Runs the seven phases in their fixed architecture-defined order,
-    /// followed by exactly one commit attempt.
+    /// Runs all seven phases in their fixed order, registered systems within
+    /// each phase, then exactly one commit attempt.
     [[nodiscard]] TickExecutionResult execute_tick(const TickContext& context);
+
+private:
+    struct RegisteredSystem final
+    {
+        SimulationSystemDescriptor descriptor;
+        SimulationSystemCallback callback;
+    };
+
+    std::vector<RegisteredSystem> systems_;
+    bool executing_{false};
 };
 
 } // namespace eldoria::simulation

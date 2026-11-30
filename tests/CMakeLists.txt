@@ -15,6 +15,7 @@ add_executable(eldoria_time_tests
     simulation/world_clock_tests.cpp
     simulation/simulation_runtime_tests.cpp
     simulation/simulation_pipeline_tests.cpp
+    simulation/deterministic_simulation_tests.cpp
 )
 
 target_link_libraries(eldoria_time_tests

@@ -297,3 +297,64 @@ Gerçek süre dönüşümü kayan nokta kullanmaz. Nanosaniyeler önce tam saniy
 Monoton örnekleme, geriye giden sayaç değerini ve farkın std::chrono::nanoseconds::rep aralığına sığmamasını reddeder. Süre biriktirme başarısız olursa son başarılı örnek baseline olarak kalır; sonraki geçerli örneklemeyle devam edilebilir. Pause geçişi çalışan aralığı kapatır, resume yeni baseline kurar; pending tick ve fractional remainder korunur.
 
 Bu aşamadaki taşma testleri gerçek zaman beklemesi kullanmaz. Pending tick'in en üst sınıra yakın durumunu üretmek için üretim API'sine test setter eklenmemiştir; pending toplama sınırı, Runtime'ın kullandığı aynı try_add fonksiyonunun sınır testleriyle doğrulanır.
+
+
+## 12. Aşama 3 — Deterministik yürütme sözleşmesi
+
+Aşama 3, bu belgedeki yedi tick fazını ve Runtime/WorldClock commit sınırını değiştirmez. Yeni deterministik altyapı, var olan SimulationPipeline üzerine eklenir; oyun sistemleri henüz tanımlı değilse kayıt listesi boş kalabilir.
+
+### 12.1 Sistem kayıt ve yürütme sırası
+
+Her kayıt şu metadata'yı taşır: kararlı id, mevcut yedi fazdan biri ve işaretli 32-bit priority. Sistemler şu anahtarla artan sırada yürütülür:
+
+(phase_ordinal, priority, stable_id)
+
+- Faz sırası TickPhase mimari sırasıdır ve değiştirilemez.
+- Aynı fazda düşük sayısal priority önce çalışır.
+- Priority eşitse ASCII sistem kimliği artan leksikografik sırada kullanılır.
+- Sistem kimlikleri boş olamaz; yalnızca ASCII harf, rakam, nokta, alt çizgi ve tire kabul edilir. Böylece sıralama locale/Unicode normalizasyonuna bağlı değildir.
+- Kimlikler bütün pipeline genelinde benzersizdir; aynı kimliğin başka fazda tekrar kaydı da hatadır.
+- Kayıt anında liste deterministik anahtara göre sıralanır. Kayıt sırası, callback/pointer adresi ve sırasız kapsayıcı dolaşımı sıralamaya katılmaz.
+- Tick çalışırken kayıt değiştirmek ve pipeline'ı yeniden girişli çalıştırmak reddedilir.
+- Callback'lerin yakaladığı nesnelerin ömrü pipeline'dan uzun olmalıdır. İlk sürüm tek iş parçacıklıdır; callback'lerin deterministik yan etki üretmesi sistem sahibinin sorumluluğudur.
+
+Sistemlerin boş olduğu ilk çekirdek yapılandırması geçerlidir. Bu aşamada NPC, ekonomi, üretim veya savaş sistemi kaydedilmez.
+
+### 12.2 Olay sıralama değeri ve sequence
+
+Aşama 4 scheduler'ına temel olacak, olay kuyruğu oluşturmayan değer sözleşmesi:
+
+EventOrderKey = (scheduled_tick: uint64, priority: int32, stable_sequence: uint64)
+
+Karşılaştırma alan alan artan sıradadır. StableSequenceGenerator, başlangıç değeri açıkça verilen monoton uint64 sayaçtır; en büyük değer bir kez üretilebilir ve sonraki istekte açık tükenme sonucu verir. Sessiz sarma yoktur.
+
+Bir koleksiyon sıralanmadan önce aynı tam anahtara sahip iki kayıt reddedilir. Böylece farklı payload'ların eşit anahtarla belirsiz sıraya düşmesi engellenir. Sequence üretiminin çağrı sırası da deterministik sistem/faz yürütmesinden gelmelidir. Bu değer sözleşmesi EventId, schedule/cancel, kalıcı kuyruk veya scheduler davranışı sağlamaz.
+
+### 12.3 Deterministik RNG
+
+Rastgele sayı üretimi algoritması PCG-XSH-RR 64/32 (PCG32), uygulama sürümü pcg32-xsh-rr-v1 olarak sabitlenmiştir.
+
+- Durum: iki uint64_t değeri (state, increment); increment tek olmak zorundadır.
+- Durum geçişi: state = old_state * 6364136223846793005 + increment (unsigned 64-bit modulo aritmetik).
+- Çıktı: önceki state üzerinde XSH-RR 64→32 bit permütasyonu; rotasyon std::rotr ile uygulanır.
+- Seed başlatma, PCG C referans akışındaki iki adımlı prosedürü kullanır: state=0; increment=(stream_id<<1)|1; bir çıktı adımı; state += seed; ikinci çıktı adımı. Başlatma adımlarının çıktıları kullanıcıya verilmez.
+- Stream kimliği 0..2^63-1 aralığındadır; daha büyük değer reddedilir. Her akışın increment değeri kendi kimliğinden türetilir.
+- bounded(n) sıfırdan büyük üst sınır ister ve modulo bias'ı önlemek için rejection sampling kullanır. std::uniform_int_distribution kullanılmaz.
+- Durum dışarı alınabilir ve yalnızca tek increment doğrulamasından sonra geri yüklenebilir. Tam kayıt/yükleme entegrasyonu Aşama 8'e aittir.
+- RNG güvenlik/kriptografik amaçlı değildir. Simülasyonun tek iş parçacıklı yürütmesinde her sistem kendi tanımlı akışını kullanmalıdır; ortak bir global RNG oluşturulmaz.
+
+Aynı seed, stream kimliği ve çağrı dizisi aynı uint32 dizisini üretir. Algoritma ve seeding davranışı test vektörüyle sabitlenmiştir.
+
+### 12.4 Durum özeti
+
+DeterministicStateHasher, FNV-1a 64-bit, kanonik little-endian alan kodlaması, sürüm fnv1a64-le-v1 kullanır. Her alan; alan adı uzunluğu, alan adı baytları, tip etiketi ve değer baytları olarak sırayla beslenir. Tamsayılar little-endian olarak byte byte yazılır; signed 32-bit değerlerin uint32 dönüşümü C++20 modulo dönüşüm kurallarını izler. String uzunluğu ve bayt içeriği açıkça eklenir.
+
+Hasher hiçbir C++ nesnesinin bellek temsilini okumaz; padding, pointer, native endianness ve container iterasyon sırası otomatik olarak dahil edilmez. Sırasız koleksiyon kullanan çağıran kod, alanları kararlı bir anahtara göre sıralayıp eklemelidir. Floating-point overload'u bilerek sunulmaz.
+
+Bu çekirdekte ortak bir WorldState modeli henüz bulunmadığından özet, çağıranın açıkça eklediği alanları kapsar. Aşama 3 doğrulama senaryosu WorldTick, deterministik test sistemlerinin durum değeri, RNG çıktıları ve olay sıralama anahtarlarını ekler. Henüz mevcut olmayan oyun dünyası, NPC, ekonomi, üretim, savaş, dış kaynak veya SDL verileri kapsanmaz. Bu mekanizma tam Save/Load veya otomatik tüm-dünya snapshot'ı değildir. FNV-1a çakışmaya dayanıklı kriptografik hash değildir; tanılama ve tekrar oynatma karşılaştırması içindir.
+
+### 12.5 Tekrar oynatma kabul testi
+
+İki bağımsız runtime aynı başlangıç tick'i, sabit 60 Hz adımlama, aynı sistem tanımları, seed/stream, kontrollü olay anahtarları ve aynı süre girdisiyle çalıştırılır. Kayıt sırası ve olay giriş sırası testte ters çevrilir. Sistem izi, sıralanmış olay anahtarları, RNG çıktıları, son tick ve durum özeti birebir karşılaştırılır.
+
+Platformlar arası aynı algoritma davranışı Ubuntu ve Windows MSYS2 UCRT64 Debug/Release CI matrisinde aynı test vektörleriyle doğrulanır. Gerçek sleep, sistem saati, SDL veya render döngüsü kullanılmaz.

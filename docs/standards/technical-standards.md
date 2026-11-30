@@ -283,3 +283,16 @@ proje standardında sabitlenmiş kabul edilir.
 Dünya zamanı çekirdeğinin ayrıntılı yürütme, hata/commit, deterministik sıralama, olay, zaman atlaması, kayıt/yükleme ve aşamalı kabul sözleşmesi [Dünya Zamanı Çekirdeği — Teknik Tasarım](../architecture/world-time-core-design.md) belgesinde tanımlanır. Bu tasarım ADR-0005'i ayrıntılandırır; çelişki halinde ADR'nin kabul edilmiş temel kararları (60 Hz, carry, critical, tek WorldClock, SDL3 bağımsız çekirdek) korunur.
 
 İlk uygulama aşaması tick pipeline ve Runtime/WorldClock commit sınırıyla sınırlıdır. Diğer oyun sistemleri, bu aşamanın otomatik testleri ve Windows/Linux CI kabul kapısı geçilmeden başlatılmaz.
+
+
+## 16. Deterministik simülasyon uygulama standardı
+
+- Deterministik sistem sırası (phase ordinal, signed priority, stable ASCII ID) ile belirlenir. Sistem kimliği pipeline genelinde benzersizdir; kayıt sırası ve bellek adresi sıralama girdisi değildir.
+- Tick çalışırken sistem kayıt listesi değiştirilemez; ilk simülasyon sürümü tek iş parçacıklıdır.
+- Zamanlanmış olay sıralama değeri (scheduled_tick:uint64, priority:int32, stable_sequence:uint64) şeklindedir. Tam anahtar çakışmaları reddedilir; sequence uint64 sarılmasına izin verilmez.
+- Simülasyon rastgeleliği algoritma ve sürüm adıyla sabitlenmiş, açık durum taşıyan deterministik akışlardan gelir. std::random_device, sistem saati ve platforma göre değişebilen standart dağılım uygulamaları simülasyon sonucu üretmek için kullanılmaz.
+- Platformlar arası tekrar üretilebilir RNG, sabit genişlikli unsigned tamsayı aritmetiği ve açıkça tanımlanmış seed/stream kuralları kullanır.
+- Durum özetleri alan alan kanonik biçimde oluşturulur. Nesne belleği, padding, pointer, native byte sırası ve sırasız koleksiyon iterasyonuna güvenilmez. Tamsayı byte sırası algoritma sözleşmesinde belirtilir.
+- Hash özeti kalıcı kimlik veya kriptografik güvenlik aracı değildir; yalnızca açıkça kapsama alınmış simülasyon alanlarının karşılaştırmasıdır.
+- Tekrar oynatma testleri iki bağımsız yürütmeyi karşılaştırmalı; sabit seed, kontrollü tick ve girdiler kullanmalı, sleep veya duvar saatine dayanmamalıdır.
+- Deterministik algoritmaların sürümü ve test vektörleri değişiklik yönetimine tabidir. Algoritma sürümünü değiştirmek tekrar oynatma uyumluluğunu etkileyen mimari değişikliktir.
