@@ -47,7 +47,9 @@ public:
     [[nodiscard]] EventId schedule(core::time::WorldTick scheduled_tick,
         std::int32_t priority, std::string event_type, EventPayload payload,
         core::time::WorldTick current_tick) {
-        if (scheduled_tick < current_tick)
+        if (scheduled_tick < current_tick
+            || (phase_ != EventSchedulingPhase::outside_tick
+                && scheduled_tick < active_tick_))
             throw std::invalid_argument{"Cannot schedule an event in the past"};
         if (event_type.empty())
             throw std::invalid_argument{"Event type cannot be empty"};
@@ -94,8 +96,8 @@ public:
     void begin_tick(core::time::WorldTick target_tick) {
         if (phase_ != EventSchedulingPhase::outside_tick)
             throw std::logic_error{"A scheduler tick is already active"};
-        if (target_tick < last_committed_tick_)
-            throw std::invalid_argument{"Scheduler cannot move backwards"};
+        if (target_tick <= last_committed_tick_)
+            throw std::invalid_argument{"Scheduler tick must advance beyond the last committed tick"};
         active_tick_ = target_tick;
         phase_ = EventSchedulingPhase::input_command_boundary;
         claimed_this_tick_.clear();
