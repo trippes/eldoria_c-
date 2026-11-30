@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 #include <vector>
 using namespace eldoria::simulation;
 
@@ -13,27 +14,30 @@ TEST_CASE("Event IDs and stable sequence are independent") {
     REQUIRE(scheduler.contains(a));
     REQUIRE(scheduler.contains(b));
 }
-TEST_CASE("Past scheduling and event ID overflow are rejected") {
+TEST_CASE("Past scheduling and event ID and sequence overflow are rejected") {
     SimulationScheduler scheduler;
     REQUIRE_THROWS_AS(scheduler.schedule(1, 0, "event.test", {}, 2), std::invalid_argument);
     SimulationScheduler last_id{std::numeric_limits<std::uint64_t>::max(), 0};
     REQUIRE(last_id.schedule(1, 0, "event.test", {}, 0).value
         == std::numeric_limits<std::uint64_t>::max());
     REQUIRE_THROWS_AS(last_id.schedule(1, 0, "event.test", {}, 0), std::overflow_error);
+    SimulationScheduler last_sequence{1, std::numeric_limits<std::uint64_t>::max()};
+    static_cast<void>(last_sequence.schedule(1, 0, "event.test", {}, 0));
+    REQUIRE_THROWS_AS(last_sequence.schedule(1, 0, "event.test", {}, 0), std::overflow_error);
 }
 TEST_CASE("Due events sort by tick, priority, then stable sequence") {
     SimulationScheduler s;
-    const auto late = s.schedule(8, 5, "event.test", {}, 7);
-    const auto first = s.schedule(8, -2, "event.test", {}, 7);
-    const auto second = s.schedule(8, -2, "event.test", {}, 7);
+    const auto low = s.schedule(8, 5, "event.test", {}, 7);
+    const auto high_first = s.schedule(8, -2, "event.test", {}, 7);
+    const auto high_second = s.schedule(8, -2, "event.test", {}, 7);
     s.begin_tick(8);
     s.enter_phase(EventSchedulingPhase::due_events);
     const auto events = s.take_due_events();
     REQUIRE(events.size() == 3);
-    REQUIRE(events[0].id == first);
-    REQUIRE(events[1].id == second);
-    REQUIRE(events[2].id == late);
-    REQUIRE(s.state(first) == ScheduledEventState::claimed);
+    REQUIRE(events[0].id == high_first);
+    REQUIRE(events[1].id == high_second);
+    REQUIRE(events[2].id == low);
+    REQUIRE(s.state(high_first) == ScheduledEventState::claimed);
 }
 TEST_CASE("Cancellation only removes pending events") {
     SimulationScheduler s;
@@ -46,15 +50,23 @@ TEST_CASE("Cancellation only removes pending events") {
     static_cast<void>(s.take_due_events());
     REQUIRE_FALSE(s.cancel(claimed));
 }
-TEST_CASE("Same-tick events created during due phase are deferred to post phase") {
+TEST_CASE("Due phase events are deferred to post phase even with higher priority") {
     SimulationScheduler s;
-    const auto first = s.schedule(10, 5, "event.test", {}, 9);
+    const auto one = s.schedule(10, 5, "event.test", {}, 9);
+    const auto two = s.schedule(10, 10, "event.test", {}, 9);
+    const auto three = s.schedule(10, 15, "event.test", {}, 9);
     s.begin_tick(10);
     s.enter_phase(EventSchedulingPhase::due_events);
-    REQUIRE(s.take_due_events().size() == 1);
+    const auto due = s.take_due_events();
+    REQUIRE(due.size() == 3);
+    REQUIRE(due[0].id == one);
+    REQUIRE(due[1].id == two);
+    REQUIRE(due[2].id == three);
     const auto generated = s.schedule(10, -100, "event.test", {}, 10);
     REQUIRE(s.take_due_events().empty());
-    s.complete(first);
+    s.complete(one);
+    s.complete(two);
+    s.complete(three);
     s.enter_phase(EventSchedulingPhase::post_simulation_events);
     const auto post = s.take_due_events();
     REQUIRE(post.size() == 1);
@@ -113,5 +125,6 @@ TEST_CASE("Handler registry rejects duplicate types and dispatches supplied orde
         {EventId{1}, EventOrderKey{1, 0, 0}, "event.test", {}}
     };
     REQUIRE(registry.dispatch(context, events).succeeded);
-    REQUIRE(seen == std::vector<std::uint64_t>{2, 1});
+    const std::vector<std::uint64_t> expected{2, 1};
+    REQUIRE(seen == expected);
 }
