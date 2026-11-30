@@ -378,3 +378,12 @@ Faz politikası:
 Handler kayıtları olay türü kimliği üzerinden std::map ile tutulur. Yinelenen tür kaydı reddedilir. Handler'lar TickContext ve salt okunur EventRecord alır; çağrı sırası scheduler tarafından üretilen sıralı olay listesiyle belirlenir. Handler'a WorldClock veya scheduler iç kapsayıcısına doğrudan erişim verilmez.
 
 Bu modül tek iş parçacıklı yürütme içindir. Dış dünya yan etkileri handler içinde yapılmamalı; dünya değişiklikleri pipeline'ın prepare/commit sınırına taşınmalıdır. Olay handler'larının tüm dünya değişiklikleri için atomik transaction sağlayan genel bir world-state deposu bu aşamada mevcut değildir; pipeline entegrasyonunda scheduler checkpoint'i ile dünya değişiklik checkpoint'i aynı tick transaction'ına bağlanmalıdır.
+
+
+### 10.1 Pipeline transaction adapter
+
+`ScheduledEventPipeline` binds the scheduler to the existing seven-phase pipeline. It opens a scheduler checkpoint at the input boundary, dispatches due and post-simulation events in their designated phases, and marks claimed events Completed only after the configured world commit callback succeeds.
+
+A phase/system failure invokes the new `SimulationPipeline::rollback_tick` hook. The scheduled-event adapter restores the scheduler using a no-throw state swap, preserving event IDs, sequence generation, pending records, and lifecycle states for a retry. Commit failure intentionally does not invoke rollback: the runtime remains fail-stop, claimed records remain in the failed scheduler state, and the adapter exposes its pre-tick scheduler checkpoint for explicit recovery/reconciliation. This avoids silently replaying a possibly partially committed world mutation.
+
+The adapter's commit callback is the integration point for a world-state transaction. It must itself guarantee atomic publication or report a commit failure. The scheduler checkpoint does not by itself roll back arbitrary side effects performed by user callbacks; event handlers and systems must stage world mutations until this callback.

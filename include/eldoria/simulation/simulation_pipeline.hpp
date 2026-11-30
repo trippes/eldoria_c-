@@ -111,6 +111,11 @@ public:
     [[nodiscard]] virtual PipelineOperationResult commit_tick(
         const TickContext& context);
 
+    /// Called when phase evaluation fails. Transactional pipelines override
+    /// this hook to restore staged state. Commit failures deliberately do not
+    /// invoke rollback because commit may have produced irreversible effects.
+    virtual void rollback_tick(const TickContext& context) noexcept;
+
     /// Runs all seven phases in their fixed order, registered systems within
     /// each phase, then exactly one commit attempt.
     [[nodiscard]] TickExecutionResult execute_tick(const TickContext& context);

@@ -181,6 +181,20 @@ public:
         phase_ = EventSchedulingPhase::outside_tick;
         claimed_this_tick_.clear();
     }
+    void swap(SimulationScheduler& other) noexcept {
+        entries_.swap(other.entries_);
+        claimed_this_tick_.swap(other.claimed_this_tick_);
+        std::swap(next_event_id_, other.next_event_id_);
+        std::swap(event_ids_exhausted_, other.event_ids_exhausted_);
+        std::swap(sequence_, other.sequence_);
+        std::swap(active_tick_, other.active_tick_);
+        std::swap(last_committed_tick_, other.last_committed_tick_);
+        std::swap(phase_, other.phase_);
+    }
+    friend void swap(SimulationScheduler& lhs, SimulationScheduler& rhs) noexcept {
+        lhs.swap(rhs);
+    }
+
     [[nodiscard]] core::time::WorldTick active_tick() const noexcept { return active_tick_; }
     [[nodiscard]] EventSchedulingPhase phase() const noexcept { return phase_; }
     [[nodiscard]] core::time::WorldTick last_committed_tick() const noexcept {

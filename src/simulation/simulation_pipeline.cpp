@@ -145,6 +145,10 @@ PipelineOperationResult SimulationPipeline::commit_tick(const TickContext&)
     return PipelineOperationResult::success();
 }
 
+void SimulationPipeline::rollback_tick(const TickContext&) noexcept
+{
+}
+
 TickExecutionResult SimulationPipeline::execute_tick(const TickContext& context)
 {
     if (executing_)
@@ -179,6 +183,7 @@ TickExecutionResult SimulationPipeline::execute_tick(const TickContext& context)
             auto phase_result = execute_phase(phase, context);
             if (!phase_result.succeeded)
             {
+                rollback_tick(context);
                 return {
                     TickExecutionStatus::phase_failed,
                     phase_result.message.empty()
@@ -197,6 +202,7 @@ TickExecutionResult SimulationPipeline::execute_tick(const TickContext& context)
                 auto system_result = system.callback(context);
                 if (!system_result.succeeded)
                 {
+                    rollback_tick(context);
                     return {
                         TickExecutionStatus::phase_failed,
                         system_result.message.empty()
@@ -208,6 +214,7 @@ TickExecutionResult SimulationPipeline::execute_tick(const TickContext& context)
         }
         catch (const std::exception& exception)
         {
+            rollback_tick(context);
             return {
                 TickExecutionStatus::phase_failed,
                 exception.what()
@@ -215,6 +222,7 @@ TickExecutionResult SimulationPipeline::execute_tick(const TickContext& context)
         }
         catch (...)
         {
+            rollback_tick(context);
             return {
                 TickExecutionStatus::phase_failed,
                 "Simulation pipeline phase or system raised an unknown exception"

@@ -17,6 +17,7 @@ add_executable(eldoria_time_tests
     simulation/simulation_pipeline_tests.cpp
     simulation/deterministic_simulation_tests.cpp
     simulation/simulation_scheduler_tests.cpp
+    simulation/scheduled_event_pipeline_tests.cpp
 )
 
 target_link_libraries(eldoria_time_tests

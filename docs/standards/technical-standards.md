@@ -310,3 +310,12 @@ Dünya zamanı çekirdeğinin ayrıntılı yürütme, hata/commit, deterministik
 - Handler sırası olay sıralı listesi üzerinden yürütülür; unordered container iterasyonu yürütme sırası olamaz.
 - Tick transaction'ı scheduler ve dünya değişikliklerinin checkpoint/rollback sınırını birlikte tanımlamalıdır. Commit hatası fail-stop davranışını korur.
 - Scheduler ilk sürümde tek iş parçacıklıdır; eşzamanlı schedule/cancel/dispatch desteklenmez.
+
+
+### 16.2 Pipeline and event transaction boundary
+
+- Scheduled events execute through the existing fixed seven-phase SimulationPipeline; they do not create a parallel tick loop.
+- The pipeline invokes a rollback hook for phase/system evaluation failures. A transactional event pipeline restores its scheduler checkpoint through a no-throw swap.
+- Events are not marked Completed until the world commit callback succeeds.
+- Commit failure is fail-stop and does not auto-retry. The failed pipeline retains a pre-tick scheduler checkpoint for explicit recovery after world-state reconciliation.
+- Event handlers and simulation systems must stage mutations; the scheduler checkpoint cannot reverse arbitrary external side effects.
