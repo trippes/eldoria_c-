@@ -110,3 +110,21 @@ TEST_CASE("Commit failure preserves a pre-tick scheduler checkpoint and remains 
     REQUIRE(pipeline.pre_tick_checkpoint()->state(id) == ScheduledEventState::pending);
     REQUIRE_THROWS_AS(runtime.step_one_tick(), std::logic_error);
 }
+
+
+TEST_CASE("Same-tick events scheduled after the due phase are routed to post phase")
+{
+    SimulationScheduler scheduler;
+    const auto id = scheduler.schedule(3, 0, "event.test", {}, 2);
+    scheduler.begin_tick(3);
+    scheduler.enter_phase(EventSchedulingPhase::due_events);
+    const auto due = scheduler.take_due_events();
+    REQUIRE(due.size() == 1);
+    scheduler.complete(id);
+    scheduler.enter_phase(EventSchedulingPhase::world_state_transitions);
+    const auto generated = scheduler.schedule(3, -50, "event.test", {}, 3);
+    scheduler.enter_phase(EventSchedulingPhase::post_simulation_events);
+    const auto post = scheduler.take_due_events();
+    REQUIRE(post.size() == 1);
+    REQUIRE(post.front().id == generated);
+}

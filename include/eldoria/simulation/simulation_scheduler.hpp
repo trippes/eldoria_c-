@@ -61,6 +61,8 @@ public:
             && (phase_ == EventSchedulingPhase::post_simulation_events
                 || phase_ == EventSchedulingPhase::validation_and_commit))
             throw std::logic_error{"Same-tick scheduling is closed after the post-event boundary"};
+        if (payload.schema_version == 0)
+            throw std::invalid_argument{"Event payload schema version must be non-zero"};
         if (event_ids_exhausted_ || sequence_.exhausted())
             throw std::overflow_error{"Event identity or stable sequence space exhausted"};
 
@@ -73,8 +75,11 @@ public:
         else
             ++next_event_id_;
 
+        const bool due_phase_has_passed =
+            phase_ >= EventSchedulingPhase::due_events
+            && phase_ < EventSchedulingPhase::post_simulation_events;
         const auto eligible_phase =
-            scheduled_tick == active_tick_ && phase_ == EventSchedulingPhase::due_events
+            scheduled_tick == active_tick_ && due_phase_has_passed
                 ? EventSchedulingPhase::post_simulation_events
                 : EventSchedulingPhase::due_events;
         EventRecord record{EventId{id_value},
@@ -232,6 +237,12 @@ public:
     void register_handler(std::string event_type, ScheduledEventHandler handler) {
         if (event_type.empty() || !handler)
             throw std::invalid_argument{"Event handler requires a type and callback"};
+        for (const unsigned char c : event_type) {
+            const bool valid = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
+            if (!valid)
+                throw std::invalid_argument{"Event handler type must be a stable ASCII identifier"};
+        }
         if (!handlers_.emplace(std::move(event_type), std::move(handler)).second)
             throw std::logic_error{"Duplicate event handler registration"};
     }

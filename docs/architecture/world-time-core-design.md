@@ -370,7 +370,7 @@ Scheduler yaşam döngüsü Pending → Claimed → Completed şeklindedir. Yaln
 Faz politikası:
 - Tick başlangıcında hedef tick ve Input/Command boundary açılır.
 - Due-events fazında hedef tick'e kadar bekleyen olaylar sıralanarak Claim edilir.
-- Due-events sırasında aynı tick'e eklenen olaylar Post-simulation events fazına ertelenir; Due-events kuyruğuna ikinci kez dahil edilmez.
+- Due-events fazında veya bu faz tamamlandıktan sonra Post-simulation events başlamadan önce aynı tick'e eklenen olaylar Post-simulation events fazına ertelenir; Due-events kuyruğuna ikinci kez dahil edilmez.
 - Post-simulation events başladıktan sonra aynı tick'e yeni olay eklemek reddedilir.
 - Gelecek tick'e olay eklemek kabul edilir; geçmiş tick'e olay eklemek reddedilir.
 - Tick commit edilebilmek için hedef tick'e kadar vadesi gelmiş bütün olaylar Completed olmalıdır.
