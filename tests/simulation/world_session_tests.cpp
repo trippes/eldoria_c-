@@ -37,7 +37,7 @@ TEST_CASE("WorldSession restore stages the complete clock runtime scheduler and 
  REQUIRE(session->scheduler().phase()==EventSchedulingPhase::outside_tick);
  REQUIRE(session->snapshot().calendar_definition_id=="eldoria.standard");
 }
-TEST_CASE("WorldSessionSlot retains the active session when loading fails"){
+TEST_CASE("WorldSessionSlot rejects a missing save without creating an active session"){
  const auto path=std::filesystem::temp_directory_path()/"eldoria-stage8-session.save";
  std::error_code ignored;std::filesystem::remove(path,ignored);
  WorldSessionSlot slot;REQUIRE_THROWS(slot.load(path,definition(),{},{}));
@@ -49,6 +49,8 @@ TEST_CASE("WorldSessionSlot atomically replaces only after a valid staged load")
  auto save=initial_save();write_atomic(path,save);
  WorldSessionSlot slot;slot.load(path,definition(),{},{});
  auto* previous=slot.get();REQUIRE(previous!=nullptr);
+ const auto saved_copy=std::filesystem::temp_directory_path()/"eldoria-stage8-session-copy.save";
+ slot.save(saved_copy);REQUIRE(read_file(saved_copy).world_tick==0);std::filesystem::remove(saved_copy,ignored);
  auto invalid=save;invalid.calendar_definition_id="different.calendar";
  write_atomic(path,invalid);
  REQUIRE_THROWS_AS(slot.load(path,definition(),{},{}),std::invalid_argument);

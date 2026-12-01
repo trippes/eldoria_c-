@@ -56,6 +56,9 @@ SaveGame WorldSession::snapshot() const{
  save.runtime={runtime_state.pending_ticks,runtime_state.fractional_tick_numerator,
   runtime_state.paused,runtime_state.faulted,runtime_state.fault_message};
  const auto scheduler_state=scheduler_.snapshot();
+ if((save.world_tick==0&&scheduler_state.has_committed_tick)
+   ||(save.world_tick!=0&&(!scheduler_state.has_committed_tick||scheduler_state.last_committed_tick!=save.world_tick)))
+  throw std::logic_error("World and scheduler are not at the same committed tick boundary");
  for(const auto&e:scheduler_state.pending_events)if(!handlers_.supports_schema(e.event_type,e.payload.schema_version))
   throw std::logic_error("Cannot save a pending event without a compatible handler: "+e.event_type);
  save.scheduler_has_committed_tick=scheduler_state.has_committed_tick;
