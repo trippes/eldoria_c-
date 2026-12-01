@@ -6,13 +6,13 @@ Standart takvim şablonu kaynak kodundaki sabit isim dizilerinden yüklenmez. Te
 
 `content/calendars/eldoria.standard.v1.calendar`
 
-Dosya, `ELDORIA_CALENDAR` başlık kaydıyla format sürümünü, takvim kimliğini, takvim sürümünü ve 60/60/60/24 zaman oranlarını taşır. Dört `SEASON` kaydı mevsim aralıklarını, tek `DAY_NAMES` kaydı ortak 30 günlük ad döngüsünü, on iki `MONTH` kaydı ise sıralı ay adlarını taşır. `load_world_calendar_definition(std::istream&)` dosyayı doğrulayarak `WorldCalendarDefinition` üretir. Bilinmeyen kayıtlar, eksik alanlar, yinelenen başlıklar, eksik ay/mevsim kayıtları ve geçersiz sayısal alanlar açık hata verir.
+Dosya, `ELDORIA_CALENDAR` başlık kaydıyla format sürümünü, takvim kimliğini, takvim sürümünü ve 60/60/60/24 zaman oranlarını taşır. Format sürümü 2'de dört `SEASON` kaydı; kararlı mevsim kimliğini, veri içindeki kullanıcıya dönük gösterim etiketini ve ay aralığını birlikte taşır. Tek `DAY_NAMES` kaydı ortak 30 günlük ad döngüsünü, on iki `MONTH` kaydı ise sıralı ay adlarını taşır. Böylece mevsim gösterim adları da C++ koduna gömülmeden takvim varlığından yüklenir. `load_world_calendar_definition(std::istream&)` dosyayı doğrulayarak `WorldCalendarDefinition` üretir. Bilinmeyen kayıtlar, eksik alanlar, yinelenen başlıklar, eksik ay/mevsim kayıtları ve geçersiz sayısal alanlar açık hata verir.
 
 Takvim tanımı kimlik ve sürüm taşır. Standart Eldoria verisi 12 ay × 30 gün = 360 gün kuralını, dört adet 90 günlük mevsimi ve değişmez ay/gün sözlüğünü uygular. 30 gün adı takvim tanımında tek bir ortak sıralı döngü olarak saklanır; her ay bu döngüyü kullanır. Böylece sözlük 12 kez tekrarlanmaz ve doğrulama 30 adın boş/tekrarlı olmamasını zorunlu kılar.
 
 ## 2. World Definition ve World Instance sahipliği
 
-- `WorldDefinition` takvim şablonunu sahiplenir. Takvim tanımı oluşturulurken doğrulanır ve salt okunur erişim sunar.
+- `WorldDefinition` takvim şablonunu sahiplenir. Takvim tanımı oluşturulurken doğrulanır ve salt okunur erişim sunar. Copy/move assignment işlemleri silinmiştir; mutable alias üzerinden mevcut bir tanımın sonradan atanarak değiştirilmesi engellenir.
 - `WorldInstance` paylaşılan `std::shared_ptr<const WorldDefinition>` referansını, kendi `WorldClock` örneğini ve kendi `WorldCalendarEpoch` değerini sahiplenir. Instance kopyalanamaz/taşınamaz; böylece aynı instance kimliğine ait saat otoritesi kazara çoğaltılamaz. Salt okunur `WorldCalendar` projeksiyonu instance başına bir kez oluşturulur.
 - Yeni World Instance için `WorldTick = 0` başlangıç tick'idir. Yeni instance epoch'u sıfır dışı başlangıç tick'iyle oluşturulamaz.
 - Aynı WorldDefinition birden fazla instance tarafından paylaşılabilir; başlangıç epoch'ları ve WorldClock örnekleri birbirinden bağımsızdır.
@@ -24,7 +24,7 @@ Bu iki model bu aşamada yalnızca zaman/takvim sahipliğini ifade eden minimal 
 
 Bir saniye 60 tick, dakika 3.600 tick, saat 216.000 tick ve gün 5.184.000 tick'tir. Yıl 360 gündür; her ay 30 gün, her mevsim 90 gündür. Kullanıcıya sunulan yıl, ay ve gün indeksleri 1 tabanlıdır.
 
-`WorldCalendar` tanımın doğrulanmış değer kopyasını ve instance epoch'unu saklar. `date_at(tick)` önce `try_subtract` ile epoch farkını güvenli hesaplar; ardından tamsayı bölme/kalan işlemleriyle gün, yıl, ay, mevsim ve gün içi saati üretir. Kayan nokta, sistem saati, bekleme veya bağımsız sayaç kullanılmaz. Sonuçtaki ay/gün/mevsim etiketleri sahipli `std::string` değerleridir; takvim nesnesinin ömrüne bağlı dangling view oluşmaz.
+`WorldCalendar` tanımın doğrulanmış değer kopyasını ve instance epoch'unu saklar. `date_at(tick)` önce `try_subtract` ile epoch farkını güvenli hesaplar; ardından tamsayı bölme/kalan işlemleriyle gün, yıl, ay, mevsim ve gün içi saati üretir. Kayan nokta, sistem saati, bekleme veya bağımsız sayaç kullanılmaz. Sonuçtaki ay/gün/mevsim etiketleri sahipli `std::string` değerleridir; mevsim gösterim etiketi doğrudan doğrulanmış takvim verisinden alınır ve takvim nesnesinin ömrüne bağlı dangling view oluşmaz.
 
 Epoch öncesi tick, geçersiz tanım/epoch ve temsil edilemeyen yıl açık exception ile raporlanır. Tick/year aritmetiği sessiz sarma yapmaz.
 
@@ -44,7 +44,7 @@ Catch2/CTest testleri:
 - tick 0, bir tick, gün içi saat sınırları, gün/ay/mevsim/yıl ve çok yıllı ilerleme,
 - farklı başlangıç tarihleriyle bağımsız World Instance'lar,
 - aynı girdilerle deterministik prosedürel epoch,
-- hatalı/eksik takvim veri kayıtları, geçersiz epoch ve yıl/tick sınırları,
+- hatalı/eksik takvim veri kayıtları, mevsim gösterim etiketlerinin varlığı/benzersizliği ve mevsim sınırlarındaki doğru etiketler, geçersiz epoch ve yıl/tick sınırları,
 - WorldClock'un takvim sorgusu nedeniyle değişmemesi.
 
 Testler gerçek sleep veya sistem saati kullanmaz; kontrollü tick ve sabit takvim asset'i kullanır.
