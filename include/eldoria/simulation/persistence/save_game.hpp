@@ -7,6 +7,9 @@
 #include <filesystem>
 #include <string>
 #include <vector>
+#ifndef ELDORIA_VERSION
+#define ELDORIA_VERSION "unknown"
+#endif
 namespace eldoria::simulation::persistence {
 inline constexpr std::uint32_t format_version=1, schema_version=1, protocol_version=1;
 inline constexpr std::size_t maximum_save_size=64U*1024U*1024U, maximum_string_size=1024U*1024U, maximum_payload_size=16U*1024U*1024U, maximum_records=100000U;
@@ -16,6 +19,7 @@ struct RngState final { std::string stream_id; std::string algorithm_version; st
 struct ParticipantState final { std::string participant_id; std::uint32_t schema_version{1}; bool required{true}; std::vector<std::byte> payload; };
 struct SaveGame final {
  std::uint32_t schema{schema_version}, protocol{protocol_version};
+ std::string producer_version{ELDORIA_VERSION};
  std::string calendar_definition_id; std::uint32_t calendar_definition_version{1};
  core::time::WorldTick world_tick{0}; std::uint64_t calendar_year{1};
  std::uint8_t month{1},day{1},hour{0},minute{0},second{0},tick_in_second{0};
