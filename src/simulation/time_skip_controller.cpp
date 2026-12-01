@@ -130,7 +130,7 @@ TimeSkipResult TimeSkipController::execute(
                 }
             }
 
-            ++result.segments_processed;
+            bool segment_started = false;
             while (runtime_.world_clock_.now() < segment_end)
             {
                 if (cancellation_probe && cancellation_probe())
@@ -145,6 +145,11 @@ TimeSkipResult TimeSkipController::execute(
                 static_cast<void>(runtime_.execute_time_skip_tick(previous_tick));
                 const auto committed_tick = runtime_.world_clock_.now();
                 result.last_successful_tick = committed_tick;
+                if (!segment_started)
+                {
+                    ++result.segments_processed;
+                    segment_started = true;
+                }
 
                 if (scheduled_pipeline_.critical_event_seen_this_tick())
                 {

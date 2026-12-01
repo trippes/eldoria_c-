@@ -499,6 +499,7 @@ TEST_CASE("Cancellation before the first tick preserves the initial world state"
 
     REQUIRE(result.status == TimeSkipStatus::cancelled);
     REQUIRE(result.last_successful_tick == 0);
+    REQUIRE(result.segments_processed == 0);
     REQUIRE(clock.now() == 0);
 }
 
