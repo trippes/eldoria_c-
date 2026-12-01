@@ -24,6 +24,13 @@ public:
             std::move(critical_event_classifier)}
         , actions_{world}
     {
+        register_system(
+            {"eldoria.action-system", TickPhase::actions_and_activities, 0},
+            [this](const TickContext& context)
+            {
+                actions_.prepare_tick(context, critical_before_actions_);
+                return PipelineOperationResult::success();
+            });
     }
 
     [[nodiscard]] ActionSystem& actions() noexcept { return actions_; }
@@ -40,9 +47,6 @@ public:
 
         if (phase == TickPhase::due_events && critical_event_seen_this_tick())
             critical_before_actions_ = true;
-
-        if (phase == TickPhase::actions_and_activities)
-            actions_.prepare_tick(context, critical_before_actions_);
 
         if (phase == TickPhase::post_simulation_events && critical_event_seen_this_tick())
             actions_.interrupt_critical_actions();

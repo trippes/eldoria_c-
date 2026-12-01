@@ -145,6 +145,11 @@ public:
                 throw std::invalid_argument{"Action channel must be a stable ASCII identifier"};
     }
 
+    ActionDefinition(const ActionDefinition&) = default;
+    ActionDefinition(ActionDefinition&&) noexcept = default;
+    ActionDefinition& operator=(const ActionDefinition&) = delete;
+    ActionDefinition& operator=(ActionDefinition&&) = delete;
+
     [[nodiscard]] const std::string& id() const noexcept { return id_; }
     [[nodiscard]] std::uint32_t payload_schema_version() const noexcept
     { return payload_schema_version_; }

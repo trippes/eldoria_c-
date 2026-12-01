@@ -70,6 +70,18 @@ TEST_CASE("World Instances sharing one definition have isolated action registrie
     REQUIRE(a.snapshot().size()==1); REQUIRE(b.snapshot().empty());
 }
 
+TEST_CASE("ActionSystem is registered in the canonical action pipeline phase")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ActionSystemPipeline pipeline{world,scheduler,handlers};
+    const auto order=pipeline.registered_system_order();
+    REQUIRE(order.size()==1);
+    REQUIRE(order[0].id=="eldoria.action-system");
+    REQUIRE(order[0].phase==TickPhase::actions_and_activities);
+}
+
 TEST_CASE("A one-tick fixed action completes exactly at its target tick")
 {
     WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
