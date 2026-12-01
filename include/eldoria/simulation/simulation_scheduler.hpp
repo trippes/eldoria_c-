@@ -313,21 +313,39 @@ using ScheduledEventHandler =
 /// Stable event-type registry; invocation follows the already ordered event vector.
 class EventHandlerRegistry final {
 public:
-    void register_handler(std::string event_type, ScheduledEventHandler handler) {
-        if (event_type.empty() || !handler)
-            throw std::invalid_argument{"Event handler requires a type and callback"};
-        for (const unsigned char c : event_type) {
+    void register_handler(std::string event_type, ScheduledEventHandler handler)
+    {
+        register_handler(std::move(event_type), 1, std::move(handler));
+    }
+
+    void register_handler(std::string event_type, std::uint32_t payload_schema_version,
+        ScheduledEventHandler handler)
+    {
+        if (event_type.empty() || !handler || payload_schema_version == 0)
+            throw std::invalid_argument{"Event handler requires a type, schema version and callback"};
+        for (const unsigned char c : event_type)
+        {
             const bool valid = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
                 || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
             if (!valid)
                 throw std::invalid_argument{"Event handler type must be a stable ASCII identifier"};
         }
-        if (!handlers_.emplace(std::move(event_type), std::move(handler)).second)
+        if (!handlers_.emplace(std::move(event_type),
+            HandlerEntry{payload_schema_version, std::move(handler)}).second)
             throw std::logic_error{"Duplicate event handler registration"};
     }
+
     [[nodiscard]] bool has_handler(std::string_view event_type) const noexcept
     {
         return handlers_.find(event_type) != handlers_.end();
+    }
+
+    [[nodiscard]] bool supports_schema(std::string_view event_type,
+        std::uint32_t payload_schema_version) const noexcept
+    {
+        const auto found = handlers_.find(event_type);
+        return found != handlers_.end()
+            && found->second.payload_schema_version == payload_schema_version;
     }
 
     using BeforeHandlerCallback =
@@ -351,7 +369,12 @@ public:
                 return PipelineOperationResult::failure(
                     "No handler registered for event type: " + event.event_type);
             }
-            auto result = found->second(context, event);
+            if (found->second.payload_schema_version != event.payload.schema_version)
+            {
+                return PipelineOperationResult::failure(
+                    "Unsupported payload schema for event type: " + event.event_type);
+            }
+            auto result = found->second.callback(context, event);
             if (!result.succeeded)
             {
                 return result;
@@ -360,6 +383,11 @@ public:
         return PipelineOperationResult::success();
     }
 private:
-    std::map<std::string, ScheduledEventHandler, std::less<>> handlers_;
+    struct HandlerEntry final
+    {
+        std::uint32_t payload_schema_version{1};
+        ScheduledEventHandler callback;
+    };
+    std::map<std::string, HandlerEntry, std::less<>> handlers_;
 };
 } // namespace eldoria::simulation

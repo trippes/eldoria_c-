@@ -57,11 +57,26 @@ TEST_CASE("WorldSession rejects a pending event whose handler is unavailable")
         std::invalid_argument);
 
     EventHandlerRegistry handlers;
-    handlers.register_handler("world.spawn",
+    handlers.register_handler("world.spawn", 1,
         [](const TickContext&, const EventRecord&) {
             return PipelineOperationResult::success();
         });
     auto restored = WorldSession::restore(definition(), save, handlers, {});
     REQUIRE(restored->scheduler().pending_events().size() == 1);
     REQUIRE(restored->snapshot().pending_events.front().event_type == "world.spawn");
+}
+
+
+TEST_CASE("Event handler registry rejects unsupported payload schema versions")
+{
+    EventHandlerRegistry handlers;
+    handlers.register_handler("world.spawn", 2,
+        [](const TickContext&, const EventRecord&) {
+            return PipelineOperationResult::success();
+        });
+    REQUIRE(handlers.supports_schema("world.spawn", 2));
+    REQUIRE_FALSE(handlers.supports_schema("world.spawn", 1));
+    const EventRecord event{EventId{1}, {1, 0, 0}, "world.spawn", EventPayload{1, {}}};
+    const auto result = handlers.dispatch(TickContext{0, 1}, {event});
+    REQUIRE_FALSE(result.succeeded);
 }

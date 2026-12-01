@@ -24,7 +24,7 @@ WorldSession::WorldSession(std::shared_ptr<const WorldDefinition> definition,con
  scheduler_state.has_committed_tick=save.scheduler_has_committed_tick;
  scheduler_state.last_committed_tick=save.scheduler_last_committed_tick;
  for(const auto&e:save.pending_events){
-  if(!handlers_.has_handler(e.event_type))throw std::invalid_argument("No event handler registered for saved event type: "+e.event_type);
+  if(!handlers_.supports_schema(e.event_type,e.payload_schema_version))throw std::invalid_argument("No compatible event handler registered for saved event type/schema: "+e.event_type);
   scheduler_state.pending_events.push_back({EventId{e.id},e.order,e.event_type,EventPayload{e.payload_schema_version,e.payload}});
  }
  scheduler_.restore_snapshot(scheduler_state);
@@ -59,8 +59,8 @@ SaveGame WorldSession::snapshot() const{
  save.runtime={runtime_state.pending_ticks,runtime_state.fractional_tick_numerator,
   runtime_state.paused,runtime_state.faulted,runtime_state.fault_message};
  const auto scheduler_state=scheduler_.snapshot();
- for(const auto&e:scheduler_state.pending_events)if(!handlers_.has_handler(e.event_type))
-  throw std::logic_error("Cannot save a pending event without a registered handler: "+e.event_type);
+ for(const auto&e:scheduler_state.pending_events)if(!handlers_.supports_schema(e.event_type,e.payload.schema_version))
+  throw std::logic_error("Cannot save a pending event without a compatible handler: "+e.event_type);
  save.scheduler_has_committed_tick=scheduler_state.has_committed_tick;
  save.scheduler_last_committed_tick=scheduler_state.last_committed_tick;
  save.scheduler_next_event_id=scheduler_state.next_event_id;
