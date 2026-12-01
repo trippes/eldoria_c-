@@ -1,0 +1,85 @@
+#include "eldoria/simulation/persistence/world_session.hpp"
+#include "eldoria/simulation/deterministic_rng.hpp"
+#include <stdexcept>
+namespace eldoria::simulation::persistence {
+WorldSession::WorldSession(std::shared_ptr<const WorldDefinition> definition,const SaveGame& save,
+ EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
+ core::time::MonotonicClock* monotonic_clock)
+ :world_{WorldInstance::restore(std::move(definition),
+   WorldCalendarEpoch{0,save.calendar_year,save.month,save.day,save.hour,save.minute,save.second,save.tick_in_second},
+   save.world_tick)},
+  handlers_{std::move(handlers)},action_definitions_{std::move(action_definitions)}
+{
+ const auto& calendar=world_->definition().calendar_definition();
+ if(calendar.id!=save.calendar_definition_id||calendar.version!=save.calendar_definition_version)
+  throw std::invalid_argument("Save calendar definition does not match the requested WorldDefinition");
+ if((save.world_tick==0&&save.scheduler_has_committed_tick)
+   ||(save.world_tick!=0&&(!save.scheduler_has_committed_tick||save.scheduler_last_committed_tick!=save.world_tick)))
+  throw std::invalid_argument("World and scheduler committed ticks are inconsistent");
+ SimulationSchedulerSnapshot scheduler_state;
+ scheduler_state.next_event_id=save.scheduler_next_event_id;
+ scheduler_state.event_ids_exhausted=save.scheduler_event_ids_exhausted;
+ scheduler_state.next_sequence=save.scheduler_next_sequence;
+ scheduler_state.sequences_exhausted=save.scheduler_sequences_exhausted;
+ scheduler_state.has_committed_tick=save.scheduler_has_committed_tick;
+ scheduler_state.last_committed_tick=save.scheduler_last_committed_tick;
+ for(const auto&e:save.pending_events){
+  if(!handlers_.has_handler(e.event_type))throw std::invalid_argument("No event handler registered for saved event type: "+e.event_type);
+  scheduler_state.pending_events.push_back({EventId{e.id},e.order,e.event_type,EventPayload{e.payload_schema_version,e.payload}});
+ }
+ scheduler_.restore_snapshot(scheduler_state);
+ for(const auto&r:save.rng_streams){
+  if(r.algorithm_version!=DeterministicRng::algorithm_version)
+   throw std::invalid_argument("Unsupported saved RNG algorithm: "+r.algorithm_version);
+  static_cast<void>(DeterministicRng::from_state({r.state,r.increment}));
+ }
+ for(const auto&p:save.participants)if(p.required)
+  throw std::invalid_argument("Required save participant has no registered restore provider: "+p.participant_id);
+ rng_streams_=save.rng_streams;participants_=save.participants;
+ pipeline_=std::make_unique<ActionSystemPipeline>(*world_,scheduler_,handlers_);
+ ActionSystemPersistence::restore(pipeline_->actions(),save.actions,action_definitions_);
+ if(monotonic_clock)runtime_=std::make_unique<SimulationRuntime>(world_->world_clock(),*pipeline_,*monotonic_clock);
+ else runtime_=std::make_unique<SimulationRuntime>(world_->world_clock(),*pipeline_);
+ runtime_->restore_state({save.runtime.pending_ticks,save.runtime.fractional_tick_numerator,
+  save.runtime.paused,save.runtime.faulted,save.runtime.fault_message});
+}
+std::unique_ptr<WorldSession> WorldSession::restore(std::shared_ptr<const WorldDefinition> definition,
+ const SaveGame& save,EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
+ core::time::MonotonicClock* monotonic_clock){
+ return std::unique_ptr<WorldSession>{new WorldSession{std::move(definition),save,
+  std::move(handlers),std::move(action_definitions),monotonic_clock}};
+}
+SaveGame WorldSession::snapshot() const{
+ SaveGame save;const auto& calendar=world_->definition().calendar_definition();
+ save.calendar_definition_id=calendar.id;save.calendar_definition_version=calendar.version;
+ save.world_tick=world_->world_clock().now();const auto& epoch=world_->calendar_epoch();
+ save.calendar_year=epoch.year;save.month=epoch.month;save.day=epoch.day;save.hour=epoch.hour;
+ save.minute=epoch.minute;save.second=epoch.second;save.tick_in_second=epoch.tick_in_second;
+ const auto runtime_state=runtime_->snapshot_state();
+ save.runtime={runtime_state.pending_ticks,runtime_state.fractional_tick_numerator,
+  runtime_state.paused,runtime_state.faulted,runtime_state.fault_message};
+ const auto scheduler_state=scheduler_.snapshot();
+ save.scheduler_has_committed_tick=scheduler_state.has_committed_tick;
+ save.scheduler_last_committed_tick=scheduler_state.last_committed_tick;
+ save.scheduler_next_event_id=scheduler_state.next_event_id;
+ save.scheduler_event_ids_exhausted=scheduler_state.event_ids_exhausted;
+ save.scheduler_next_sequence=scheduler_state.next_sequence;
+ save.scheduler_sequences_exhausted=scheduler_state.sequences_exhausted;
+ for(const auto&e:scheduler_state.pending_events)save.pending_events.push_back(
+  {e.id.value,e.order,e.event_type,e.payload.schema_version,e.payload.bytes});
+ save.actions=ActionSystemPersistence::snapshot(pipeline_->actions());
+ save.rng_streams=rng_streams_;save.participants=participants_;return save;
+}
+void WorldSessionSlot::save(const std::filesystem::path&path) const{
+ if(!active_)throw std::logic_error("No active WorldSession to save");
+ write_atomic(path,active_->snapshot());
+}
+void WorldSessionSlot::load(const std::filesystem::path&path,
+ std::shared_ptr<const WorldDefinition> definition,EventHandlerRegistry handlers,
+ ActionDefinitionRegistry action_definitions,core::time::MonotonicClock* monotonic_clock){
+ auto decoded=read_file(path);
+ auto staging=WorldSession::restore(std::move(definition),decoded,std::move(handlers),
+  std::move(action_definitions),monotonic_clock);
+ active_.swap(staging);
+}
+} // namespace eldoria::simulation::persistence

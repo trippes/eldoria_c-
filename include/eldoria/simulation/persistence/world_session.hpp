@@ -1,0 +1,47 @@
+#pragma once
+#include "eldoria/core/time/monotonic_clock.hpp"
+#include "eldoria/simulation/action_system_persistence.hpp"
+#include "eldoria/simulation/persistence/save_game.hpp"
+#include "eldoria/simulation/simulation_runtime.hpp"
+#include "eldoria/simulation/action_system_pipeline.hpp"
+#include <memory>
+namespace eldoria::simulation::persistence {
+/// Owns a fully staged world session. Its internal references remain stable for its lifetime.
+class WorldSession final {
+public:
+ WorldSession(const WorldSession&)=delete;WorldSession& operator=(const WorldSession&)=delete;
+ [[nodiscard]] static std::unique_ptr<WorldSession> restore(
+  std::shared_ptr<const WorldDefinition> definition,const SaveGame& save,
+  EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
+  core::time::MonotonicClock* monotonic_clock=nullptr);
+ [[nodiscard]] SaveGame snapshot() const;
+ [[nodiscard]] WorldInstance& world() noexcept{return *world_;}
+ [[nodiscard]] const WorldInstance& world() const noexcept{return *world_;}
+ [[nodiscard]] SimulationRuntime& runtime() noexcept{return *runtime_;}
+ [[nodiscard]] ActionSystem& actions() noexcept{return pipeline_->actions();}
+ [[nodiscard]] SimulationScheduler& scheduler() noexcept{return scheduler_;}
+ [[nodiscard]] const std::vector<RngState>& rng_streams() const noexcept{return rng_streams_;}
+private:
+ WorldSession(std::shared_ptr<const WorldDefinition>,const SaveGame&,EventHandlerRegistry,
+  ActionDefinitionRegistry,core::time::MonotonicClock*);
+ std::unique_ptr<WorldInstance> world_;
+ SimulationScheduler scheduler_;
+ EventHandlerRegistry handlers_;
+ ActionDefinitionRegistry action_definitions_;
+ std::unique_ptr<ActionSystemPipeline> pipeline_;
+ std::unique_ptr<SimulationRuntime> runtime_;
+ std::vector<RngState> rng_streams_;
+ std::vector<ParticipantState> participants_;
+};
+/// Swaps the active session only after file decode and complete staging restore succeed.
+class WorldSessionSlot final {
+public:
+ [[nodiscard]] WorldSession* get() noexcept{return active_.get();}
+ [[nodiscard]] const WorldSession* get() const noexcept{return active_.get();}
+ void save(const std::filesystem::path& path) const;
+ void load(const std::filesystem::path& path,std::shared_ptr<const WorldDefinition> definition,
+  EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
+  core::time::MonotonicClock* monotonic_clock=nullptr);
+private: std::unique_ptr<WorldSession> active_;
+};
+} // namespace eldoria::simulation::persistence

@@ -12,6 +12,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -324,6 +325,11 @@ public:
         if (!handlers_.emplace(std::move(event_type), std::move(handler)).second)
             throw std::logic_error{"Duplicate event handler registration"};
     }
+    [[nodiscard]] bool has_handler(std::string_view event_type) const noexcept
+    {
+        return handlers_.find(event_type) != handlers_.end();
+    }
+
     using BeforeHandlerCallback =
         std::function<void(const TickContext&, const EventRecord&)>;
 
