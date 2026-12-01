@@ -1,57 +1,380 @@
 #include "eldoria/simulation/world_calendar.hpp"
+
 #include <array>
+#include <charconv>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <utility>
-namespace eldoria::simulation { namespace {
-constexpr std::array<std::string_view,12> canonical_month_names{"Averun","Zelvaya","Noryeth","Kavira","Thalune","Merovai","Seyraka","Vunelith","Orzena","Lyravon","Demeru","Qaselya"};
-constexpr std::array<std::string_view,30> days{"Aruven","Belthir","Cazora","Delyth","Evrani","Feylor","Gaveth","Hyruna","Izelor","Javeth","Koryn","Lethai","Mavora","Neyrin","Othava","Peryth","Qelun","Raveth","Sylora","Tavrin","Uvelis","Voryn","Welyra","Xevora","Ythalen","Zoravi","Alyndor","Brevai","Ceryn","Doveth"};
-std::uint64_t mix(std::uint64_t x) noexcept {x+=0x9E3779B97F4A7C15ULL;x=(x^(x>>30U))*0xBF58476D1CE4E5B9ULL;x=(x^(x>>27U))*0x94D049BB133111EBULL;return x^(x>>31U);}
-std::uint64_t key_hash(std::string_view s) noexcept {std::uint64_t h=14695981039346656037ULL;for(unsigned char c:s){h^=c;h*=1099511628211ULL;}return h;}
-std::uint64_t time_ticks(const WorldCalendarDefinition& d,const WorldCalendarEpoch& e){return (((std::uint64_t(e.hour)*60+e.minute)*60+e.second)*d.ticks_per_second)+e.tick_in_second;}
-void check_epoch(const WorldCalendarDefinition& d,const WorldCalendarEpoch& e){
- if(!e.year||e.month<1||e.month>12||e.day<1||e.day>30)throw std::invalid_argument("Invalid WorldCalendar epoch date");
- if(e.hour>=24||e.minute>=60||e.second>=60||e.tick_in_second>=d.ticks_per_second)throw std::invalid_argument("Invalid WorldCalendar epoch time");
+
+namespace eldoria::simulation
+{
+namespace
+{
+
+std::vector<std::string_view> split_fields(const std::string& line)
+{
+    std::vector<std::string_view> fields;
+    std::size_t start = 0;
+    while (true)
+    {
+        const auto separator = line.find('|', start);
+        fields.emplace_back(line.data() + start,
+            (separator == std::string::npos ? line.size() : separator) - start);
+        if (separator == std::string::npos)
+        {
+            break;
+        }
+        start = separator + 1;
+    }
+    return fields;
 }
+
+template <typename Integer>
+Integer parse_integer(std::string_view value, const char* field_name)
+{
+    Integer parsed{};
+    const auto result = std::from_chars(value.data(), value.data() + value.size(), parsed);
+    if (result.ec != std::errc{} || result.ptr != value.data() + value.size())
+    {
+        throw std::invalid_argument{std::string{"Invalid calendar "} + field_name};
+    }
+    return parsed;
 }
-void WorldCalendarDefinition::validate() const {
- if(id.empty()||!version)throw std::invalid_argument("Calendar identity/version invalid");
- if(!ticks_per_second||seconds_per_minute!=60||minutes_per_hour!=60||hours_per_day!=24)throw std::invalid_argument("Calendar time ratios invalid");
- if(months.size()!=12)throw std::invalid_argument("Calendar must define 12 months");
- for(std::size_t i=0;i<months.size();++i){
-  if(months[i].name.empty()||months[i].day_names.size()!=30)throw std::invalid_argument("Each month needs a name and 30 days");
-  for(std::size_t j=i+1;j<months.size();++j)if(months[i].name==months[j].name)throw std::invalid_argument("Duplicate month name");
-  for(std::size_t a=0;a<30;++a){if(months[i].day_names[a].empty())throw std::invalid_argument("Empty day name");for(std::size_t b=a+1;b<30;++b)if(months[i].day_names[a]==months[i].day_names[b])throw std::invalid_argument("Duplicate day name in month");}
- }
- constexpr std::array<WorldCalendarSeasonRange,4> expected{{{WorldSeason::spring,1,3},{WorldSeason::summer,4,6},{WorldSeason::autumn,7,9},{WorldSeason::winter,10,12}}};
- if(seasons.size()!=4)throw std::invalid_argument("Calendar must define four seasons");
- for(std::size_t i=0;i<4;++i)if(seasons[i].season!=expected[i].season||seasons[i].first_month!=expected[i].first_month||seasons[i].last_month!=expected[i].last_month)throw std::invalid_argument("Invalid season month ranges");
- if(ticks_per_day()!=5'184'000)throw std::invalid_argument("Eldoria day must be 5,184,000 ticks");
+
+WorldSeason parse_season(std::string_view value)
+{
+    if (value == "spring") return WorldSeason::spring;
+    if (value == "summer") return WorldSeason::summer;
+    if (value == "autumn") return WorldSeason::autumn;
+    if (value == "winter") return WorldSeason::winter;
+    throw std::invalid_argument{"Unknown calendar season"};
 }
-std::uint64_t WorldCalendarDefinition::ticks_per_day() const {
- std::uint64_t n=ticks_per_second;for(std::uint32_t f:{60U,60U,24U}){if(n>std::numeric_limits<std::uint64_t>::max()/f)throw std::overflow_error("ticks-per-day overflow");n*=f;}return n;
+
+std::uint64_t mix(std::uint64_t value) noexcept
+{
+    value += 0x9E3779B97F4A7C15ULL;
+    value = (value ^ (value >> 30U)) * 0xBF58476D1CE4E5B9ULL;
+    value = (value ^ (value >> 27U)) * 0x94D049BB133111EBULL;
+    return value ^ (value >> 31U);
 }
-WorldCalendarDefinition WorldCalendarDefinition::standard_eldoria(){
- WorldCalendarDefinition d;d.id="eldoria.standard";for(auto m:canonical_month_names){WorldCalendarMonth item;item.name=m;for(auto day:days)item.day_names.emplace_back(day);d.months.push_back(std::move(item));}
- d.seasons={{WorldSeason::spring,1,3},{WorldSeason::summer,4,6},{WorldSeason::autumn,7,9},{WorldSeason::winter,10,12}};d.validate();return d;
+
+std::uint64_t key_hash(std::string_view value) noexcept
+{
+    std::uint64_t hash = 14695981039346656037ULL;
+    for (unsigned char character : value)
+    {
+        hash ^= character;
+        hash *= 1099511628211ULL;
+    }
+    return hash;
 }
-WorldCalendar::WorldCalendar(const WorldCalendarDefinition& d,WorldCalendarEpoch e):definition_{d},epoch_{e}{definition_.validate();check_epoch(definition_,epoch_);}
-WorldCalendarDate WorldCalendar::date_at(core::time::WorldTick tick) const {
- core::time::WorldTick elapsed{};if(!core::time::try_subtract(tick,epoch_.start_tick,elapsed))throw std::invalid_argument("Tick precedes calendar epoch");
- const auto per_day=definition_.ticks_per_day(),epoch_time=time_ticks(definition_,epoch_);
- const auto days_elapsed=elapsed/per_day,rem=elapsed%per_day,combined=epoch_time+rem,carry=combined/per_day,tod=combined%per_day;
- const auto start_doy=(std::uint64_t(epoch_.month)-1)*30+std::uint64_t(epoch_.day)-1;
- const auto total=days_elapsed+start_doy+carry,year_add=total/360,doy=total%360;
- if(year_add>std::numeric_limits<std::uint64_t>::max()-epoch_.year)throw std::overflow_error("Calendar year overflow");
- const auto mi=doy/30; const auto di=doy%30; const std::uint64_t tph=3600ULL*definition_.ticks_per_second; const std::uint64_t tpm=60ULL*definition_.ticks_per_second;
- const auto hour=tod/tph,after_h=tod%tph,minute=after_h/tpm,after_m=after_h%tpm,second=after_m/definition_.ticks_per_second,sub=after_m%definition_.ticks_per_second;
- const auto season=definition_.seasons[static_cast<std::size_t>(mi/3)].season;const auto& month=definition_.months[static_cast<std::size_t>(mi)];
- return {epoch_.year+year_add,static_cast<std::uint16_t>(doy+1),static_cast<std::uint8_t>(mi+1),static_cast<std::uint8_t>(di+1),static_cast<std::uint8_t>(hour),static_cast<std::uint8_t>(minute),static_cast<std::uint8_t>(second),static_cast<std::uint8_t>(sub),season,month.name,month.day_names[static_cast<std::size_t>(di)],std::string{season_name(season)}};
+
+std::uint64_t time_ticks(
+    const WorldCalendarDefinition& definition,
+    const WorldCalendarEpoch& epoch)
+{
+    return (((std::uint64_t{epoch.hour} * 60 + epoch.minute) * 60 + epoch.second)
+        * definition.ticks_per_second) + epoch.tick_in_second;
 }
-WorldCalendarEpoch make_procedural_calendar_epoch(const WorldCalendarDefinition& d,std::uint64_t seed,std::string_view key,ProceduralCalendarStartRange range,core::time::WorldTick start_tick){
- d.validate();if(key.empty()||!range.minimum_year||range.maximum_year<range.minimum_year)throw std::invalid_argument("Invalid procedural calendar inputs");
- const auto base=mix(seed^key_hash(key)),span=range.maximum_year-range.minimum_year+1,year=range.minimum_year+mix(base)%span,doy=mix(base^0xA0761D6478BD642FULL)%360,tod=mix(base^0xE7037ED1A0B428DBULL)%d.ticks_per_day();
- const auto tph=3600ULL*d.ticks_per_second,tpm=60ULL*d.ticks_per_second,hour=tod/tph,ah=tod%tph,minute=ah/tpm,am=ah%tpm,second=am/d.ticks_per_second,sub=am%d.ticks_per_second;
- return {start_tick,year,static_cast<std::uint8_t>(doy/30+1),static_cast<std::uint8_t>(doy%30+1),static_cast<std::uint8_t>(hour),static_cast<std::uint8_t>(minute),static_cast<std::uint8_t>(second),static_cast<std::uint8_t>(sub)};
+
+void check_epoch(const WorldCalendarDefinition& definition, const WorldCalendarEpoch& epoch)
+{
+    if (epoch.year == 0 || epoch.month < 1 || epoch.month > 12
+        || epoch.day < 1 || epoch.day > 30)
+    {
+        throw std::invalid_argument{"Invalid WorldCalendar epoch date"};
+    }
+    if (epoch.hour >= 24 || epoch.minute >= 60 || epoch.second >= 60
+        || epoch.tick_in_second >= definition.ticks_per_second)
+    {
+        throw std::invalid_argument{"Invalid WorldCalendar epoch time"};
+    }
 }
+
+} // namespace
+
+void WorldCalendarDefinition::validate() const
+{
+    if (id.empty() || version == 0)
+    {
+        throw std::invalid_argument{"Calendar identity/version invalid"};
+    }
+    if (ticks_per_second != 60 || seconds_per_minute != 60
+        || minutes_per_hour != 60 || hours_per_day != 24)
+    {
+        throw std::invalid_argument{"Eldoria calendar time ratios must be 60/60/60/24"};
+    }
+    if (months.size() != 12)
+    {
+        throw std::invalid_argument{"Calendar must define exactly 12 months"};
+    }
+
+    for (std::size_t month_index = 0; month_index < months.size(); ++month_index)
+    {
+        const auto& month = months[month_index];
+        if (month.name.empty() || month.day_names.size() != 30)
+        {
+            throw std::invalid_argument{"Each calendar month needs a name and exactly 30 days"};
+        }
+
+        for (std::size_t previous = 0; previous < month_index; ++previous)
+        {
+            if (months[previous].name == month.name)
+            {
+                throw std::invalid_argument{"Duplicate calendar month name"};
+            }
+        }
+
+        for (std::size_t day_index = 0; day_index < month.day_names.size(); ++day_index)
+        {
+            const auto& day_name = month.day_names[day_index];
+            if (day_name.empty())
+            {
+                throw std::invalid_argument{"Calendar day names cannot be empty"};
+            }
+            if (month_index != 0 && day_name != months[0].day_names[day_index])
+            {
+                throw std::invalid_argument{"All months must use the same ordered 30-day name cycle"};
+            }
+            for (std::size_t previous = 0; previous < day_index; ++previous)
+            {
+                if (month.day_names[previous] == day_name)
+                {
+                    throw std::invalid_argument{"Duplicate day name in calendar day cycle"};
+                }
+            }
+        }
+    }
+
+    constexpr std::array<WorldCalendarSeasonRange, 4> expected_seasons{{
+        {WorldSeason::spring, 1, 3},
+        {WorldSeason::summer, 4, 6},
+        {WorldSeason::autumn, 7, 9},
+        {WorldSeason::winter, 10, 12}
+    }};
+    if (seasons.size() != expected_seasons.size())
+    {
+        throw std::invalid_argument{"Calendar must define exactly four seasons"};
+    }
+    for (std::size_t index = 0; index < expected_seasons.size(); ++index)
+    {
+        const auto& actual = seasons[index];
+        const auto& expected = expected_seasons[index];
+        if (actual.season != expected.season
+            || actual.first_month != expected.first_month
+            || actual.last_month != expected.last_month)
+        {
+            throw std::invalid_argument{"Calendar season ranges must be fixed, ordered, and contiguous"};
+        }
+    }
+
+    if (ticks_per_day() != 5'184'000)
+    {
+        throw std::invalid_argument{"Eldoria calendar day must contain 5,184,000 ticks"};
+    }
+}
+
+std::uint64_t WorldCalendarDefinition::ticks_per_day() const
+{
+    std::uint64_t ticks = ticks_per_second;
+    for (const std::uint32_t factor : {60U, 60U, 24U})
+    {
+        if (ticks > std::numeric_limits<std::uint64_t>::max() / factor)
+        {
+            throw std::overflow_error{"Calendar ticks-per-day overflow"};
+        }
+        ticks *= factor;
+    }
+    return ticks;
+}
+
+WorldCalendarDefinition load_world_calendar_definition(std::istream& input)
+{
+    WorldCalendarDefinition definition;
+    bool header_seen = false;
+    std::string line;
+    std::size_t line_number = 0;
+
+    while (std::getline(input, line))
+    {
+        ++line_number;
+        if (line.empty() || line.front() == '#')
+        {
+            continue;
+        }
+
+        const auto fields = split_fields(line);
+        const auto fail_line = [line_number](const char* message) {
+            throw std::invalid_argument{
+                "Calendar asset line " + std::to_string(line_number) + ": " + message};
+        };
+
+        if (fields[0] == "ELDORIA_CALENDAR")
+        {
+            if (header_seen || fields.size() != 8 || fields[1] != "1")
+            {
+                fail_line("invalid or duplicate calendar header");
+            }
+            header_seen = true;
+            definition.id = fields[2];
+            definition.version = parse_integer<std::uint32_t>(fields[3], "version");
+            definition.ticks_per_second = parse_integer<std::uint32_t>(fields[4], "ticks-per-second");
+            definition.seconds_per_minute = parse_integer<std::uint32_t>(fields[5], "seconds-per-minute");
+            definition.minutes_per_hour = parse_integer<std::uint32_t>(fields[6], "minutes-per-hour");
+            definition.hours_per_day = parse_integer<std::uint32_t>(fields[7], "hours-per-day");
+        }
+        else if (fields[0] == "SEASON")
+        {
+            if (!header_seen || fields.size() != 4)
+            {
+                fail_line("invalid season record");
+            }
+            definition.seasons.push_back({
+                parse_season(fields[1]),
+                parse_integer<std::uint8_t>(fields[2], "season first month"),
+                parse_integer<std::uint8_t>(fields[3], "season last month")
+            });
+        }
+        else if (fields[0] == "MONTH")
+        {
+            if (!header_seen || fields.size() != 32)
+            {
+                fail_line("month record must contain one name and 30 day names");
+            }
+            WorldCalendarMonth month;
+            month.name = fields[1];
+            month.day_names.reserve(30);
+            for (std::size_t index = 2; index < fields.size(); ++index)
+            {
+                month.day_names.emplace_back(fields[index]);
+            }
+            definition.months.push_back(std::move(month));
+        }
+        else
+        {
+            fail_line("unknown calendar record type");
+        }
+    }
+
+    if (!input.eof() && input.fail())
+    {
+        throw std::invalid_argument{"Failed while reading calendar asset"};
+    }
+    if (!header_seen)
+    {
+        throw std::invalid_argument{"Calendar asset has no header"};
+    }
+
+    definition.validate();
+    return definition;
+}
+
+WorldCalendar::WorldCalendar(
+    const WorldCalendarDefinition& definition,
+    WorldCalendarEpoch epoch)
+    : definition_{definition}, epoch_{epoch}
+{
+    definition_.validate();
+    check_epoch(definition_, epoch_);
+}
+
+WorldCalendarDate WorldCalendar::date_at(core::time::WorldTick tick) const
+{
+    core::time::WorldTick elapsed{};
+    if (!core::time::try_subtract(tick, epoch_.start_tick, elapsed))
+    {
+        throw std::invalid_argument{"Tick precedes calendar epoch"};
+    }
+
+    const auto ticks_per_day = definition_.ticks_per_day();
+    const auto epoch_time = time_ticks(definition_, epoch_);
+    const auto days_elapsed = elapsed / ticks_per_day;
+    const auto remainder = elapsed % ticks_per_day;
+    const auto combined = epoch_time + remainder;
+    const auto day_carry = combined / ticks_per_day;
+    const auto time_of_day = combined % ticks_per_day;
+
+    const auto start_day_of_year =
+        (std::uint64_t{epoch_.month} - 1) * 30 + std::uint64_t{epoch_.day} - 1;
+    const auto total_days = days_elapsed + start_day_of_year + day_carry;
+    const auto year_add = total_days / 360;
+    const auto day_of_year = total_days % 360;
+
+    if (year_add > std::numeric_limits<std::uint64_t>::max() - epoch_.year)
+    {
+        throw std::overflow_error{"Calendar year overflow"};
+    }
+
+    const auto month_index = day_of_year / 30;
+    const auto day_index = day_of_year % 30;
+    const std::uint64_t ticks_per_hour = 3600ULL * definition_.ticks_per_second;
+    const std::uint64_t ticks_per_minute = 60ULL * definition_.ticks_per_second;
+    const auto hour = time_of_day / ticks_per_hour;
+    const auto after_hour = time_of_day % ticks_per_hour;
+    const auto minute = after_hour / ticks_per_minute;
+    const auto after_minute = after_hour % ticks_per_minute;
+    const auto second = after_minute / definition_.ticks_per_second;
+    const auto subsecond_tick = after_minute % definition_.ticks_per_second;
+
+    const auto season = definition_.seasons[static_cast<std::size_t>(month_index / 3)].season;
+    const auto& month = definition_.months[static_cast<std::size_t>(month_index)];
+
+    return {
+        epoch_.year + year_add,
+        static_cast<std::uint16_t>(day_of_year + 1),
+        static_cast<std::uint8_t>(month_index + 1),
+        static_cast<std::uint8_t>(day_index + 1),
+        static_cast<std::uint8_t>(hour),
+        static_cast<std::uint8_t>(minute),
+        static_cast<std::uint8_t>(second),
+        static_cast<std::uint8_t>(subsecond_tick),
+        season,
+        month.name,
+        month.day_names[static_cast<std::size_t>(day_index)],
+        std::string{season_name(season)}
+    };
+}
+
+WorldCalendarEpoch make_procedural_calendar_epoch(
+    const WorldCalendarDefinition& definition,
+    std::uint64_t world_seed,
+    std::string_view stable_instance_key,
+    ProceduralCalendarStartRange year_range,
+    core::time::WorldTick start_tick)
+{
+    definition.validate();
+    if (stable_instance_key.empty() || year_range.minimum_year == 0
+        || year_range.maximum_year < year_range.minimum_year)
+    {
+        throw std::invalid_argument{"Invalid procedural calendar inputs"};
+    }
+
+    const auto base = mix(world_seed ^ key_hash(stable_instance_key));
+    const auto year_span = year_range.maximum_year - year_range.minimum_year + 1;
+    const auto year = year_range.minimum_year + mix(base) % year_span;
+    const auto day_of_year = mix(base ^ 0xA0761D6478BD642FULL) % 360;
+    const auto time_of_day = mix(base ^ 0xE7037ED1A0B428DBULL) % definition.ticks_per_day();
+
+    const auto ticks_per_hour = 3600ULL * definition.ticks_per_second;
+    const auto ticks_per_minute = 60ULL * definition.ticks_per_second;
+    const auto hour = time_of_day / ticks_per_hour;
+    const auto after_hour = time_of_day % ticks_per_hour;
+    const auto minute = after_hour / ticks_per_minute;
+    const auto after_minute = after_hour % ticks_per_minute;
+    const auto second = after_minute / definition.ticks_per_second;
+    const auto subsecond_tick = after_minute % definition.ticks_per_second;
+
+    return {
+        start_tick,
+        year,
+        static_cast<std::uint8_t>(day_of_year / 30 + 1),
+        static_cast<std::uint8_t>(day_of_year % 30 + 1),
+        static_cast<std::uint8_t>(hour),
+        static_cast<std::uint8_t>(minute),
+        static_cast<std::uint8_t>(second),
+        static_cast<std::uint8_t>(subsecond_tick)
+    };
+}
+
 } // namespace eldoria::simulation
