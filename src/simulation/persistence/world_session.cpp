@@ -79,7 +79,7 @@ void WorldSessionSlot::save(const std::filesystem::path&path) const{
  write_atomic(path,active_->snapshot());
 }
 PersistenceStatus WorldSessionSlot::try_save(const std::filesystem::path&path) const noexcept{
- try{save(path);return {};}catch(const std::system_error&e){return {PersistenceErrorCode::io_failure,e.what()};}catch(const std::invalid_argument&e){return {PersistenceErrorCode::invalid_save,e.what()};}catch(const std::logic_error&e){return {PersistenceErrorCode::unsafe_boundary,e.what()};}catch(const std::exception&e){return {PersistenceErrorCode::restore_failure,e.what()};}
+ try{save(path);return {};}catch(const std::system_error&e){return {PersistenceErrorCode::io_failure,e.what()};}catch(const PersistenceException&e){return {e.code(),e.what()};}catch(const std::invalid_argument&e){return {PersistenceErrorCode::invalid_save,e.what()};}catch(const std::logic_error&e){return {PersistenceErrorCode::unsafe_boundary,e.what()};}catch(const std::exception&e){return {PersistenceErrorCode::restore_failure,e.what()};}
 }
 PersistenceStatus WorldSessionSlot::try_load(const std::filesystem::path&path,
  std::shared_ptr<const WorldDefinition> definition,EventHandlerRegistry handlers,
