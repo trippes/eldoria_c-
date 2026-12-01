@@ -25,7 +25,7 @@ Segment içindeki yürütme tick tick yapılır. Her tick aynı yedi pipeline fa
 
 ## 4. Kritik olay politikası
 
-`ScheduledEventPipeline`, opsiyonel `CriticalEventClassifier` callback'ini Due-events ve Post-simulation events fazlarında handler dispatch'inden önce, olay ve değişmemiş dünya bağlamı üzerinden çağırır. Callback hem `TickContext` hem `EventRecord` alır; çağıran closure, salt okunur oyuncu/dünya bağlamını kullanabilir. Aynı olay türü payload veya dış bağlam nedeniyle farklı sınıflandırılabilir.
+`ScheduledEventPipeline`, opsiyonel `CriticalEventClassifier` callback'ini Due-events ve Post-simulation events fazlarında her olayın kendi handler'ından hemen önce çağırır. Böylece aynı tick'teki önceki sıralı handler'ların dünya bağlamında yaptığı değişiklikler sonraki olayların sınıflandırmasına yansır. Callback hem `TickContext` hem `EventRecord` alır; çağıran closure, salt okunur oyuncu/dünya bağlamını kullanabilir. Aynı olay türü payload veya dış bağlam nedeniyle farklı sınıflandırılabilir.
 
 Sınıflandırıcı deterministik ve salt okunur olmalıdır. Kritik olay işleyicisi önce normal handler üzerinden çalışır. Aynı fazdaki bütün olaylar dispatch edilir; aynı tick'in Post-simulation events fazı da tamamlanır. Ardından pipeline commit'i ve WorldClock ilerlemesi başarılı olursa controller `interrupted_by_critical_event` sonucu verir. Faz/handler/commit hatası kritik kesilme değildir.
 

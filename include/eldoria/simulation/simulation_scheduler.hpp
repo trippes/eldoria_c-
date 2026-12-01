@@ -268,15 +268,32 @@ public:
         if (!handlers_.emplace(std::move(event_type), std::move(handler)).second)
             throw std::logic_error{"Duplicate event handler registration"};
     }
-    [[nodiscard]] PipelineOperationResult dispatch(const TickContext& context,
-        const std::vector<EventRecord>& events) const {
-        for (const auto& event : events) {
+    using BeforeHandlerCallback =
+        std::function<void(const TickContext&, const EventRecord&)>;
+
+    [[nodiscard]] PipelineOperationResult dispatch(
+        const TickContext& context,
+        const std::vector<EventRecord>& events,
+        const BeforeHandlerCallback& before_handler = {}) const
+    {
+        for (const auto& event : events)
+        {
+            if (before_handler)
+            {
+                before_handler(context, event);
+            }
+
             const auto found = handlers_.find(event.event_type);
             if (found == handlers_.end())
+            {
                 return PipelineOperationResult::failure(
                     "No handler registered for event type: " + event.event_type);
+            }
             auto result = found->second(context, event);
-            if (!result.succeeded) return result;
+            if (!result.succeeded)
+            {
+                return result;
+            }
         }
         return PipelineOperationResult::success();
     }

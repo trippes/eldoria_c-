@@ -353,6 +353,44 @@ TEST_CASE("Criticality is evaluated from event payload and supplied world contex
 }
 
 
+
+TEST_CASE("Same-tick criticality observes context changes from earlier ordered handlers")
+{
+    WorldClock clock;
+    SimulationScheduler scheduler;
+    const auto movement = scheduler.schedule(2, -1, "world.move", {}, 0);
+    const auto threat = scheduler.schedule(2, 0, "threat.report", payload_with_byte(8), 0);
+    std::uint8_t player_region = 7;
+    EventHandlerRegistry handlers;
+    handlers.register_handler("world.move",
+        [&player_region](const TickContext&, const EventRecord&) {
+            player_region = 8;
+            return PipelineOperationResult::success();
+        });
+    handlers.register_handler("threat.report",
+        [](const TickContext&, const EventRecord&) {
+            return PipelineOperationResult::success();
+        });
+    ScheduledEventPipeline pipeline{
+        scheduler, handlers, {},
+        [&player_region](const TickContext&, const EventRecord& event) {
+            return event.event_type == "threat.report"
+                && !event.payload.bytes.empty()
+                && std::to_integer<std::uint8_t>(event.payload.bytes.front())
+                    == player_region;
+        }};
+    SimulationRuntime runtime{clock, pipeline};
+    TimeSkipController controller{runtime, pipeline};
+
+    const auto result = controller.execute(TimeSkipRequest{0, 2, "ordered-context"});
+
+    REQUIRE(result.status == TimeSkipStatus::interrupted_by_critical_event);
+    REQUIRE(result.last_successful_tick == 2);
+    REQUIRE(player_region == 8);
+    REQUIRE(scheduler.state(movement) == ScheduledEventState::completed);
+    REQUIRE(scheduler.state(threat) == ScheduledEventState::completed);
+}
+
 TEST_CASE("Criticality is evaluated before the event handler changes world context")
 {
     WorldClock clock;

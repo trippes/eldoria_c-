@@ -54,18 +54,18 @@ public:
         }
 
         const auto events = scheduler_.take_due_events();
-        // Classify against the pre-handler world context. The tick still runs
-        // every handler and commits before the controller acts on this flag.
-        for (const auto& event : events)
+        // Classify each event immediately before its handler. Earlier handlers
+        // in the deterministic batch may legitimately change world context.
+        const auto before_handler = [this](
+            const TickContext& event_context, const EventRecord& event)
         {
             if (critical_event_classifier_
-                && critical_event_classifier_(context, event))
+                && critical_event_classifier_(event_context, event))
             {
                 critical_event_seen_ = true;
             }
-        }
-
-        auto result = handlers_.dispatch(context, events);
+        };
+        auto result = handlers_.dispatch(context, events, before_handler);
         if (!result.succeeded)
         {
             return result;
