@@ -145,11 +145,11 @@ void WorldCalendarDefinition::validate() const
         }
     }
 
-    constexpr std::array<WorldCalendarSeasonRange, 4> expected_seasons{{
-        {WorldSeason::spring, 1, 3},
-        {WorldSeason::summer, 4, 6},
-        {WorldSeason::autumn, 7, 9},
-        {WorldSeason::winter, 10, 12}
+    constexpr std::array<WorldSeason, 4> expected_seasons{{
+        WorldSeason::spring,
+        WorldSeason::summer,
+        WorldSeason::autumn,
+        WorldSeason::winter
     }};
     if (seasons.size() != expected_seasons.size())
     {
@@ -159,11 +159,21 @@ void WorldCalendarDefinition::validate() const
     {
         const auto& actual = seasons[index];
         const auto& expected = expected_seasons[index];
-        if (actual.season != expected.season
-            || actual.first_month != expected.first_month
-            || actual.last_month != expected.last_month)
+        const auto expected_first_month = static_cast<std::uint8_t>(index * 3 + 1);
+        const auto expected_last_month = static_cast<std::uint8_t>(expected_first_month + 2);
+        if (actual.season != expected
+            || actual.label.empty()
+            || actual.first_month != expected_first_month
+            || actual.last_month != expected_last_month)
         {
-            throw std::invalid_argument{"Calendar season ranges must be fixed, ordered, and contiguous"};
+            throw std::invalid_argument{"Calendar season labels and ranges must be valid, fixed, ordered, and contiguous"};
+        }
+        for (std::size_t previous = 0; previous < index; ++previous)
+        {
+            if (seasons[previous].label == actual.label)
+            {
+                throw std::invalid_argument{"Duplicate calendar season label"};
+            }
         }
     }
 
@@ -214,9 +224,9 @@ WorldCalendarDefinition load_world_calendar_definition(std::istream& input)
 
         if (fields[0] == "ELDORIA_CALENDAR")
         {
-            if (header_seen || fields.size() != 8 || fields[1] != "1")
+            if (header_seen || fields.size() != 8 || fields[1] != "2")
             {
-                fail_line("invalid or duplicate calendar header");
+                fail_line("invalid or duplicate calendar header or unsupported format version");
             }
             header_seen = true;
             definition.id = std::string{fields[2]};
@@ -228,12 +238,12 @@ WorldCalendarDefinition load_world_calendar_definition(std::istream& input)
         }
         else if (fields[0] == "SEASON")
         {
-            if (!header_seen || fields.size() != 4)
+            if (!header_seen || fields.size() != 5)
             {
-                fail_line("invalid season record");
+                fail_line("season record must contain a semantic id, display label, and month range");
             }
-            const auto first_month = parse_integer<std::uint32_t>(fields[2], "season first month");
-            const auto last_month = parse_integer<std::uint32_t>(fields[3], "season last month");
+            const auto first_month = parse_integer<std::uint32_t>(fields[3], "season first month");
+            const auto last_month = parse_integer<std::uint32_t>(fields[4], "season last month");
             if (first_month > std::numeric_limits<std::uint8_t>::max()
                 || last_month > std::numeric_limits<std::uint8_t>::max())
             {
@@ -241,6 +251,7 @@ WorldCalendarDefinition load_world_calendar_definition(std::istream& input)
             }
             definition.seasons.push_back({
                 parse_season(fields[1]),
+                std::string{fields[2]},
                 static_cast<std::uint8_t>(first_month),
                 static_cast<std::uint8_t>(last_month)
             });
@@ -331,7 +342,9 @@ WorldCalendarDate WorldCalendar::date_at(core::time::WorldTick tick) const
     const auto second = after_minute / definition_.ticks_per_second;
     const auto subsecond_tick = after_minute % definition_.ticks_per_second;
 
-    const auto season = definition_.seasons[static_cast<std::size_t>(month_index / 3)].season;
+    const auto& season_definition =
+        definition_.seasons[static_cast<std::size_t>(month_index / 3)];
+    const auto season = season_definition.season;
     const auto& month = definition_.months[static_cast<std::size_t>(month_index)];
 
     return {
@@ -346,7 +359,7 @@ WorldCalendarDate WorldCalendar::date_at(core::time::WorldTick tick) const
         season,
         month.name,
         definition_.day_names[static_cast<std::size_t>(day_index)],
-        std::string{season_name(season)}
+        season_definition.label
     };
 }
 
