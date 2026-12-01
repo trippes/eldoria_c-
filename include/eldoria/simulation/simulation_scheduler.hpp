@@ -162,6 +162,21 @@ public:
         }
         return next;
     }
+
+    /// Returns a value snapshot of pending records in canonical event order.
+    [[nodiscard]] std::vector<EventRecord> pending_events() const {
+        std::vector<EventRecord> result;
+        for (const auto& [id, entry] : entries_) {
+            static_cast<void>(id);
+            if (entry.state == ScheduledEventState::pending)
+                result.push_back(entry.record);
+        }
+        std::sort(result.begin(), result.end(),
+            [](const EventRecord& lhs, const EventRecord& rhs) {
+                return lhs.order < rhs.order;
+            });
+        return result;
+    }
     [[nodiscard]] ScheduledEventState state(EventId id) const {
         const auto found = entries_.find(id);
         if (found == entries_.end()) throw std::out_of_range{"Unknown event ID"};

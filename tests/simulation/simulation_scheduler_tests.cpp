@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <limits>
+#include <string_view>
 #include <vector>
 using namespace eldoria::simulation;
 
@@ -182,6 +183,23 @@ TEST_CASE("Independent scheduler replays produce the same canonical event state 
         scheduler.enter_phase(EventSchedulingPhase::validation_and_commit);
         scheduler.finish_tick();
         hasher.append_u64("last_committed_tick", scheduler.last_committed_tick());
+        const auto pending = scheduler.pending_events();
+        hasher.append_u64("pending_event_count", pending.size());
+        for (const auto& event : pending)
+        {
+            hasher.append_u64("pending_event_id", event.id.value);
+            hasher.append_u64("pending_scheduled_tick", event.order.scheduled_tick);
+            hasher.append_i32("pending_priority", event.order.priority);
+            hasher.append_u64("pending_sequence", event.order.stable_sequence);
+            hasher.append_string("pending_event_type", event.event_type);
+            hasher.append_u32("pending_payload_version", event.payload.schema_version);
+            const std::string_view payload_bytes{
+                event.payload.bytes.empty()
+                    ? ""
+                    : reinterpret_cast<const char*>(event.payload.bytes.data()),
+                event.payload.bytes.size()};
+            hasher.append_string("pending_payload_bytes", payload_bytes);
+        }
         return hasher.finish();
     };
     REQUIRE(replay_hash() == replay_hash());
@@ -203,4 +221,17 @@ TEST_CASE("Completed events cannot be completed twice or rescheduled into a comm
     scheduler.enter_phase(EventSchedulingPhase::validation_and_commit);
     scheduler.finish_tick();
     REQUIRE_THROWS_AS(scheduler.schedule(1, 0, "event.test", {}, 1), std::invalid_argument);
+}
+
+TEST_CASE("Pending event snapshots expose canonical immutable value order")
+{
+    SimulationScheduler scheduler;
+    const auto late = scheduler.schedule(8, 5, "event.test", {}, 0);
+    const auto first = scheduler.schedule(7, 0, "event.test", {}, 0);
+    const auto second = scheduler.schedule(7, 0, "event.test", {}, 0);
+    const auto pending = scheduler.pending_events();
+    REQUIRE(pending.size() == 3);
+    REQUIRE(pending[0].id == first);
+    REQUIRE(pending[1].id == second);
+    REQUIRE(pending[2].id == late);
 }
