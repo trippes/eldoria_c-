@@ -77,4 +77,22 @@ void write_atomic(const std::filesystem::path&dest,const SaveGame&s){auto bytes=
 #endif
 }
 SaveGame read_file(const std::filesystem::path&src){auto n=std::filesystem::file_size(src);if(n>maximum_save_size)throw std::invalid_argument("Save file too large");std::ifstream in(src,std::ios::binary);if(!in)throw std::runtime_error("Cannot open save file");std::vector<std::byte>b(static_cast<std::size_t>(n));if(!b.empty()){in.read(reinterpret_cast<char*>(b.data()),static_cast<std::streamsize>(b.size()));if(!in||static_cast<std::size_t>(in.gcount())!=b.size())throw std::runtime_error("Incomplete save read");}return decode(b);}
+SaveGameReadResult try_read_file(const std::filesystem::path& path) noexcept
+{
+    try { return {read_file(path), {}}; }
+    catch (const std::system_error& error) { return {std::nullopt, {PersistenceErrorCode::io_failure, error.what()}}; }
+    catch (const PersistenceException& error) { return {std::nullopt, {error.code(), error.what()}}; }
+    catch (const std::invalid_argument& error) { return {std::nullopt, {PersistenceErrorCode::invalid_save, error.what()}}; }
+    catch (const std::exception& error) { return {std::nullopt, {PersistenceErrorCode::restore_failure, error.what()}}; }
+}
+
+PersistenceStatus try_write_atomic(const std::filesystem::path& path, const SaveGame& save) noexcept
+{
+    try { write_atomic(path, save); return {}; }
+    catch (const std::system_error& error) { return {PersistenceErrorCode::io_failure, error.what()}; }
+    catch (const PersistenceException& error) { return {error.code(), error.what()}; }
+    catch (const std::invalid_argument& error) { return {PersistenceErrorCode::invalid_save, error.what()}; }
+    catch (const std::logic_error& error) { return {PersistenceErrorCode::unsafe_boundary, error.what()}; }
+    catch (const std::exception& error) { return {PersistenceErrorCode::restore_failure, error.what()}; }
+}
 }
