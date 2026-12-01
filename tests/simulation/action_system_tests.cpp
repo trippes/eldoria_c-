@@ -1,8 +1,11 @@
 #include "eldoria/simulation/action_system_pipeline.hpp"
+#include "eldoria/simulation/simulation_runtime.hpp"
+#include "eldoria/simulation/time_skip_controller.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <fstream>
 #include <memory>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -37,12 +40,12 @@ void tick(SimulationRuntime& runtime)
 
 TEST_CASE("Action definitions reject invalid identity, schema, duration and channels")
 {
-    REQUIRE_THROWS_AS(ActionDefinition{"", 1, FixedActionDuration{1}}, std::invalid_argument);
-    REQUIRE_THROWS_AS(ActionDefinition{"valid", 0, FixedActionDuration{1}}, std::invalid_argument);
-    REQUIRE_THROWS_AS(ActionDefinition{"valid", 1, FixedActionDuration{0}}, std::invalid_argument);
-    REQUIRE_THROWS_AS(ActionDefinition{"valid", 1, FixedActionDuration{1}, {"hands", "hands"}}, std::invalid_argument);
-    REQUIRE_THROWS_AS(ActionDefinition{"valid", 1, FixedActionDuration{1}, {"bad channel"}}, std::invalid_argument);
-    REQUIRE_THROWS_AS(ActionDefinition{"valid", 1, VariableActionDuration{}}, std::invalid_argument);
+    REQUIRE_THROWS_AS((ActionDefinition{"", 1, FixedActionDuration{1}}), std::invalid_argument);
+    REQUIRE_THROWS_AS((ActionDefinition{"valid", 0, FixedActionDuration{1}}), std::invalid_argument);
+    REQUIRE_THROWS_AS((ActionDefinition{"valid", 1, FixedActionDuration{0}}), std::invalid_argument);
+    REQUIRE_THROWS_AS((ActionDefinition{"valid", 1, FixedActionDuration{1}, {"hands", "hands"}}), std::invalid_argument);
+    REQUIRE_THROWS_AS((ActionDefinition{"valid", 1, FixedActionDuration{1}, {"bad channel"}}), std::invalid_argument);
+    REQUIRE_THROWS_AS((ActionDefinition{"valid", 1, VariableActionDuration{}}), std::invalid_argument);
 }
 
 TEST_CASE("Actor IDs are strong, nonzero and registered per World Instance")

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "eldoria/core/time/world_tick.hpp"
+#include "eldoria/simulation/simulation_pipeline.hpp"
 #include "eldoria/simulation/world_instance.hpp"
 
 #include <algorithm>
