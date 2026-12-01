@@ -205,6 +205,7 @@ public:
         std::set<std::uint64_t> ids;
         std::set<std::uint64_t> sequences;
         std::uint64_t max_id = 0, max_sequence = 0;
+        bool has_pending_sequence = false;
         for (const auto& event : state.pending_events) {
             if (event.id.value == 0 || event.payload.schema_version == 0 || event.event_type.empty()
                 || !ids.insert(event.id.value).second
@@ -218,9 +219,11 @@ public:
             }
             max_id = std::max(max_id, event.id.value);
             max_sequence = std::max(max_sequence, event.order.stable_sequence);
+            has_pending_sequence = true;
         }
         if ((!state.event_ids_exhausted && state.next_event_id <= max_id)
-            || (!state.sequences_exhausted && state.next_sequence <= max_sequence))
+            || (!state.sequences_exhausted && has_pending_sequence
+                && state.next_sequence <= max_sequence))
             throw std::invalid_argument{"Scheduler counters would reuse an issued identity"};
         for (const auto& event : state.pending_events)
             entries_.emplace(event.id, Entry{event, ScheduledEventState::pending,
