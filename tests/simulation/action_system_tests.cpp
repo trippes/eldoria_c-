@@ -24,6 +24,11 @@ struct ActionSystemTestAccess final
         actions.next_action_id_ = next;
         actions.action_ids_exhausted_ = false;
     }
+    static void set_next_command_sequence(ActionSystem& actions, std::uint64_t next)
+    {
+        actions.next_command_sequence_ = next;
+        actions.command_sequences_exhausted_ = false;
+    }
 };
 }
 
@@ -243,6 +248,40 @@ TEST_CASE("Committed terminal events are published once and drained once")
     REQUIRE(pipeline.actions().drain_terminal_events().empty());
     tick(runtime);
     REQUIRE(pipeline.actions().drain_terminal_events().empty());
+}
+
+TEST_CASE("Same-tick terminal commands follow their stable command sequence")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline};
+    pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("command.order",8));
+    REQUIRE(pipeline.actions().request_cancel(*request.action_id,"first_command"));
+    REQUIRE(pipeline.actions().request_interrupt(*request.action_id,"second_command"));
+    tick(runtime);
+    const auto result=pipeline.actions().find(*request.action_id);
+    REQUIRE(result->lifecycle==ActionLifecycle::cancelled);
+    REQUIRE(result->terminal_reason=="first_command");
+}
+
+TEST_CASE("Terminal command sequence exhaustion is explicit and never wraps")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline};
+    pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("command.max",8));
+    ActionSystemTestAccess::set_next_command_sequence(
+        pipeline.actions(),std::numeric_limits<std::uint64_t>::max());
+    REQUIRE(pipeline.actions().request_cancel(*request.action_id,"last_sequence"));
+    REQUIRE_FALSE(pipeline.actions().request_interrupt(*request.action_id,"exhausted"));
+    tick(runtime);
+    REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::cancelled);
 }
 
 TEST_CASE("Explicit interruption is distinct from cancellation")

@@ -413,6 +413,10 @@ public:
         prepared_ = true;
         try
         {
+            std::sort(commands_.begin(), commands_.end(),
+                [](const Command& lhs, const Command& rhs) {
+                    return lhs.sequence < rhs.sequence;
+                });
             for (const auto& command : commands_)
             {
                 auto found = staged_instances_.find(command.action);
@@ -494,6 +498,7 @@ private:
     enum class CommandKind : std::uint8_t { cancel, interrupt };
     struct Command final
     {
+        std::uint64_t sequence{0};
         ActionId action;
         CommandKind kind;
         std::string reason;
@@ -552,7 +557,13 @@ private:
         const auto found = instances_.find(id);
         if (found == instances_.end() || !is_active(found->second.lifecycle)) return false;
         if (reason.empty()) reason = kind == CommandKind::cancel ? "cancelled" : "interrupted";
-        commands_.push_back({id, kind, std::move(reason)});
+        if (command_sequences_exhausted_) return false;
+        const auto sequence = next_command_sequence_;
+        if (next_command_sequence_ == std::numeric_limits<std::uint64_t>::max())
+            command_sequences_exhausted_ = true;
+        else
+            ++next_command_sequence_;
+        commands_.push_back({sequence, id, kind, std::move(reason)});
         return true;
     }
 
@@ -641,6 +652,8 @@ private:
     std::vector<ActionTerminalEvent> staged_terminal_events_;
     std::uint64_t next_action_id_{1};
     bool action_ids_exhausted_{false};
+    std::uint64_t next_command_sequence_{1};
+    bool command_sequences_exhausted_{false};
     bool prepared_{false};
 };
 

@@ -10,7 +10,7 @@
 
 ## Kimlik ve lifecycle
 
-`ActorId` ve `ActionId` ayrı strong type'lardır; sıfır geçersizdir. ActorId instance içinde kaydedilir. ActionId ActionSystem tarafından monoton uint64 sayaçla üretilir; sarım ve yeniden kullanım yoktur. Lifecycle `accepted → running → completed | interrupted | cancelled | failed` şeklindedir. Terminal durumdan tekrar çalışma veya ikinci terminal geçiş yoktur. İptal/kesinti komutları bir sonraki action fazında uygulanır.
+`ActorId` ve `ActionId` ayrı strong type'lardır; sıfır geçersizdir. ActorId instance içinde kaydedilir. ActionId ActionSystem tarafından monoton uint64 sayaçla üretilir; sarım ve yeniden kullanım yoktur. Lifecycle `accepted → running → completed | interrupted | cancelled | failed` şeklindedir. Terminal durumdan tekrar çalışma veya ikinci terminal geçiş yoktur. İptal/kesinti komutları monoton uint64 command sequence ile sıralanır ve bir sonraki action fazında uygulanır. Sequence tükenmesi açıkça reddedilir; sarım yoktur.
 
 ## Tick semantiği
 
