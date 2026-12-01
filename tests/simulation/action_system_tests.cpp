@@ -153,6 +153,27 @@ TEST_CASE("Cancellation is a staged, one-time terminal transition")
     REQUIRE_FALSE(pipeline.actions().request_cancel(*request.action_id));
 }
 
+TEST_CASE("Committed terminal events are published once and drained once")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline};
+    pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("event.once",1));
+    REQUIRE(pipeline.actions().drain_terminal_events().empty());
+    tick(runtime);
+    auto events=pipeline.actions().drain_terminal_events();
+    REQUIRE(events.size()==1);
+    REQUIRE(events[0].action==*request.action_id);
+    REQUIRE(events[0].result==ActionLifecycle::completed);
+    REQUIRE(events[0].terminal_tick==1);
+    REQUIRE(pipeline.actions().drain_terminal_events().empty());
+    tick(runtime);
+    REQUIRE(pipeline.actions().drain_terminal_events().empty());
+}
+
 TEST_CASE("Explicit interruption is distinct from cancellation")
 {
     WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
@@ -231,10 +252,14 @@ TEST_CASE("Variable-duration progress receives exact tick intervals")
     std::vector<std::pair<WorldTick,WorldTick>> intervals;
     auto definition=std::make_shared<const ActionDefinition>("variable",1,
         VariableActionDuration{[&](const ActionProgressContext& c){
+            REQUIRE(c.payload_schema_version==2);
+            REQUIRE(c.payload_bytes.size()==1);
+            REQUIRE(c.payload_bytes.front()==std::byte{0x2A});
             intervals.emplace_back(c.from_tick,c.to_tick);
             const auto next=c.current_progress+1; return ActionProgressResult::success(next,next==3);
         }},std::vector<std::string>{"mind"});
-    const auto request=pipeline.actions().request_action(ActorId{1},definition);
+    const auto request=pipeline.actions().request_action(
+        ActorId{1},definition,ActionPayload{2,{std::byte{0x2A}}});
     tick(runtime); tick(runtime); tick(runtime);
     REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::completed);
     REQUIRE(intervals==std::vector<std::pair<WorldTick,WorldTick>>{{0,1},{1,2},{2,3}});
@@ -287,6 +312,37 @@ TEST_CASE("Normal tick execution and time skip use equivalent action progress")
     };
     const auto normal=run(false),skipped=run(true);
     REQUIRE(normal==skipped); REQUIRE(normal.first==4); REQUIRE(normal.second==ActionLifecycle::completed);
+}
+
+TEST_CASE("Critical post-simulation events interrupt actions after action-phase progress")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    handlers.register_handler("critical.post",[](const TickContext&,const EventRecord&){
+        return PipelineOperationResult::success();
+    });
+    ActionSystemPipeline pipeline{
+        world,scheduler,handlers,{},
+        [](const TickContext&,const EventRecord&){return true;}};
+    pipeline.register_system(
+        {"test.schedule-post-critical",TickPhase::actions_and_activities,1},
+        [&scheduler](const TickContext& context){
+            static_cast<void>(scheduler.schedule(
+                context.target_tick,0,"critical.post",{},context.previous_tick));
+            return PipelineOperationResult::success();
+        });
+    SimulationRuntime runtime{world.world_clock(),pipeline};
+    pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("post.interrupt",5));
+    tick(runtime);
+    const auto view=pipeline.actions().find(*request.action_id);
+    REQUIRE(view->lifecycle==ActionLifecycle::interrupted);
+    REQUIRE(view->last_processed_tick==1);
+    const auto events=pipeline.actions().drain_terminal_events();
+    REQUIRE(events.size()==1);
+    REQUIRE(events[0].result==ActionLifecycle::interrupted);
+    REQUIRE(events[0].terminal_tick==1);
 }
 
 TEST_CASE("Critical time-skip interruption retains the last committed action tick")

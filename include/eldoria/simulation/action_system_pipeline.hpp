@@ -49,7 +49,7 @@ public:
             critical_before_actions_ = true;
 
         if (phase == TickPhase::post_simulation_events && critical_event_seen_this_tick())
-            actions_.interrupt_critical_actions();
+            actions_.interrupt_critical_actions(context);
 
         return PipelineOperationResult::success();
     }

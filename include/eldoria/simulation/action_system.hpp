@@ -14,6 +14,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <span>
 #include <string>
 #include <utility>
 #include <variant>
@@ -64,6 +65,8 @@ struct ActionProgressContext final
     core::time::WorldTick from_tick{0};
     core::time::WorldTick to_tick{0};
     std::uint64_t current_progress{0};
+    std::uint32_t payload_schema_version{1};
+    std::span<const std::byte> payload_bytes;
 };
 
 struct ActionProgressResult final
@@ -214,6 +217,18 @@ struct ActionInstanceView final
     std::string terminal_reason;
 };
 
+struct ActionTerminalEvent final
+{
+    ActionId action;
+    ActorId actor;
+    std::string definition_id;
+    std::uint32_t definition_version{1};
+    ActionLifecycle result{ActionLifecycle::failed};
+    core::time::WorldTick terminal_tick{0};
+    std::string reason;
+    ActionPayload payload;
+};
+
 /// One deterministic action registry owned by exactly one WorldInstance.
 class ActionSystem final
 {
@@ -358,6 +373,15 @@ public:
         return result;
     }
 
+    /// Returns each committed terminal transition once; draining is an explicit consumer boundary.
+    [[nodiscard]] std::vector<ActionTerminalEvent> drain_terminal_events()
+    {
+        ensure_mutable();
+        std::vector<ActionTerminalEvent> result;
+        result.swap(committed_terminal_events_);
+        return result;
+    }
+
     [[nodiscard]] std::optional<core::time::WorldTick> next_completion_tick() const noexcept
     {
         std::optional<core::time::WorldTick> result;
@@ -418,6 +442,7 @@ public:
                 }
                 advance(item, context);
             }
+            record_terminal_events(context);
         }
         catch (...)
         {
@@ -427,7 +452,7 @@ public:
     }
 
     /// A critical event in the post-simulation phase interrupts opted-in actions.
-    void interrupt_critical_actions()
+    void interrupt_critical_actions(const TickContext& context)
     {
         if (!prepared_) return;
         for (auto& [id, item] : staged_instances_)
@@ -438,6 +463,7 @@ public:
                     == ActionCriticalInterruptionPolicy::interrupt)
                 terminal(item, ActionLifecycle::interrupted, "critical_event");
         }
+        record_terminal_events(context);
     }
 
     /// No-throw publication after the enclosing pipeline commit succeeds.
@@ -446,6 +472,8 @@ public:
         if (!prepared_) return;
         instances_.swap(staged_instances_);
         staged_instances_.clear();
+        committed_terminal_events_.swap(staged_terminal_events_);
+        staged_terminal_events_.clear();
         commands_.clear();
         prepared_ = false;
     }
@@ -454,6 +482,7 @@ public:
     void rollback_tick() noexcept
     {
         staged_instances_.clear();
+        staged_terminal_events_.clear();
         prepared_ = false;
     }
 
@@ -523,6 +552,26 @@ private:
         return true;
     }
 
+    void record_terminal_events(const TickContext& context)
+    {
+        for (const auto& [id, item] : staged_instances_)
+        {
+            const auto previous = instances_.find(id);
+            if (previous == instances_.end() || !is_active(previous->second.lifecycle)
+                || is_active(item.lifecycle))
+                continue;
+            const auto already_recorded = std::find_if(
+                staged_terminal_events_.begin(), staged_terminal_events_.end(),
+                [id](const ActionTerminalEvent& event) { return event.action == id; });
+            if (already_recorded != staged_terminal_events_.end()) continue;
+            staged_terminal_events_.push_back(ActionTerminalEvent{
+                item.id, item.actor, item.definition->id(),
+                item.definition->definition_version(), item.lifecycle,
+                context.target_tick, item.terminal_reason, item.payload
+            });
+        }
+    }
+
     void advance(Instance& item, const TickContext& context)
     {
         if (const auto* fixed = std::get_if<FixedActionDuration>(&item.definition->duration()))
@@ -546,7 +595,9 @@ private:
         {
             result = variable.advance(ActionProgressContext{
                 item.actor, item.id, context.previous_tick,
-                context.target_tick, item.progress
+                context.target_tick, item.progress,
+                item.payload.schema_version,
+                std::span<const std::byte>{item.payload.bytes}
             });
         }
         catch (const std::exception& error)
@@ -582,6 +633,8 @@ private:
     std::map<ActionId, Instance> instances_;
     std::map<ActionId, Instance> staged_instances_;
     std::vector<Command> commands_;
+    std::vector<ActionTerminalEvent> committed_terminal_events_;
+    std::vector<ActionTerminalEvent> staged_terminal_events_;
     std::uint64_t next_action_id_{1};
     bool action_ids_exhausted_{false};
     bool prepared_{false};
