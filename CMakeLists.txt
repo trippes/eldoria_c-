@@ -20,6 +20,7 @@ target_include_directories(eldoria_core
 add_library(eldoria_simulation
     src/simulation/simulation_pipeline.cpp
     src/simulation/simulation_runtime.cpp
+    src/simulation/time_skip_controller.cpp
     src/simulation/world_calendar.cpp
 )
 add_library(eldoria::simulation ALIAS eldoria_simulation)

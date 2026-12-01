@@ -18,14 +18,18 @@ class ScheduledEventPipeline : public SimulationPipeline
 {
 public:
     using CommitCallback = std::function<PipelineOperationResult(const TickContext&)>;
+    using CriticalEventClassifier =
+        std::function<bool(const TickContext&, const EventRecord&)>;
 
     ScheduledEventPipeline(
         SimulationScheduler& scheduler,
         const EventHandlerRegistry& handlers,
-        CommitCallback commit_callback = {})
+        CommitCallback commit_callback = {},
+        CriticalEventClassifier critical_event_classifier = {})
         : scheduler_{scheduler}
         , handlers_{handlers}
         , commit_callback_{std::move(commit_callback)}
+        , critical_event_classifier_{std::move(critical_event_classifier)}
     {
     }
 
@@ -37,6 +41,7 @@ public:
         {
             checkpoint_ = scheduler_;
             claimed_.clear();
+            critical_event_seen_ = false;
             scheduler_.begin_tick(context.target_tick);
             return PipelineOperationResult::success();
         }
@@ -54,8 +59,14 @@ public:
         {
             return result;
         }
+
         for (const auto& event : events)
         {
+            if (critical_event_classifier_
+                && critical_event_classifier_(context, event))
+            {
+                critical_event_seen_ = true;
+            }
             claimed_.push_back(event.id);
         }
         return PipelineOperationResult::success();
@@ -91,12 +102,24 @@ public:
         }
         checkpoint_.reset();
         claimed_.clear();
+        critical_event_seen_ = false;
     }
 
     [[nodiscard]] const std::optional<SimulationScheduler>&
     pre_tick_checkpoint() const noexcept
     {
         return checkpoint_;
+    }
+
+    [[nodiscard]] std::optional<core::time::WorldTick>
+    next_scheduled_tick() const noexcept
+    {
+        return scheduler_.next_scheduled_tick();
+    }
+
+    [[nodiscard]] bool critical_event_seen_this_tick() const noexcept
+    {
+        return critical_event_seen_;
     }
 
 private:
@@ -125,8 +148,10 @@ private:
     SimulationScheduler& scheduler_;
     const EventHandlerRegistry& handlers_;
     CommitCallback commit_callback_;
+    CriticalEventClassifier critical_event_classifier_;
     std::optional<SimulationScheduler> checkpoint_;
     std::vector<EventId> claimed_;
+    bool critical_event_seen_{false};
 };
 
 } // namespace eldoria::simulation

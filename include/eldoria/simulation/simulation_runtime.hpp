@@ -11,6 +11,7 @@
 namespace eldoria::simulation
 {
 
+class TimeSkipController;
 struct SimulationRuntimeTestAccess;
 
 /// Converts measured real elapsed time into available fixed 60 Hz world ticks.
@@ -19,6 +20,7 @@ struct SimulationRuntimeTestAccess;
 class SimulationRuntime final
 {
     friend struct SimulationRuntimeTestAccess;
+    friend class TimeSkipController;
 
 public:
     explicit SimulationRuntime(WorldClock& world_clock) noexcept;
@@ -33,18 +35,9 @@ public:
         SimulationPipeline& pipeline,
         core::time::MonotonicClock& monotonic_clock) noexcept;
 
-    /// Accumulates elapsed real time. Fractional and whole ticks are carried.
-    /// While paused, elapsed time is ignored.
     [[nodiscard]] core::time::WorldTick accumulate_elapsed(
         std::chrono::nanoseconds elapsed);
-
-    /// Samples the attached monotonic clock. The first sample establishes
-    /// a baseline. Throws if no clock is attached or sampling is invalid.
     [[nodiscard]] core::time::WorldTick accumulate_from_monotonic_clock();
-
-    /// Executes one pending tick. Returns false when paused or no tick is
-    /// pending. Pipeline evaluation failures throw and preserve the tick.
-    /// Commit failures throw and permanently fault this runtime (fail-stop).
     [[nodiscard]] bool step_one_tick();
 
     [[nodiscard]] core::time::WorldTick pending_ticks() const noexcept;
@@ -56,6 +49,14 @@ public:
 
 private:
     static constexpr std::uint64_t nanoseconds_per_second = 1'000'000'000ULL;
+
+    /// TimeSkipController-only path. It executes the same pipeline tick as
+    /// step_one_tick but does not consume the real-time carry accumulator.
+    [[nodiscard]] bool execute_time_skip_tick(
+        core::time::WorldTick expected_previous_tick);
+    [[nodiscard]] bool execute_tick(
+        bool consume_pending_tick,
+        core::time::WorldTick expected_previous_tick);
 
     WorldClock& world_clock_;
     SimulationPipeline default_pipeline_{};

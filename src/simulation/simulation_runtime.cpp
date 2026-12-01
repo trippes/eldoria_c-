@@ -89,7 +89,6 @@ core::time::WorldTick SimulationRuntime::accumulate_elapsed(
         throw std::overflow_error{"Pending simulation tick counter overflow"};
     }
 
-    // Commit only after all arithmetic and range checks have succeeded.
     pending_ticks_ = next_pending_ticks;
     fractional_tick_numerator_ = next_fractional_numerator;
 
@@ -154,7 +153,39 @@ bool SimulationRuntime::step_one_tick()
         return false;
     }
 
+    return execute_tick(true, world_clock_.now());
+}
+
+bool SimulationRuntime::execute_time_skip_tick(
+    core::time::WorldTick expected_previous_tick)
+{
+    if (faulted_)
+    {
+        throw std::logic_error{
+            "SimulationRuntime is fail-stopped: " + fault_message_};
+    }
+    if (paused_)
+    {
+        throw std::logic_error{"A paused SimulationRuntime cannot execute a time-skip tick"};
+    }
+    if (pending_ticks_ != 0)
+    {
+        throw std::logic_error{
+            "Real-time carry ticks must be drained before a time skip"};
+    }
+
+    return execute_tick(false, expected_previous_tick);
+}
+
+bool SimulationRuntime::execute_tick(
+    bool consume_pending_tick,
+    core::time::WorldTick expected_previous_tick)
+{
     const auto current_tick = world_clock_.now();
+    if (current_tick != expected_previous_tick)
+    {
+        throw std::logic_error{"SimulationRuntime tick precondition is stale"};
+    }
     if (current_tick == std::numeric_limits<core::time::WorldTick>::max())
     {
         throw std::overflow_error{"WorldClock tick counter overflow"};
@@ -188,14 +219,18 @@ bool SimulationRuntime::step_one_tick()
             + fault_message_};
     }
 
-    core::time::WorldTick remaining_pending_ticks{0};
-    if (!core::time::try_subtract(pending_ticks_, 1, remaining_pending_ticks))
+    core::time::WorldTick remaining_pending_ticks = pending_ticks_;
+    if (consume_pending_tick
+        && !core::time::try_subtract(pending_ticks_, 1, remaining_pending_ticks))
     {
         throw std::logic_error{"Pending simulation tick invariant violated"};
     }
 
     world_clock_.advance_to(context.target_tick);
-    pending_ticks_ = remaining_pending_ticks;
+    if (consume_pending_tick)
+    {
+        pending_ticks_ = remaining_pending_ticks;
+    }
     return true;
 }
 
@@ -215,12 +250,10 @@ void SimulationRuntime::set_paused(bool paused)
     {
         if (!paused_ && has_monotonic_sample_)
         {
-            // Account for the final running interval; this also updates baseline.
             static_cast<void>(accumulate_from_monotonic_clock());
         }
         else
         {
-            // On first pause or resume, establish a baseline without accumulation.
             last_monotonic_sample_ = monotonic_clock_->now_nanoseconds();
             has_monotonic_sample_ = true;
         }
