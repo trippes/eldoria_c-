@@ -334,6 +334,36 @@ TEST_CASE("Criticality is evaluated from event payload and supplied world contex
     REQUIRE(local.last_successful_tick == 2);
 }
 
+
+TEST_CASE("Criticality is evaluated before the event handler changes world context")
+{
+    WorldClock clock;
+    SimulationScheduler scheduler;
+    static_cast<void>(scheduler.schedule(2, 0, "danger.local", {}, 0));
+    bool player_is_exposed = true;
+    EventHandlerRegistry handlers;
+    handlers.register_handler("danger.local",
+        [&player_is_exposed](const TickContext&, const EventRecord&) {
+            player_is_exposed = false;
+            return PipelineOperationResult::success();
+        });
+    ScheduledEventPipeline pipeline{
+        scheduler, handlers, {},
+        [&player_is_exposed](const TickContext&, const EventRecord&) {
+            return player_is_exposed;
+        }};
+    SimulationRuntime runtime{clock, pipeline};
+    TimeSkipController controller{runtime, pipeline};
+
+    const auto result = controller.execute(
+        make_time_skip_request(0, 4, TimeSkipUnit::seconds));
+
+    REQUIRE(result.status == TimeSkipStatus::interrupted_by_critical_event);
+    REQUIRE(result.last_successful_tick == 2);
+    REQUIRE_FALSE(player_is_exposed);
+    REQUIRE(clock.now() == 2);
+}
+
 TEST_CASE("All same-tick events finish before a critical interruption is reported")
 {
     WorldClock clock;

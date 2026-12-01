@@ -54,12 +54,8 @@ public:
         }
 
         const auto events = scheduler_.take_due_events();
-        auto result = handlers_.dispatch(context, events);
-        if (!result.succeeded)
-        {
-            return result;
-        }
-
+        // Classify against the pre-handler world context. The tick still runs
+        // every handler and commits before the controller acts on this flag.
         for (const auto& event : events)
         {
             if (critical_event_classifier_
@@ -67,6 +63,15 @@ public:
             {
                 critical_event_seen_ = true;
             }
+        }
+
+        auto result = handlers_.dispatch(context, events);
+        if (!result.succeeded)
+        {
+            return result;
+        }
+        for (const auto& event : events)
+        {
             claimed_.push_back(event.id);
         }
         return PipelineOperationResult::success();

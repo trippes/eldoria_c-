@@ -89,6 +89,7 @@ core::time::WorldTick SimulationRuntime::accumulate_elapsed(
         throw std::overflow_error{"Pending simulation tick counter overflow"};
     }
 
+    // Commit only after all arithmetic and range checks have succeeded.
     pending_ticks_ = next_pending_ticks;
     fractional_tick_numerator_ = next_fractional_numerator;
 
@@ -250,10 +251,12 @@ void SimulationRuntime::set_paused(bool paused)
     {
         if (!paused_ && has_monotonic_sample_)
         {
+            // Account for the final running interval; this also updates baseline.
             static_cast<void>(accumulate_from_monotonic_clock());
         }
         else
         {
+            // On first pause or resume, establish a baseline without accumulation.
             last_monotonic_sample_ = monotonic_clock_->now_nanoseconds();
             has_monotonic_sample_ = true;
         }

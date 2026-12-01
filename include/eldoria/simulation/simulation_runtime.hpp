@@ -35,9 +35,17 @@ public:
         SimulationPipeline& pipeline,
         core::time::MonotonicClock& monotonic_clock) noexcept;
 
+    /// Accumulates elapsed real time. Fractional and whole ticks are carried.
+    /// While paused, elapsed time is ignored.
     [[nodiscard]] core::time::WorldTick accumulate_elapsed(
         std::chrono::nanoseconds elapsed);
+
+    /// Samples the attached monotonic clock. The first sample establishes
+    /// a baseline. Throws if no clock is attached or sampling is invalid.
     [[nodiscard]] core::time::WorldTick accumulate_from_monotonic_clock();
+
+    /// Executes one pending tick. Returns false when paused or no tick is
+    /// pending. Phase failures preserve the tick; commit failures fail-stop.
     [[nodiscard]] bool step_one_tick();
 
     [[nodiscard]] core::time::WorldTick pending_ticks() const noexcept;
