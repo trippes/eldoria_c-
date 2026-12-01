@@ -1,6 +1,7 @@
 #include "eldoria/simulation/world_calendar.hpp"
 #include "eldoria/simulation/world_clock.hpp"
 #include <catch2/catch_test_macros.hpp>
+#include <array>
 #include <limits>
 #include <stdexcept>
 using namespace eldoria::simulation;using eldoria::core::time::WorldTick;
@@ -40,4 +41,19 @@ TEST_CASE("Maximum year and maximum tick failures never wrap"){
 }
 TEST_CASE("Calendar projection leaves WorldClock untouched"){
  auto d=WorldCalendarDefinition::standard_eldoria();eldoria::simulation::WorldClock clock{42};WorldCalendar c{d,{0,7,1,1}};static_cast<void>(c.date_at(clock.now()));REQUIRE(clock.now()==42);
+}
+
+TEST_CASE("All canonical month and day names retain their exact order"){
+ const auto d=WorldCalendarDefinition::standard_eldoria();
+ const std::array<std::string_view,12> expected_months{"Averun","Zelvaya","Noryeth","Kavira","Thalune","Merovai","Seyraka","Vunelith","Orzena","Lyravon","Demeru","Qaselya"};
+ const std::array<std::string_view,30> expected_days{"Aruven","Belthir","Cazora","Delyth","Evrani","Feylor","Gaveth","Hyruna","Izelor","Javeth","Koryn","Lethai","Mavora","Neyrin","Othava","Peryth","Qelun","Raveth","Sylora","Tavrin","Uvelis","Voryn","Welyra","Xevora","Ythalen","Zoravi","Alyndor","Brevai","Ceryn","Doveth"};
+ for(std::size_t i=0;i<expected_months.size();++i){REQUIRE(d.months[i].name==expected_months[i]);for(std::size_t j=0;j<expected_days.size();++j)REQUIRE(d.months[i].day_names[j]==expected_days[j]);}
+}
+TEST_CASE("Day and clock-unit boundaries advance without losing ticks"){
+ const auto d=WorldCalendarDefinition::standard_eldoria();WorldCalendar c{d,{}};
+ auto last_tick_of_day=c.date_at(5'183'999);REQUIRE(last_tick_of_day.hour==23);REQUIRE(last_tick_of_day.minute==59);REQUIRE(last_tick_of_day.second==59);REQUIRE(last_tick_of_day.tick_in_second==59);
+ auto next_day=c.date_at(5'184'000);REQUIRE(next_day.day==2);REQUIRE(next_day.hour==0);
+ auto next_second=c.date_at(60);REQUIRE(next_second.second==1);
+ auto next_minute=c.date_at(3'600);REQUIRE(next_minute.minute==1);REQUIRE(next_minute.second==0);
+ auto next_hour=c.date_at(216'000);REQUIRE(next_hour.hour==1);REQUIRE(next_hour.minute==0);
 }
