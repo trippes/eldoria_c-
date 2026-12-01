@@ -485,8 +485,12 @@ TEST_CASE("Phase failure is reported as failure and scheduler checkpoint is rest
     ScheduledEventPipeline pipeline{scheduler, handlers};
     pipeline.register_system(
         {"test.injected-failure", TickPhase::world_state_transitions, 0},
-        [](const TickContext&) {
-            return PipelineOperationResult::failure("injected phase failure");
+        [](const TickContext& context) {
+            if (context.target_tick == 2)
+            {
+                return PipelineOperationResult::failure("injected phase failure");
+            }
+            return PipelineOperationResult::success();
         });
     SimulationRuntime runtime{clock, pipeline};
     TimeSkipController controller{runtime, pipeline};
@@ -635,6 +639,7 @@ struct EquivalenceSnapshot final
     SimulationScheduler scheduler;
     const auto first = scheduler.schedule(2, 0, "world.first", {}, 0);
     const auto second = scheduler.schedule(3, 0, "world.second", {}, 0);
+    const auto future_pending = scheduler.schedule(8, 2, "world.pending", {}, 0);
     std::vector<std::string> event_trace;
     std::vector<std::string> system_trace;
     std::vector<std::uint32_t> rng_outputs;
@@ -711,7 +716,7 @@ struct EquivalenceSnapshot final
     {
         hasher.append_string("event.trace", item);
     }
-    const std::array event_ids{first, second, generated};
+    const std::array event_ids{first, second, generated, future_pending};
     std::vector<ScheduledEventState> event_states;
     for (const auto id : event_ids)
     {
@@ -754,6 +759,10 @@ TEST_CASE("Time skip is observationally equivalent to normal tick execution")
     REQUIRE(skipped.rng_state == normal.rng_state);
     REQUIRE(skipped.event_states == normal.event_states);
     REQUIRE(skipped.pending_events.size() == normal.pending_events.size());
+    REQUIRE(skipped.pending_events.size() == 1);
+    REQUIRE(skipped.pending_events[0].id == normal.pending_events[0].id);
+    REQUIRE(skipped.pending_events[0].order == normal.pending_events[0].order);
+    REQUIRE(skipped.pending_events[0].event_type == normal.pending_events[0].event_type);
     REQUIRE(skipped.state_hash == normal.state_hash);
 }
 
