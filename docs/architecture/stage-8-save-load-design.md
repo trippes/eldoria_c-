@@ -25,8 +25,9 @@ Yeni üçüncü taraf serialization bağımlılığı eklenmez. Save container s
 Sabit header:
 1. 8 byte magic: `ELDSAVE\0`.
 2. uint32 format version (1).
-3. uint64 payload byte length.
-4. uint64 FNV-1a-64 checksum (yalnızca kazara bozulma tespiti; kriptografik güvenlik değildir).
+3. producer application version (CMake project version, currently `0.1.0`). This is diagnostic metadata; compatibility is governed by schema and protocol versions.
+4. uint64 payload byte length.
+5. uint64 FNV-1a-64 checksum (yalnızca kazara bozulma tespiti; kriptografik güvenlik değildir).
 
 Payload, sabit alan sırasıyla encode edilir. Integer genişlikleri sabittir; signed integer'lar iki'nin tümleyeni temsiliyle little-endian yazılır. String'ler uint32 byte uzunluğu + UTF-8 byte dizisidir. Byte payload'ları uint32 uzunluk + ham byte dizisidir. C++ object memory, struct padding, pointer, locale veya unordered iteration serialize edilmez.
 
@@ -133,7 +134,11 @@ Load önce dosya boyutunu sınırlar, header/length/checksum doğrular, ardında
 
 İlk desteklenen schema sürümü 1'dir. Aynı sürüm doğrudan decode edilir. Henüz daha eski bir released format olmadığı için v1 öncesi migration yoktur; desteklenmeyen eski/gelecek sürümler açık uyumluluk hatası verir. Migration altyapısı sürüm adımları için ayrı registry biçiminde tasarlanır; v1'den sonraki migration gerçek eski fixture eklenmeden desteklenmiş sayılmaz. Decode/load kaynak dosyayı değiştirmez.
 
-## 12. Test stratejisi ve bilinen uygulama kapıları
+## 12. Structured persistence errors
+
+Throwing APIs remain available for internal composition. Non-throwing entry points (`try_read_file`, `try_write_atomic`, `WorldSessionSlot::try_save`, `WorldSessionSlot::try_load`) return `PersistenceStatus` with stable `PersistenceErrorCode` values: `io_failure`, `invalid_save`, `unsupported_version`, `incompatible_content`, `unsafe_boundary`, and `restore_failure`. This keeps UI/application error handling independent of free-form exception text.
+
+## 13. Test stratejisi ve bilinen uygulama kapıları
 
 Catch2 v3 testleri gerçek fixture dosyalarıyla format header, checksum, truncation, length limits, future version, duplicate identity, scheduler pending event, ActionSystem lifecycle/command/outbox, RNG continuation, Runtime carry/fault/pause, staging rollback ve atomic replace hata enjeksiyonunu kapsar.
 

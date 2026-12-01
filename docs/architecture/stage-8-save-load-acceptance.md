@@ -8,7 +8,7 @@
 
 ## 1. Uygulanan bileşenler
 
-- Canonical little-endian SaveGame container: magic, format/schema/protocol sürümleri, payload uzunluğu ve FNV-1a-64 bozulma kontrolü.
+- Canonical little-endian SaveGame container: magic, format/schema/protocol sürümleri, producer application version, payload uzunluğu ve FNV-1a-64 bozulma kontrolü.
 - Decode tarafında boyut sınırları, UTF-8, boolean/enum, checksum, truncation, trailing data, future format/schema ve canonical re-encode doğrulaması.
 - Gerçek v1 binary golden fixture: `tests/fixtures/save-v1-golden.eldsave`.
 - Aynı dizinde geçici dosyaya yazma, dosya flush ve platform replace: POSIX `fsync + rename`, Windows `FlushFileBuffers + MoveFileExW(REPLACE_EXISTING | WRITE_THROUGH)`.
@@ -19,6 +19,7 @@
 - Terminal outbox ActionId ile tekilleştirilir ve restore sonrası bir kez drain edilir.
 - Adlandırılmış PCG32 RNG stream registry: stable stream ID, algorithm version, state ve increment.
 - Gelecek sistemler için SnapshotParticipant factory sözleşmesi. Zorunlu ve çözümlenemeyen participant load'u reddeder; bilinmeyen optional kayıtlar korunur. Entity/NPC için sahte provider eklenmemiştir.
+- Structured non-throwing persistence status API: I/O, invalid save, unsupported version, incompatible content, unsafe boundary ve restore failure kodları.
 - WorldInstance restore factory ve WorldSession staging. WorldSessionSlot, decode + bütün restore adımları başarılı olmadan aktif session pointer'ını değiştirmez.
 - Mevcut CMake/CI yapısına yeni persistence kaynakları ve testler eklendi; SDL3 veya yeni üçüncü taraf serialization bağımlılığı eklenmedi.
 
@@ -52,8 +53,10 @@ Testler aşağıdaki davranışları kapsar:
 
 - Mevcut workflow matrisi korunmuştur: Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release.
 - Başlangıç tabanı commit'i `c72d7cf2580fe77a99c47a22b5d1520dc84e09da` için dört CI işi başarılıydı.
-- Uygulama commit'leri için Actions sonuçları bu kayıt hazırlanırken hâlâ tamamlanma aşamasındadır. Nihai dört iş sonucu, en güncel dal HEAD'i için ayrıca kaydedilmelidir.
+- Commit `8ea987b8b9d22817fce09151d0dad03c9824d291` için dört CI işi başarılıdır; Ubuntu Debug test çıktısı 186/186 testin geçtiğini doğrular.
+- Producer-version ve structured-status eklemelerini içeren sonraki HEAD için GitHub Actions işleri anında `failure` ile sonuçlandı; job step/log kaydı üretilemedi. Bu nedenle bu eklemeler CI tarafından henüz doğrulanmış değildir. En güncel HEAD için 4/4 yeşil sonuç kapanış ön koşuludur.
 - Context7 üzerinden C++20, CMake ve Catch2 dokümantasyon başlıkları kontrol edilmiştir.
+- `PersistenceStatus`/`PersistenceErrorCode` testleri non-throwing API sonuçlarını doğrular; bu yeni testler henüz son HEAD CI'sında doğrulanmamıştır.
 - Superpowers bağımsız denetim aracı bu oturumda mevcut değildir. Bu nedenle Superpowers denetimi yapılmış gibi raporlanmamıştır. Bağımsız denetim yapılması kapanış ön koşuludur.
 
 ## 5. Kapanış ön koşulları
