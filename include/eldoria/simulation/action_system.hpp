@@ -447,7 +447,7 @@ private:
                     item.lifecycle = ActionLifecycle::running;
                 if (critical_event_before_actions
                     && item.definition->interruption_policy()
-                        == ActionCriticalInterruptionPolicy::continue_action)
+                        == ActionCriticalInterruptionPolicy::interrupt)
                 {
                     item.last_processed_tick = context.target_tick;
                     terminal(item, ActionLifecycle::interrupted, "critical_event");
@@ -473,7 +473,7 @@ private:
             static_cast<void>(id);
             if (item.lifecycle == ActionLifecycle::running
                 && item.definition->interruption_policy()
-                    == ActionCriticalInterruptionPolicy::continue_action)
+                    == ActionCriticalInterruptionPolicy::interrupt)
                 terminal(item, ActionLifecycle::interrupted, "critical_event");
         }
         record_terminal_events(context);
