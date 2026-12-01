@@ -1,4 +1,5 @@
 #include "eldoria/simulation/persistence/world_session.hpp"
+#include "eldoria/simulation/persistence/snapshot_participant.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
 #include <fstream>
@@ -12,6 +13,16 @@ std::shared_ptr<const WorldDefinition> definition(){
  std::ifstream in{path};if(!in)throw std::runtime_error("Cannot read standard calendar");
  return std::make_shared<const WorldDefinition>(load_world_calendar_definition(in));
 }
+
+class ByteParticipant final : public SnapshotParticipant {
+public:
+ explicit ByteParticipant(std::byte value):value_{value}{}
+ std::string_view participant_id() const noexcept override{return "test.byte-state";}
+ std::uint32_t schema_version() const noexcept override{return 1;}
+ std::vector<std::byte> capture_state() const override{return {value_};}
+private: std::byte value_;
+};
+
 SaveGame initial_save(){
  SaveGame s;s.calendar_definition_id="eldoria.standard";s.calendar_definition_version=1;
  s.world_tick=0;s.calendar_year=2500;s.month=3;s.day=4;return s;
@@ -79,4 +90,35 @@ TEST_CASE("Event handler registry rejects unsupported payload schema versions")
     const EventRecord event{EventId{1}, {1, 0, 0}, "world.spawn", EventPayload{1, {}}};
     const auto result = handlers.dispatch(TickContext{0, 1}, {event});
     REQUIRE_FALSE(result.succeeded);
+}
+
+
+TEST_CASE("Snapshot participant factories restore required providers into staging")
+{
+    auto save = initial_save();
+    save.participants.push_back({"test.byte-state", 1, true, {std::byte{0x42}}});
+    SnapshotParticipantRegistry registry;
+    registry.register_factory("test.byte-state",
+        [](std::uint32_t version, std::span<const std::byte> bytes)
+            -> std::unique_ptr<SnapshotParticipant> {
+            if (version != 1 || bytes.size() != 1) return {};
+            return std::make_unique<ByteParticipant>(bytes.front());
+        });
+    auto session = WorldSession::restore(definition(), save, {}, {}, nullptr, registry);
+    const auto saved_again = session->snapshot();
+    REQUIRE(saved_again.participants.size() == 1);
+    REQUIRE(saved_again.participants.front().required);
+    REQUIRE(saved_again.participants.front().payload.front() == std::byte{0x42});
+}
+
+TEST_CASE("Unknown optional participants are preserved and unknown required ones reject load")
+{
+    auto save = initial_save();
+    save.participants.push_back({"future.optional", 3, false, {std::byte{0x17}}});
+    auto session = WorldSession::restore(definition(), save, {}, {});
+    REQUIRE(session->snapshot().participants.front().participant_id == "future.optional");
+
+    save.participants.front().required = true;
+    REQUIRE_THROWS_AS(WorldSession::restore(definition(), save, {}, {}),
+        std::invalid_argument);
 }
