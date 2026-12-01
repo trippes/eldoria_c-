@@ -25,6 +25,9 @@ public:
  [[nodiscard]] SimulationScheduler& scheduler() noexcept{return scheduler_;}
  [[nodiscard]] std::vector<RngState> rng_streams() const{return rng_streams_.snapshot();}
  [[nodiscard]] DeterministicRng& rng_stream(const std::string& id){return rng_streams_.at(id);}
+ void register_rng_stream(std::string id,std::uint64_t seed,std::uint64_t stream_id=0){
+  rng_streams_.register_stream(std::move(id),seed,stream_id);
+ }
 private:
  WorldSession(std::shared_ptr<const WorldDefinition>,const SaveGame&,EventHandlerRegistry,
   ActionDefinitionRegistry,core::time::MonotonicClock*,SnapshotParticipantRegistry);

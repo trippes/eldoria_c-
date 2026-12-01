@@ -90,8 +90,11 @@ TEST_CASE("Event handler registry rejects unsupported payload schema versions")
     REQUIRE(handlers.supports_schema("world.spawn", 2));
     REQUIRE_FALSE(handlers.supports_schema("world.spawn", 1));
     const EventRecord event{EventId{1}, {1, 0, 0}, "world.spawn", EventPayload{1, {}}};
-    const auto result = handlers.dispatch(TickContext{0, 1}, {event});
+    bool claimed = false;
+    const auto result = handlers.dispatch(TickContext{0, 1}, {event},
+        [&claimed](const TickContext&, const EventRecord&) { claimed = true; });
     REQUIRE_FALSE(result.succeeded);
+    REQUIRE_FALSE(claimed);
 }
 
 
