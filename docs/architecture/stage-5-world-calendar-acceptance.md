@@ -6,14 +6,14 @@ Standart takvim şablonu kaynak kodundaki sabit isim dizilerinden yüklenmez. Te
 
 `content/calendars/eldoria.standard.v1.calendar`
 
-Dosya, `ELDORIA_CALENDAR` başlık kaydıyla format sürümünü, takvim kimliğini, takvim sürümünü ve 60/60/60/24 zaman oranlarını taşır. Dört `SEASON` kaydı mevsim aralıklarını, on iki `MONTH` kaydı ise sıralı ay adını ve aynı sıradaki otuz gün adını taşır. `load_world_calendar_definition(std::istream&)` dosyayı doğrulayarak `WorldCalendarDefinition` üretir. Bilinmeyen kayıtlar, eksik alanlar, yinelenen başlıklar, eksik ay/mevsim kayıtları ve geçersiz sayısal alanlar açık hata verir.
+Dosya, `ELDORIA_CALENDAR` başlık kaydıyla format sürümünü, takvim kimliğini, takvim sürümünü ve 60/60/60/24 zaman oranlarını taşır. Dört `SEASON` kaydı mevsim aralıklarını, tek `DAY_NAMES` kaydı ortak 30 günlük ad döngüsünü, on iki `MONTH` kaydı ise sıralı ay adlarını taşır. `load_world_calendar_definition(std::istream&)` dosyayı doğrulayarak `WorldCalendarDefinition` üretir. Bilinmeyen kayıtlar, eksik alanlar, yinelenen başlıklar, eksik ay/mevsim kayıtları ve geçersiz sayısal alanlar açık hata verir.
 
-Takvim tanımı kimlik ve sürüm taşır. Standart Eldoria verisi 12 ay × 30 gün = 360 gün kuralını, dört adet 90 günlük mevsimi ve değişmez ay/gün sözlüğünü uygular. Gün adları her ayda aynı 30 elemanlı sıralı döngüdür; doğrulama bu eşitliği zorunlu kılar.
+Takvim tanımı kimlik ve sürüm taşır. Standart Eldoria verisi 12 ay × 30 gün = 360 gün kuralını, dört adet 90 günlük mevsimi ve değişmez ay/gün sözlüğünü uygular. 30 gün adı takvim tanımında tek bir ortak sıralı döngü olarak saklanır; her ay bu döngüyü kullanır. Böylece sözlük 12 kez tekrarlanmaz ve doğrulama 30 adın boş/tekrarlı olmamasını zorunlu kılar.
 
 ## 2. World Definition ve World Instance sahipliği
 
 - `WorldDefinition` takvim şablonunu sahiplenir. Takvim tanımı oluşturulurken doğrulanır ve salt okunur erişim sunar.
-- `WorldInstance` paylaşılan `std::shared_ptr<const WorldDefinition>` referansını, kendi `WorldClock` örneğini ve kendi `WorldCalendarEpoch` değerini sahiplenir.
+- `WorldInstance` paylaşılan `std::shared_ptr<const WorldDefinition>` referansını, kendi `WorldClock` örneğini ve kendi `WorldCalendarEpoch` değerini sahiplenir. Instance kopyalanamaz/taşınamaz; böylece aynı instance kimliğine ait saat otoritesi kazara çoğaltılamaz. Salt okunur `WorldCalendar` projeksiyonu instance başına bir kez oluşturulur.
 - Yeni World Instance için `WorldTick = 0` başlangıç tick'idir. Yeni instance epoch'u sıfır dışı başlangıç tick'iyle oluşturulamaz.
 - Aynı WorldDefinition birden fazla instance tarafından paylaşılabilir; başlangıç epoch'ları ve WorldClock örnekleri birbirinden bağımsızdır.
 - `WorldInstance::calendar()` salt okunur tarih projeksiyonu oluşturur. `WorldClock` ilerletme yetkisi yine yalnızca `SimulationRuntime` üzerindedir.
