@@ -1,8 +1,8 @@
-ELDORIA_CALENDAR|1|eldoria.standard|1|60|60|60|24
-SEASON|spring|1|3
-SEASON|summer|4|6
-SEASON|autumn|7|9
-SEASON|winter|10|12
+ELDORIA_CALENDAR|2|eldoria.standard|1|60|60|60|24
+SEASON|spring|İlkbahar|1|3
+SEASON|summer|Yaz|4|6
+SEASON|autumn|Sonbahar|7|9
+SEASON|winter|Kış|10|12
 DAY_NAMES|Aruven|Belthir|Cazora|Delyth|Evrani|Feylor|Gaveth|Hyruna|Izelor|Javeth|Koryn|Lethai|Mavora|Neyrin|Othava|Peryth|Qelun|Raveth|Sylora|Tavrin|Uvelis|Voryn|Welyra|Xevora|Ythalen|Zoravi|Alyndor|Brevai|Ceryn|Doveth
 MONTH|Averun
 MONTH|Zelvaya
