@@ -756,12 +756,19 @@ TEST_CASE("Time skip wall duration is excluded from subsequent real-time carry")
     monotonic.set(0);
     static_cast<void>(runtime.accumulate_from_monotonic_clock());
     monotonic.set(100'000'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 6'000);
+    while (runtime.pending_ticks() != 0)
+    {
+        REQUIRE(runtime.step_one_tick());
+    }
+    const auto start_tick = clock.now();
+    REQUIRE(start_tick == 6'000);
 
     TimeSkipController controller{runtime, pipeline};
     const auto result = controller.execute(
-        TimeSkipRequest{0, 10, "monotonic-baseline"},
-        [&monotonic, &clock] {
-            if (clock.now() == 1)
+        TimeSkipRequest{start_tick, 10, "monotonic-baseline"},
+        [&monotonic, &clock, start_tick] {
+            if (clock.now() == start_tick + 1)
             {
                 monotonic.set(150'000'000'000ULL);
                 return true;
@@ -770,7 +777,7 @@ TEST_CASE("Time skip wall duration is excluded from subsequent real-time carry")
         });
 
     REQUIRE(result.status == TimeSkipStatus::cancelled);
-    REQUIRE(clock.now() == 1);
+    REQUIRE(clock.now() == start_tick + 1);
 
     monotonic.set(151'000'000'000ULL);
     REQUIRE(runtime.accumulate_from_monotonic_clock() == 60);

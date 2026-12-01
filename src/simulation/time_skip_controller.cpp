@@ -88,6 +88,13 @@ TimeSkipResult TimeSkipController::execute(
         {
             throw std::logic_error{"Cannot time-skip while SimulationRuntime is paused"};
         }
+        // Close the real-time interval at the request boundary before
+        // deciding whether carry is clear. Otherwise resetting the baseline
+        // below would silently discard elapsed time since the last sample.
+        if (runtime_.monotonic_clock_ != nullptr)
+        {
+            static_cast<void>(runtime_.accumulate_from_monotonic_clock());
+        }
         if (runtime_.pending_ticks() != 0)
         {
             throw std::logic_error{
@@ -127,10 +134,8 @@ TimeSkipResult TimeSkipController::execute(
         return result;
     }
 
-    // Explicit world-time progression must not be counted again as real elapsed
-    // time when the next normal runtime sample is taken.
-    runtime_.reset_monotonic_baseline();
-
+    // The request-boundary sample above has already established the baseline.
+    // Only the end sample is needed to exclude the time spent executing the skip.
     bool stopped_early = false;
     try
     {
