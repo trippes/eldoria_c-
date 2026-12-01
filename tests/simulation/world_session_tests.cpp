@@ -45,3 +45,23 @@ TEST_CASE("WorldSessionSlot atomically replaces only after a valid staged load")
  REQUIRE(slot.get()->world().definition().calendar_definition().id=="eldoria.standard");
  std::filesystem::remove(path,ignored);
 }
+
+
+TEST_CASE("WorldSession rejects a pending event whose handler is unavailable")
+{
+    auto save = initial_save();
+    save.pending_events.push_back({1, {1, 0, 0}, "world.spawn", 1, {}});
+    save.scheduler_next_event_id = 2;
+    save.scheduler_next_sequence = 1;
+    REQUIRE_THROWS_AS(WorldSession::restore(definition(), save, {}, {}),
+        std::invalid_argument);
+
+    EventHandlerRegistry handlers;
+    handlers.register_handler("world.spawn",
+        [](const TickContext&, const EventRecord&) {
+            return PipelineOperationResult::success();
+        });
+    auto restored = WorldSession::restore(definition(), save, handlers, {});
+    REQUIRE(restored->scheduler().pending_events().size() == 1);
+    REQUIRE(restored->snapshot().pending_events.front().event_type == "world.spawn");
+}

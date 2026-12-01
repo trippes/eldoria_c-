@@ -59,6 +59,8 @@ SaveGame WorldSession::snapshot() const{
  save.runtime={runtime_state.pending_ticks,runtime_state.fractional_tick_numerator,
   runtime_state.paused,runtime_state.faulted,runtime_state.fault_message};
  const auto scheduler_state=scheduler_.snapshot();
+ for(const auto&e:scheduler_state.pending_events)if(!handlers_.has_handler(e.event_type))
+  throw std::logic_error("Cannot save a pending event without a registered handler: "+e.event_type);
  save.scheduler_has_committed_tick=scheduler_state.has_committed_tick;
  save.scheduler_last_committed_tick=scheduler_state.last_committed_tick;
  save.scheduler_next_event_id=scheduler_state.next_event_id;
