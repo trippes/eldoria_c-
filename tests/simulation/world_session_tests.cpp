@@ -29,7 +29,7 @@ TEST_CASE("WorldSession restore stages the complete clock runtime scheduler and 
 TEST_CASE("WorldSessionSlot retains the active session when loading fails"){
  const auto path=std::filesystem::temp_directory_path()/"eldoria-stage8-session.save";
  std::error_code ignored;std::filesystem::remove(path,ignored);
- WorldSessionSlot slot;slot.load(path,definition(),{},{}); // File is intentionally absent.
+ WorldSessionSlot slot;REQUIRE_THROWS(slot.load(path,definition(),{},{}));
  REQUIRE(slot.get()==nullptr);
 }
 TEST_CASE("WorldSessionSlot atomically replaces only after a valid staged load"){
