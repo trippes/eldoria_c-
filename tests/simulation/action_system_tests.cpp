@@ -61,6 +61,17 @@ TEST_CASE("Actor IDs are strong, nonzero and registered per World Instance")
     REQUIRE_FALSE(actions.request_action(ActorId{5},fixed("unknown.actor",1)).accepted);
 }
 
+TEST_CASE("A WorldInstance cannot recreate its ActionSystem and reuse action IDs")
+{
+    WorldInstance world{make_world_definition(),{}};
+    {
+        ActionSystem first{world};
+        first.register_actor(ActorId{1});
+        REQUIRE(first.request_action(ActorId{1},fixed("first.lifetime",2)).action_id->value==1);
+    }
+    REQUIRE_THROWS_AS((ActionSystem{world}),std::logic_error);
+}
+
 TEST_CASE("Action instances validate and retain versioned payloads")
 {
     WorldInstance world{make_world_definition(),{}};

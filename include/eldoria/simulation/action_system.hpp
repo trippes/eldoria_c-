@@ -235,8 +235,9 @@ class ActionSystem final
 public:
     explicit ActionSystem(WorldInstance& world) : world_{world}
     {
-        if (world_.action_system_ != nullptr)
-            throw std::logic_error{"A WorldInstance can own only one ActionSystem"};
+        if (world_.action_system_created_)
+            throw std::logic_error{"A WorldInstance ActionSystem cannot be replaced during the instance lifetime"};
+        world_.action_system_created_ = true;
         world_.action_system_ = this;
     }
 

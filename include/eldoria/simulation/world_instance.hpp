@@ -54,6 +54,7 @@ public:
 private:
     friend class ActionSystem;
     ActionSystem* action_system_{nullptr};
+    bool action_system_created_{false};
 
     [[nodiscard]] static WorldCalendar make_calendar(
         const std::shared_ptr<const WorldDefinition>& definition,
