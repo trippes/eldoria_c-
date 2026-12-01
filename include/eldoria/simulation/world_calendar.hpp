@@ -29,7 +29,7 @@ public:
  WorldCalendar(const WorldCalendarDefinition&,WorldCalendarEpoch);
  [[nodiscard]] WorldCalendarDate date_at(core::time::WorldTick) const;
  [[nodiscard]] const WorldCalendarEpoch& epoch() const noexcept{return epoch_;}
-private: const WorldCalendarDefinition& definition_; WorldCalendarEpoch epoch_;
+private: WorldCalendarDefinition definition_; WorldCalendarEpoch epoch_;
 };
 [[nodiscard]] WorldCalendarEpoch make_procedural_calendar_epoch(const WorldCalendarDefinition&,std::uint64_t,std::string_view,ProceduralCalendarStartRange={},core::time::WorldTick=0);
 } // namespace eldoria::simulation
