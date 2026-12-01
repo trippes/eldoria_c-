@@ -235,6 +235,7 @@ struct ActionTerminalEvent final
 class ActionSystem final
 {
     friend struct ActionSystemTestAccess;
+    friend class ActionSystemPersistence;
 
 public:
     explicit ActionSystem(WorldInstance& world) : world_{world}
