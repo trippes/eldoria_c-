@@ -77,9 +77,9 @@ Son kod/test commit'i `b4f5be2228052e73adc579803cb45f1d0076af0e` için GitHub Ac
 | Yapılandırma | CMake configure | Build | CTest |
 |---|---:|---:|---:|
 | Ubuntu Linux Debug | Başarılı | Başarılı | 127/127 |
-| Ubuntu Linux Release | Başarılı | Başarılı | 125/125 |
-| Windows MSYS2 UCRT64 Debug | Başarılı | Başarılı | 125/125 |
-| Windows MSYS2 UCRT64 Release | Başarılı | Başarılı | 125/125 |
+| Ubuntu Linux Release | Başarılı | Başarılı | 127/127 |
+| Windows MSYS2 UCRT64 Debug | Başarılı | Başarılı | 127/127 |
+| Windows MSYS2 UCRT64 Release | Başarılı | Başarılı | 127/127 |
 
 Toplam: dört yapılandırmada 508 başarılı test çalıştırması. [Nihai kod/test CI kaydı](https://github.com/trippes/eldoria_c-/actions/runs/46666259262).
 
