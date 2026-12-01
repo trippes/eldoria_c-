@@ -199,6 +199,10 @@ WorldCalendarDefinition load_world_calendar_definition(std::istream& input)
     while (std::getline(input, line))
     {
         ++line_number;
+        if (!line.empty() && line.back() == '\r')
+        {
+            line.pop_back();
+        }
         if (line.empty() || line.front() == '#')
         {
             continue;
@@ -230,10 +234,17 @@ WorldCalendarDefinition load_world_calendar_definition(std::istream& input)
             {
                 fail_line("invalid season record");
             }
+            const auto first_month = parse_integer<std::uint32_t>(fields[2], "season first month");
+            const auto last_month = parse_integer<std::uint32_t>(fields[3], "season last month");
+            if (first_month > std::numeric_limits<std::uint8_t>::max()
+                || last_month > std::numeric_limits<std::uint8_t>::max())
+            {
+                fail_line("season month index is out of range");
+            }
             definition.seasons.push_back({
                 parse_season(fields[1]),
-                parse_integer<std::uint8_t>(fields[2], "season first month"),
-                parse_integer<std::uint8_t>(fields[3], "season last month")
+                static_cast<std::uint8_t>(first_month),
+                static_cast<std::uint8_t>(last_month)
             });
         }
         else if (fields[0] == "MONTH")
