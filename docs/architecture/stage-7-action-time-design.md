@@ -18,7 +18,7 @@ Komut WorldTick T'de kabul edilir. Sabit süreli aksiyonun hedefi checked-add(T,
 
 ## Çakışma ve kesinti
 
-Her aksiyon bir veya daha fazla kararlı kanal talep eder. Varsayılan kanal kapasitesi aktör başına 1'dir; kapasite açıkça artırılabilir. Kapasiteyi aşan istek deterministik biçimde reddedilir. Farklı kanallar paralel çalışabilir. Kritik olay kesintisi TimeSkipController critical sınıflandırmasından ayrıdır: action definition `interrupt` seçmişse due-event aksiyon fazından önce, post-event ise post fazında interrupted yapar; `continue_action` etkilenmez.
+Her aksiyon bir veya daha fazla kararlı kanal talep eder. Varsayılan critical interruption politikası `continue_action`'dır; bir aksiyon kritik olayda kesilmek istiyorsa tanımı açıkça `interrupt` seçmelidir. Varsayılan kanal kapasitesi aktör başına 1'dir; kapasite açıkça artırılabilir. Kapasiteyi aşan istek deterministik biçimde reddedilir. Farklı kanallar paralel çalışabilir. Kritik olay kesintisi TimeSkipController critical sınıflandırmasından ayrıdır: action definition `interrupt` seçmişse due-event aksiyon fazından önce, post-event ise post fazında interrupted yapar; `continue_action` etkilenmez.
 
 ## Pipeline transaction ve zaman atlaması
 

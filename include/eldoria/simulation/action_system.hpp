@@ -125,7 +125,7 @@ public:
         ActionDuration duration,
         std::vector<std::string> channels = {},
         ActionCriticalInterruptionPolicy interruption =
-            ActionCriticalInterruptionPolicy::interrupt)
+            ActionCriticalInterruptionPolicy::continue_action)
         : ActionDefinition{std::move(id), 1, payload_schema_version,
             std::move(duration), std::move(channels), interruption}
     {
@@ -138,7 +138,7 @@ public:
         ActionDuration duration,
         std::vector<std::string> channels = {},
         ActionCriticalInterruptionPolicy interruption =
-            ActionCriticalInterruptionPolicy::interrupt)
+            ActionCriticalInterruptionPolicy::continue_action)
         : id_{std::move(id)}
         , definition_version_{definition_version}
         , payload_schema_version_{payload_schema_version}
@@ -447,7 +447,7 @@ private:
                     item.lifecycle = ActionLifecycle::running;
                 if (critical_event_before_actions
                     && item.definition->interruption_policy()
-                        == ActionCriticalInterruptionPolicy::interrupt)
+                        == ActionCriticalInterruptionPolicy::continue_action)
                 {
                     item.last_processed_tick = context.target_tick;
                     terminal(item, ActionLifecycle::interrupted, "critical_event");
@@ -473,7 +473,7 @@ private:
             static_cast<void>(id);
             if (item.lifecycle == ActionLifecycle::running
                 && item.definition->interruption_policy()
-                    == ActionCriticalInterruptionPolicy::interrupt)
+                    == ActionCriticalInterruptionPolicy::continue_action)
                 terminal(item, ActionLifecycle::interrupted, "critical_event");
         }
         record_terminal_events(context);

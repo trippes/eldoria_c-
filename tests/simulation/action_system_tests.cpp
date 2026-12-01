@@ -67,6 +67,8 @@ TEST_CASE("Action definitions reject invalid identity, schema, duration and chan
     REQUIRE_THROWS_AS((ActionDefinition{"valid", 1, FixedActionDuration{1}, {"hands", "hands"}}), std::invalid_argument);
     REQUIRE_THROWS_AS((ActionDefinition{"valid", 1, FixedActionDuration{1}, {"bad channel"}}), std::invalid_argument);
     REQUIRE_THROWS_AS((ActionDefinition{"valid", 1, VariableActionDuration{}}), std::invalid_argument);
+    const ActionDefinition default_policy{"default.policy",1,FixedActionDuration{1}};
+    REQUIRE(default_policy.interruption_policy()==ActionCriticalInterruptionPolicy::continue_action);
 }
 
 TEST_CASE("Actor IDs are strong, nonzero and registered per World Instance")
