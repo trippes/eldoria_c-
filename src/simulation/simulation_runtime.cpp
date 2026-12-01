@@ -1,5 +1,7 @@
 #include "eldoria/simulation/simulation_runtime.hpp"
 
+#include <stdexcept>
+
 #include "eldoria/core/time/world_tick.hpp"
 
 #include <limits>
@@ -289,6 +291,34 @@ void SimulationRuntime::set_paused(bool paused)
 bool SimulationRuntime::is_paused() const noexcept
 {
     return paused_;
+}
+
+SimulationRuntimeState SimulationRuntime::snapshot_state() const
+{
+    return {pending_ticks_, fractional_tick_numerator_, paused_, faulted_, fault_message_};
+}
+
+void SimulationRuntime::restore_state(const SimulationRuntimeState& state)
+{
+    if (state.fractional_tick_numerator >= nanoseconds_per_second)
+        throw std::invalid_argument{"Invalid fractional tick numerator"};
+    if (state.faulted == state.fault_message.empty())
+        throw std::invalid_argument{"Inconsistent runtime fault continuation state"};
+    if (faulted_ && !state.faulted)
+        throw std::logic_error{"A faulted runtime cannot be restored to a healthy state"};
+
+    pending_ticks_ = state.pending_ticks;
+    fractional_tick_numerator_ = state.fractional_tick_numerator;
+    paused_ = state.paused;
+    faulted_ = state.faulted;
+    fault_message_ = state.fault_message;
+    has_monotonic_sample_ = false;
+    last_monotonic_sample_ = 0;
+    if (monotonic_clock_ != nullptr)
+    {
+        last_monotonic_sample_ = monotonic_clock_->now_nanoseconds();
+        has_monotonic_sample_ = true;
+    }
 }
 
 bool SimulationRuntime::is_faulted() const noexcept

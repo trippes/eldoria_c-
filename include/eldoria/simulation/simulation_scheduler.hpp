@@ -9,6 +9,7 @@
 #include <limits>
 #include <map>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -28,6 +29,15 @@ struct EventRecord final {
     EventOrderKey order{};
     std::string event_type;
     EventPayload payload;
+};
+struct SimulationSchedulerSnapshot final {
+    std::vector<EventRecord> pending_events;
+    std::uint64_t next_event_id{1};
+    bool event_ids_exhausted{false};
+    std::uint64_t next_sequence{0};
+    bool sequences_exhausted{false};
+    bool has_committed_tick{false};
+    core::time::WorldTick last_committed_tick{0};
 };
 enum class ScheduledEventState : std::uint8_t { pending, claimed, completed };
 enum class EventSchedulingPhase : std::uint8_t {
@@ -177,6 +187,52 @@ public:
             });
         return result;
     }
+    [[nodiscard]] SimulationSchedulerSnapshot snapshot() const {
+        if (phase_ != EventSchedulingPhase::outside_tick || !claimed_this_tick_.empty())
+            throw std::logic_error{"Scheduler snapshot requires an outside-tick commit boundary"};
+        return {pending_events(), next_event_id_, event_ids_exhausted_, sequence_.next_value(),
+            sequence_.exhausted(), has_committed_tick_, last_committed_tick_};
+    }
+
+    void restore_snapshot(const SimulationSchedulerSnapshot& state) {
+        if (phase_ != EventSchedulingPhase::outside_tick || !entries_.empty()
+            || !claimed_this_tick_.empty())
+            throw std::logic_error{"Scheduler restore requires an empty staging scheduler"};
+        if ((!state.event_ids_exhausted && state.next_event_id == 0)
+            || (state.has_committed_tick && state.last_committed_tick == 0 && !state.pending_events.empty()))
+            throw std::invalid_argument{"Invalid scheduler continuation counters"};
+        std::set<std::uint64_t> ids;
+        std::set<std::uint64_t> sequences;
+        std::uint64_t max_id = 0, max_sequence = 0;
+        for (const auto& event : state.pending_events) {
+            if (!event.id || event.payload.schema_version == 0 || event.event_type.empty()
+                || !ids.insert(event.id.value).second
+                || !sequences.insert(event.order.stable_sequence).second
+                || (state.has_committed_tick && event.order.scheduled_tick <= state.last_committed_tick))
+                throw std::invalid_argument{"Invalid pending event in scheduler snapshot"};
+            for (const unsigned char c : event.event_type) {
+                const bool valid = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
+                if (!valid) throw std::invalid_argument{"Invalid event type in scheduler snapshot"};
+            }
+            max_id = std::max(max_id, event.id.value);
+            max_sequence = std::max(max_sequence, event.order.stable_sequence);
+        }
+        if ((!state.event_ids_exhausted && state.next_event_id <= max_id)
+            || (!state.sequences_exhausted && state.next_sequence <= max_sequence))
+            throw std::invalid_argument{"Scheduler counters would reuse an issued identity"};
+        for (const auto& event : state.pending_events)
+            entries_.emplace(event.id, Entry{event, ScheduledEventState::pending,
+                EventSchedulingPhase::due_events});
+        next_event_id_ = state.next_event_id;
+        event_ids_exhausted_ = state.event_ids_exhausted;
+        sequence_ = StableSequenceGenerator{state.next_sequence, state.sequences_exhausted};
+        has_committed_tick_ = state.has_committed_tick;
+        last_committed_tick_ = state.last_committed_tick;
+        active_tick_ = 0;
+        phase_ = EventSchedulingPhase::outside_tick;
+    }
+
     [[nodiscard]] ScheduledEventState state(EventId id) const {
         const auto found = entries_.find(id);
         if (found == entries_.end()) throw std::out_of_range{"Unknown event ID"};

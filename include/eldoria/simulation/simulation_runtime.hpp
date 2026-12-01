@@ -14,6 +14,15 @@ namespace eldoria::simulation
 class TimeSkipController;
 struct SimulationRuntimeTestAccess;
 
+struct SimulationRuntimeState final
+{
+    core::time::WorldTick pending_ticks{0};
+    std::uint64_t fractional_tick_numerator{0};
+    bool paused{false};
+    bool faulted{false};
+    std::string fault_message;
+};
+
 /// Converts measured real elapsed time into available fixed 60 Hz world ticks.
 /// Tick execution is delegated to SimulationPipeline; only a successful
 /// pipeline commit advances WorldClock and consumes one pending tick.
@@ -54,6 +63,12 @@ public:
 
     [[nodiscard]] bool is_faulted() const noexcept;
     [[nodiscard]] const std::string& fault_message() const noexcept;
+
+    /// Captures continuation data without serializing process-local clock samples.
+    [[nodiscard]] SimulationRuntimeState snapshot_state() const;
+    /// Restores continuation data and establishes a fresh monotonic baseline.
+    /// A faulted runtime cannot be changed back to healthy by restoration.
+    void restore_state(const SimulationRuntimeState& state);
 
 private:
     static constexpr std::uint64_t nanoseconds_per_second = 1'000'000'000ULL;

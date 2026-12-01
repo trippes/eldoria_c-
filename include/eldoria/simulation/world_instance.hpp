@@ -29,6 +29,15 @@ public:
     {
     }
 
+    [[nodiscard]] static std::unique_ptr<WorldInstance> restore(
+        std::shared_ptr<const WorldDefinition> definition,
+        WorldCalendarEpoch epoch,
+        core::time::WorldTick current_tick)
+    {
+        return std::unique_ptr<WorldInstance>{
+            new WorldInstance{std::move(definition), epoch, current_tick, RestoreTag{}}};
+    }
+
     WorldInstance(const WorldInstance&) = delete;
     WorldInstance& operator=(const WorldInstance&) = delete;
     WorldInstance(WorldInstance&&) = delete;
@@ -53,6 +62,15 @@ public:
     }
 
 private:
+    struct RestoreTag final {};
+
+    WorldInstance(std::shared_ptr<const WorldDefinition> definition,
+        WorldCalendarEpoch epoch, core::time::WorldTick current_tick, RestoreTag)
+        : definition_{std::move(definition)}, world_clock_{current_tick},
+          calendar_epoch_{epoch}, calendar_{make_calendar(definition_, calendar_epoch_)}
+    {
+    }
+
     friend class ActionSystem;
     friend struct ActionSystemTestAccess;
     ActionSystem* action_system_{nullptr};

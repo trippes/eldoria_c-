@@ -38,6 +38,11 @@ public:
     {
     }
 
+    constexpr StableSequenceGenerator(std::uint64_t next_value, bool exhausted) noexcept
+        : next_value_{next_value}, exhausted_{exhausted}
+    {
+    }
+
     [[nodiscard]] constexpr std::optional<std::uint64_t> next() noexcept
     {
         if (exhausted_)
