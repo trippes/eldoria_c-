@@ -18,7 +18,7 @@ enum class TimeSkipUnit : std::uint8_t
     hours
 };
 
-/// A validated duration-based request anchored to the caller's observed tick.
+/// A duration-based request anchored to the caller's observed tick; execution validates it.
 struct TimeSkipRequest final
 {
     core::time::WorldTick expected_start_tick{0};
@@ -65,7 +65,7 @@ public:
 
     TimeSkipController(
         SimulationRuntime& runtime,
-        ScheduledEventPipeline& scheduled_pipeline);
+        const ScheduledEventPipeline& scheduled_pipeline);
 
     [[nodiscard]] TimeSkipResult execute(
         const TimeSkipRequest& request,
@@ -73,7 +73,7 @@ public:
 
 private:
     SimulationRuntime& runtime_;
-    ScheduledEventPipeline& scheduled_pipeline_;
+    const ScheduledEventPipeline& scheduled_pipeline_;
 };
 
 } // namespace eldoria::simulation

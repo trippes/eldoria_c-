@@ -52,7 +52,7 @@ TimeSkipRequest make_time_skip_request(
 
 TimeSkipController::TimeSkipController(
     SimulationRuntime& runtime,
-    ScheduledEventPipeline& scheduled_pipeline)
+    const ScheduledEventPipeline& scheduled_pipeline)
     : runtime_{runtime}
     , scheduled_pipeline_{scheduled_pipeline}
 {
