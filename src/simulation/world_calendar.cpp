@@ -221,7 +221,7 @@ WorldCalendarDefinition load_world_calendar_definition(std::istream& input)
                 fail_line("invalid or duplicate calendar header");
             }
             header_seen = true;
-            definition.id = fields[2];
+            definition.id = std::string{fields[2]};
             definition.version = parse_integer<std::uint32_t>(fields[3], "version");
             definition.ticks_per_second = parse_integer<std::uint32_t>(fields[4], "ticks-per-second");
             definition.seconds_per_minute = parse_integer<std::uint32_t>(fields[5], "seconds-per-minute");
@@ -254,7 +254,7 @@ WorldCalendarDefinition load_world_calendar_definition(std::istream& input)
                 fail_line("month record must contain one name and 30 day names");
             }
             WorldCalendarMonth month;
-            month.name = fields[1];
+            month.name = std::string{fields[1]};
             month.day_names.reserve(30);
             for (std::size_t index = 2; index < fields.size(); ++index)
             {
