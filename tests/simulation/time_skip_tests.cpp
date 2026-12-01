@@ -664,6 +664,61 @@ TEST_CASE("Time skip rejects stale requests and target tick overflow")
 
 
 
+TEST_CASE("Time skip samples unobserved elapsed time before validating carry")
+{
+    WorldClock clock;
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ScheduledEventPipeline pipeline{scheduler, handlers};
+    FakeMonotonicClock monotonic;
+    SimulationRuntime runtime{clock, pipeline, monotonic};
+
+    monotonic.set(0);
+    static_cast<void>(runtime.accumulate_from_monotonic_clock());
+    monotonic.set(20'000'000ULL);
+
+    TimeSkipController controller{runtime, pipeline};
+    const auto result = controller.execute(
+        TimeSkipRequest{0, 60, "unobserved-real-time"});
+
+    REQUIRE(result.status == TimeSkipStatus::failed);
+    REQUIRE(clock.now() == 0);
+    REQUIRE(runtime.pending_ticks() == 1);
+
+    REQUIRE(runtime.step_one_tick());
+    REQUIRE(clock.now() == 1);
+    REQUIRE(runtime.pending_ticks() == 0);
+
+    monotonic.set(34'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 1);
+    REQUIRE(runtime.pending_ticks() == 1);
+}
+
+TEST_CASE("Time skip preserves unsampled fractional elapsed time at request boundary")
+{
+    WorldClock clock;
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ScheduledEventPipeline pipeline{scheduler, handlers};
+    FakeMonotonicClock monotonic;
+    SimulationRuntime runtime{clock, pipeline, monotonic};
+
+    monotonic.set(0);
+    static_cast<void>(runtime.accumulate_from_monotonic_clock());
+    monotonic.set(8'000'000ULL);
+
+    TimeSkipController controller{runtime, pipeline};
+    const auto result = controller.execute(
+        TimeSkipRequest{0, 2, "unsampled-fraction"});
+
+    REQUIRE(result.status == TimeSkipStatus::completed);
+    REQUIRE(clock.now() == 2);
+
+    monotonic.set(17'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 1);
+    REQUIRE(runtime.pending_ticks() == 1);
+}
+
 TEST_CASE("Time skip preserves a previously accumulated fractional real-time tick")
 {
     WorldClock clock;
