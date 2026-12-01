@@ -393,3 +393,8 @@ The adapter's commit callback is the integration point for a world-state transac
 ### 10.2 Pending event snapshot and deterministic state comparison
 
 SimulationScheduler::pending_events() returns a value snapshot of all Pending records in canonical (scheduled_tick, priority, stable_sequence) order. Callers cannot mutate scheduler-owned records through this snapshot. Replay/state-hash tests include pending event identity, ordering fields, event type, payload schema version, and payload bytes so future scheduled work is part of the compared state.
+
+
+## Aşama 5 uygulama notu — WorldCalendar
+
+Aşama 5 kapsamında `WorldCalendarDefinition`, `WorldCalendarEpoch` ve salt okunur `WorldCalendar` sözleşmeleri eklendi. Standart takvim 12 sabit ay ve ay başına 30 sabit gün adı taşır. Instance başlangıç tarihi epoch olarak ayrı tutulur; deterministik prosedürel epoch üretimi seed ve kararlı instance anahtarına dayanır. Genel WorldDefinition/WorldInstance modelleri depoda henüz bulunmadığından bu aşama yalnızca açık epoch veri sözleşmesini sağlar. Ayrıntılar `stage-5-world-calendar-acceptance.md` belgesindedir.

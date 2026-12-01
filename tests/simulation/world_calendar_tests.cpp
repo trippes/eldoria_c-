@@ -1,0 +1,43 @@
+#include "eldoria/simulation/world_calendar.hpp"
+#include "eldoria/simulation/world_clock.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <limits>
+#include <stdexcept>
+using namespace eldoria::simulation;using eldoria::core::time::WorldTick;
+TEST_CASE("Standard calendar contains the fixed 12 months and 30 named days"){
+ auto d=WorldCalendarDefinition::standard_eldoria();REQUIRE(d.months.size()==12);REQUIRE(d.ticks_per_day()==5'184'000);REQUIRE(d.months[0].name=="Averun");REQUIRE(d.months[11].name=="Qaselya");REQUIRE(d.months[0].day_names[0]=="Aruven");REQUIRE(d.months[0].day_names[29]=="Doveth");REQUIRE(d.months[11].day_names[0]=="Aruven");
+}
+TEST_CASE("Definition validation rejects invalid month, day, and season data"){
+ auto d=WorldCalendarDefinition::standard_eldoria();d.months.pop_back();REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
+ d=WorldCalendarDefinition::standard_eldoria();d.months[0].day_names[1]=d.months[0].day_names[0];REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
+ d=WorldCalendarDefinition::standard_eldoria();d.seasons[2].first_month=8;REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
+}
+TEST_CASE("Tick zero is the instance date and one tick advances one sixtieth second"){
+ auto d=WorldCalendarDefinition::standard_eldoria();WorldCalendar c{d,{0,2500,10,30,23,59,59,59}};auto a=c.date_at(0);REQUIRE(a.year==2500);REQUIRE(a.season==WorldSeason::winter);REQUIRE(a.month_name=="Lyravon");auto b=c.date_at(1);REQUIRE(b.year==2501);REQUIRE(b.month==1);REQUIRE(b.day==1);REQUIRE(b.hour==0);REQUIRE(b.tick_in_second==0);REQUIRE(b.season==WorldSeason::spring);
+}
+TEST_CASE("Month, season, and year boundaries are exact"){
+ auto d=WorldCalendarDefinition::standard_eldoria();WorldCalendar c{d,{}};constexpr WorldTick day=5'184'000;
+ for(std::uint64_t m=0;m<12;++m){auto a=c.date_at(m*30*day);auto b=c.date_at((m*30+29)*day);REQUIRE(a.month==m+1);REQUIRE(a.day==1);REQUIRE(b.month==m+1);REQUIRE(b.day==30);}
+ REQUIRE(c.date_at(90*day).season==WorldSeason::summer);REQUIRE(c.date_at(180*day).season==WorldSeason::autumn);REQUIRE(c.date_at(270*day).season==WorldSeason::winter);
+ auto end=c.date_at(360*day-1);REQUIRE(end.year==1);REQUIRE(end.month==12);REQUIRE(end.day==30);auto next=c.date_at(360*day);REQUIRE(next.year==2);REQUIRE(next.month==1);REQUIRE(next.day==1);
+ auto later=c.date_at(10*360*day+17*day);REQUIRE(later.year==11);REQUIRE(later.day==18);
+}
+TEST_CASE("Two instances sharing a definition have independent epoch dates"){
+ auto d=WorldCalendarDefinition::standard_eldoria();WorldCalendar a{d,{0,1500,4,1}},b{d,{0,2500,10,1}};REQUIRE(a.date_at(0).season==WorldSeason::summer);REQUIRE(b.date_at(0).season==WorldSeason::winter);REQUIRE(a.date_at(0).year==1500);REQUIRE(b.date_at(0).year==2500);
+}
+TEST_CASE("Nonzero epoch tick is honored and earlier tick rejected"){
+ auto d=WorldCalendarDefinition::standard_eldoria();WorldCalendar c{d,{500,12,2,3}};REQUIRE(c.date_at(500).year==12);REQUIRE_THROWS_AS(c.date_at(499),std::invalid_argument);
+}
+TEST_CASE("Procedural epoch is deterministic and respects year range"){
+ auto d=WorldCalendarDefinition::standard_eldoria();auto a=make_procedural_calendar_epoch(d,123,"instance-a",{1500,1500});auto b=make_procedural_calendar_epoch(d,123,"instance-a",{1500,1500});auto other=make_procedural_calendar_epoch(d,123,"instance-b",{2500,2500});REQUIRE(a.year==1500);REQUIRE(a.month==b.month);REQUIRE(a.day==b.day);REQUIRE(a.hour==b.hour);REQUIRE(other.year==2500);REQUIRE(a.month>=1);REQUIRE(a.month<=12);REQUIRE(a.day>=1);REQUIRE(a.day<=30);
+}
+TEST_CASE("Invalid epoch values and procedural inputs are rejected"){
+ auto d=WorldCalendarDefinition::standard_eldoria();REQUIRE_THROWS_AS(WorldCalendar{d,{0,0,1,1}},std::invalid_argument);REQUIRE_THROWS_AS(WorldCalendar{d,{0,1,13,1}},std::invalid_argument);REQUIRE_THROWS_AS(WorldCalendar{d,{0,1,1,31}},std::invalid_argument);REQUIRE_THROWS_AS(WorldCalendar{d,{0,1,1,1,24}},std::invalid_argument);REQUIRE_THROWS_AS(WorldCalendar{d,{0,1,1,1,0,0,0,60}},std::invalid_argument);REQUIRE_THROWS_AS(make_procedural_calendar_epoch(d,1,"",{1,10}),std::invalid_argument);REQUIRE_THROWS_AS(make_procedural_calendar_epoch(d,1,"key",{10,1}),std::invalid_argument);
+}
+TEST_CASE("Maximum year and maximum tick failures never wrap"){
+ auto d=WorldCalendarDefinition::standard_eldoria();WorldCalendar c{d,{0,std::numeric_limits<std::uint64_t>::max(),12,30}};REQUIRE(c.date_at(0).year==std::numeric_limits<std::uint64_t>::max());REQUIRE_THROWS_AS(c.date_at(5'184'000),std::overflow_error);
+ WorldCalendar ordinary{d,{}};auto date=ordinary.date_at(std::numeric_limits<WorldTick>::max());REQUIRE(date.year>1);
+}
+TEST_CASE("Calendar projection leaves WorldClock untouched"){
+ auto d=WorldCalendarDefinition::standard_eldoria();eldoria::simulation::WorldClock clock{42};WorldCalendar c{d,{0,7,1,1}};static_cast<void>(c.date_at(clock.now()));REQUIRE(clock.now()==42);
+}
