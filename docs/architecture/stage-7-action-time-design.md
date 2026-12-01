@@ -24,7 +24,9 @@ Her aksiyon bir veya daha fazla kararlı kanal talep eder. Varsayılan critical 
 
 `ActionSystemPipeline`, mevcut `ScheduledEventPipeline` üzerine ince adaptördür ve yedi faz sırasını değiştirmez. ActionSystem `eldoria.action-system` kararlı sistem kimliğiyle `actions_and_activities` fazına kaydedilir; aynı fazdaki diğer sistemlerle `(priority, stable_id)` sırasını paylaşır. ActionSystem yalnızca bu fazda çalışır. `ActionSystemPipeline` kendi WorldInstance saatini binding olarak bildirir; SimulationRuntime farklı bir WorldClock ile kurulmayı reddeder. Sabit aksiyon hedefleri `next_scheduled_tick()` segment sınırına katılır; TimeSkipController aynı tick-by-tick Runtime yolunu kullanır.
 
-Aksiyon fazı committed map'in staging kopyasını işler. Faz hatasında staging atılır, kabul edilmiş komutlar korunur. Scheduler/world commit callback başarılı olduktan sonra staged aksiyon durumu no-throw swap ile yayımlanır. Commit hatasında staged aksiyon durumu yayımlanmaz ve Runtime fail-stop olur. Callback sırasında ActionSystem mutasyonu reddedilir.
+Her tick'in `input_command_boundary` fazında ActionSystem, aktör kayıtları, kanal kapasiteleri, aksiyon örnekleri, komut kuyruğu, terminal outbox ve kimlik/komut sayaçlarını kapsayan bir checkpoint alır. Due-event, world-state ve actor fazlarındaki ActionSystem mutasyonları aynı tick içinde sonraki fazlarca görülebilir; ancak herhangi bir faz başarısız olursa checkpoint no-throw swap ile geri yüklenir. Tick öncesinde kabul edilmiş komutlar retry için korunur; başarısız tick sırasında oluşturulan aksiyonlar, aktör kayıtları ve terminal komutlar geri alınır. Terminal outbox drain işlemi tick transaction'ı boyunca yasaktır.
+
+Aksiyon fazı committed map'in staging kopyasını işler. Scheduler/world commit callback başarılı olduktan sonra staged aksiyon durumu no-throw swap ile yayımlanır ve tick checkpoint'i bırakılır. Commit başarısız olursa ActionSystem checkpoint'i geri yüklenir ve Runtime fail-stop kalır; scheduler/world commit'in olası harici etkileri otomatik tekrar edilmez. Aksiyon fazı hazırlandıktan sonra callback/reentrant ActionSystem mutasyonu reddedilir.
 
 ## Hata ve determinizm
 
@@ -99,7 +101,7 @@ sequenceDiagram
 
 `ActionSystemPipeline` yedi fazı değiştirmez; `eldoria.action-system` kimliğiyle actions fazına kayıt olur. Aynı fazdaki sistemler mevcut `(priority, stable_id)` düzenini paylaşır. Runtime, pipeline'ın WorldClock binding'i ile verilen WorldClock'un aynı olmasını constructor'da doğrular. Böylece başka instance saatinin yanlışlıkla ilerletilmesi reddedilir.
 
-Faz hatasında ActionSystem staged map/outbox atılır; kabul edilmiş komutlar ve command sequence korunarak güvenli retry mümkündür. Commit hatasında ActionSystem state yayımlanmaz, Runtime fail-stop kalır ve otomatik retry yapılmaz. Başarılı commit'te ActionInstance map'i ve terminal-event outbox no-throw swap ile yayımlanır. Tüketici outbox'ı açıkça drain eder; terminal bildirimi aynı tick'in post fazı kapanmışsa sonraki uygun scheduler tick'ine eklenir.
+Tick başında alınan ActionSystem checkpoint'i tüm yedi faz boyunca geçerlidir. Faz hatasında checkpoint geri yüklenir; tick öncesi kabul edilmiş komutlar ve sayaçları korunur, tick sırasında olay/diğer sistemlerce eklenen aksiyonlar ve komutlar geri alınır. Commit hatasında da ActionSystem checkpoint'i geri yüklenir, Runtime fail-stop kalır ve otomatik retry yapılmaz. Başarılı commit'te ActionInstance map'i ve terminal-event outbox no-throw swap ile yayımlanır ve checkpoint bırakılır. Tüketici outbox'ı açıkça drain eder; terminal bildirimi aynı tick'in post fazı kapanmışsa sonraki uygun scheduler tick'ine eklenir.
 
 ## Zaman atlama ve kritik olay
 
