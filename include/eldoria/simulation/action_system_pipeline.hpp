@@ -46,7 +46,10 @@ public:
         TickPhase phase, const TickContext& context) override
     {
         if (phase == TickPhase::input_command_boundary)
+        {
             critical_before_actions_ = false;
+            actions_.begin_tick_transaction();
+        }
 
         auto result = ScheduledEventPipeline::execute_phase(phase, context);
         if (!result.succeeded) return result;
@@ -63,14 +66,18 @@ public:
     [[nodiscard]] PipelineOperationResult commit_tick(const TickContext& context) override
     {
         auto result = ScheduledEventPipeline::commit_tick(context);
-        if (result.succeeded) actions_.commit_tick();
+        if (result.succeeded)
+        {
+            actions_.commit_tick();
+            actions_.commit_tick_transaction();
+        }
         return result;
     }
 
     void rollback_tick(const TickContext& context) noexcept override
     {
         ScheduledEventPipeline::rollback_tick(context);
-        actions_.rollback_tick();
+        actions_.rollback_tick_transaction();
         critical_before_actions_ = false;
     }
 
