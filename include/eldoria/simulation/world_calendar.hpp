@@ -19,18 +19,6 @@ enum class WorldSeason : std::uint8_t
     winter
 };
 
-[[nodiscard]] constexpr std::string_view season_name(WorldSeason season) noexcept
-{
-    switch (season)
-    {
-    case WorldSeason::spring: return "İlkbahar";
-    case WorldSeason::summer: return "Yaz";
-    case WorldSeason::autumn: return "Sonbahar";
-    case WorldSeason::winter: return "Kış";
-    }
-    return {};
-}
-
 struct WorldCalendarMonth final
 {
     std::string name;
@@ -39,6 +27,7 @@ struct WorldCalendarMonth final
 struct WorldCalendarSeasonRange final
 {
     WorldSeason season;
+    std::string label;
     std::uint8_t first_month;
     std::uint8_t last_month;
 };
