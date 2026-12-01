@@ -61,6 +61,27 @@ TEST_CASE("Actor IDs are strong, nonzero and registered per World Instance")
     REQUIRE_FALSE(actions.request_action(ActorId{5},fixed("unknown.actor",1)).accepted);
 }
 
+TEST_CASE("Action instances validate and retain versioned payloads")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ActionSystemPipeline pipeline{world,scheduler,handlers};
+    pipeline.actions().register_actor(ActorId{1});
+    auto definition=std::make_shared<const ActionDefinition>(
+        "payload.action",2,FixedActionDuration{2});
+    const auto invalid=pipeline.actions().request_action(
+        ActorId{1},definition,ActionPayload{1,{std::byte{0x2A}}});
+    REQUIRE_FALSE(invalid.accepted);
+    REQUIRE(invalid.reason=="payload_schema_mismatch");
+    const auto accepted=pipeline.actions().request_action(
+        ActorId{1},definition,ActionPayload{2,{std::byte{0x2A},std::byte{0x7F}}});
+    REQUIRE(accepted.accepted);
+    const auto view=pipeline.actions().find(*accepted.action_id);
+    REQUIRE(view->payload.schema_version==2);
+    REQUIRE(view->payload.bytes==std::vector<std::byte>{std::byte{0x2A},std::byte{0x7F}});
+}
+
 TEST_CASE("World Instances sharing one definition have isolated action registries")
 {
     auto definition=make_world_definition(); WorldInstance first{definition,{}},second{definition,{}};

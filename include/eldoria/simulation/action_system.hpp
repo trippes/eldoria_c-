@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <limits>
@@ -166,6 +167,12 @@ private:
     ActionCriticalInterruptionPolicy interruption_;
 };
 
+struct ActionPayload final
+{
+    std::uint32_t schema_version{1};
+    std::vector<std::byte> bytes;
+};
+
 struct ActionRequestResult final
 {
     bool accepted{false};
@@ -178,6 +185,7 @@ struct ActionInstanceView final
     ActionId id;
     ActorId actor;
     std::string definition_id;
+    ActionPayload payload;
     ActionLifecycle lifecycle{ActionLifecycle::accepted};
     core::time::WorldTick start_tick{0};
     std::optional<core::time::WorldTick> target_tick;
@@ -246,13 +254,17 @@ public:
     }
 
     [[nodiscard]] ActionRequestResult request_action(
-        ActorId actor, std::shared_ptr<const ActionDefinition> definition)
+        ActorId actor, std::shared_ptr<const ActionDefinition> definition,
+        ActionPayload payload = {})
     {
         ensure_mutable();
         const auto actor_entry = actors_.find(actor);
         if (!actor || actor_entry == actors_.end() || !actor_entry->second)
             return {false, std::nullopt, "actor_not_registered"};
         if (!definition) return {false, std::nullopt, "missing_action_definition"};
+        if (payload.schema_version == 0
+            || payload.schema_version != definition->payload_schema_version())
+            return {false, std::nullopt, "payload_schema_mismatch"};
         for (const auto& channel : definition->channels())
         {
             std::uint32_t occupied = 0;
@@ -291,8 +303,8 @@ public:
         else
             ++next_action_id_;
         instances_.emplace(id, Instance{
-            id, actor, std::move(definition), ActionLifecycle::accepted,
-            start, target, start, 0, {}
+            id, actor, std::move(definition), std::move(payload),
+            ActionLifecycle::accepted, start, target, start, 0, {}
         });
         return {true, id, {}};
     }
@@ -438,6 +450,7 @@ private:
         ActionId id;
         ActorId actor;
         std::shared_ptr<const ActionDefinition> definition;
+        ActionPayload payload;
         ActionLifecycle lifecycle;
         core::time::WorldTick start_tick;
         std::optional<core::time::WorldTick> target_tick;
@@ -460,9 +473,9 @@ private:
 
     [[nodiscard]] static ActionInstanceView view(const Instance& item)
     {
-        return {item.id, item.actor, item.definition->id(), item.lifecycle,
-            item.start_tick, item.target_tick, item.last_processed_tick,
-            item.progress, item.terminal_reason};
+        return {item.id, item.actor, item.definition->id(), item.payload,
+            item.lifecycle, item.start_tick, item.target_tick,
+            item.last_processed_tick, item.progress, item.terminal_reason};
     }
 
     void require_actor(ActorId actor) const

@@ -6,7 +6,7 @@
 
 ## Mimari ve sahiplik
 
-`ActionSystem` bir `WorldInstance` referansıyla oluşturulur ve yalnızca o instance'ın aktör/aksiyon kayıtlarını yönetir. Oyuncu ve NPC ayrımı yapılmaz; ikisi de aynı `ActorId` ve API sözleşmesini kullanır. `ActionDefinition` immutable metadata, `ActionInstance` ise runtime lifecycle/progress kaydıdır. Tanımlar `shared_ptr<const ActionDefinition>` ile paylaşılır.
+`ActionSystem` bir `WorldInstance` referansıyla oluşturulur ve yalnızca o instance'ın aktör/aksiyon kayıtlarını yönetir. Oyuncu ve NPC ayrımı yapılmaz; ikisi de aynı `ActorId` ve API sözleşmesini kullanır. `ActionDefinition` immutable metadata, `ActionInstance` ise runtime lifecycle/progress ve şeması tanımla eşleşen payload kaydıdır. Payload şema sürümü doğrulanır; snapshot API payload değerini kopya olarak sunar. Tanımlar `shared_ptr<const ActionDefinition>` ile paylaşılır.
 
 ## Kimlik ve lifecycle
 
@@ -22,7 +22,7 @@ Her aksiyon bir veya daha fazla kararlı kanal talep eder. Varsayılan kanal kap
 
 ## Pipeline transaction ve zaman atlaması
 
-`ActionSystemPipeline`, mevcut `ScheduledEventPipeline` üzerine ince adaptördür ve yedi faz sırasını değiştirmez. ActionSystem yalnızca `actions_and_activities` fazında çalışır. Sabit aksiyon hedefleri `next_scheduled_tick()` segment sınırına katılır; TimeSkipController aynı tick-by-tick Runtime yolunu kullanır.
+`ActionSystemPipeline`, mevcut `ScheduledEventPipeline` üzerine ince adaptördür ve yedi faz sırasını değiştirmez. ActionSystem `eldoria.action-system` kararlı sistem kimliğiyle `actions_and_activities` fazına kaydedilir; aynı fazdaki diğer sistemlerle `(priority, stable_id)` sırasını paylaşır. ActionSystem yalnızca bu fazda çalışır. Sabit aksiyon hedefleri `next_scheduled_tick()` segment sınırına katılır; TimeSkipController aynı tick-by-tick Runtime yolunu kullanır.
 
 Aksiyon fazı committed map'in staging kopyasını işler. Faz hatasında staging atılır, kabul edilmiş komutlar korunur. Scheduler/world commit callback başarılı olduktan sonra staged aksiyon durumu no-throw swap ile yayımlanır. Commit hatasında staged aksiyon durumu yayımlanmaz ve Runtime fail-stop olur. Callback sırasında ActionSystem mutasyonu reddedilir.
 
