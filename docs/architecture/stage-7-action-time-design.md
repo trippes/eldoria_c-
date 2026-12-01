@@ -22,7 +22,7 @@ Her aksiyon bir veya daha fazla kararlı kanal talep eder. Varsayılan kanal kap
 
 ## Pipeline transaction ve zaman atlaması
 
-`ActionSystemPipeline`, mevcut `ScheduledEventPipeline` üzerine ince adaptördür ve yedi faz sırasını değiştirmez. ActionSystem `eldoria.action-system` kararlı sistem kimliğiyle `actions_and_activities` fazına kaydedilir; aynı fazdaki diğer sistemlerle `(priority, stable_id)` sırasını paylaşır. ActionSystem yalnızca bu fazda çalışır. Sabit aksiyon hedefleri `next_scheduled_tick()` segment sınırına katılır; TimeSkipController aynı tick-by-tick Runtime yolunu kullanır.
+`ActionSystemPipeline`, mevcut `ScheduledEventPipeline` üzerine ince adaptördür ve yedi faz sırasını değiştirmez. ActionSystem `eldoria.action-system` kararlı sistem kimliğiyle `actions_and_activities` fazına kaydedilir; aynı fazdaki diğer sistemlerle `(priority, stable_id)` sırasını paylaşır. ActionSystem yalnızca bu fazda çalışır. `ActionSystemPipeline` kendi WorldInstance saatini binding olarak bildirir; SimulationRuntime farklı bir WorldClock ile kurulmayı reddeder. Sabit aksiyon hedefleri `next_scheduled_tick()` segment sınırına katılır; TimeSkipController aynı tick-by-tick Runtime yolunu kullanır.
 
 Aksiyon fazı committed map'in staging kopyasını işler. Faz hatasında staging atılır, kabul edilmiş komutlar korunur. Scheduler/world commit callback başarılı olduktan sonra staged aksiyon durumu no-throw swap ile yayımlanır. Commit hatasında staged aksiyon durumu yayımlanmaz ve Runtime fail-stop olur. Callback sırasında ActionSystem mutasyonu reddedilir.
 
