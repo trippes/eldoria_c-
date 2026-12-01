@@ -30,7 +30,7 @@ static_assert(!std::is_copy_constructible_v<WorldInstance>);
 static_assert(!std::is_move_constructible_v<WorldInstance>);
 
 TEST_CASE("Standard calendar contains the fixed 12 months and 30 named days"){
- auto d=standard_calendar();REQUIRE(d.months.size()==12);REQUIRE(d.ticks_per_day()==5'184'000);REQUIRE(d.months[0].name=="Averun");REQUIRE(d.months[11].name=="Qaselya");REQUIRE(d.day_names[0]=="Aruven");REQUIRE(d.day_names[29]=="Doveth");REQUIRE(d.day_names[0]=="Aruven");
+ auto d=standard_calendar();REQUIRE(d.months.size()==12);REQUIRE(d.ticks_per_day()==5'184'000);REQUIRE(d.months[0].name=="Averun");REQUIRE(d.months[11].name=="Qaselya");REQUIRE(d.day_names[0]=="Aruven");REQUIRE(d.day_names[29]=="Doveth");
 }
 TEST_CASE("Definition validation rejects invalid month, day, and season data"){
  auto d=standard_calendar();d.months.pop_back();REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
