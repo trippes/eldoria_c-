@@ -53,4 +53,27 @@ Testler gerçek sleep veya sistem saati kullanmaz; kontrollü tick ve sabit takv
 
 Zorunlu CI matrisi Ubuntu Debug, Ubuntu Release, Windows MSYS2 UCRT64 Debug ve Windows MSYS2 UCRT64 Release yapılandırmalarından oluşur. Her yapılandırmada CMake configure, build ve CTest başarılı olmalıdır.
 
-Nihai CI run, commit SHA, test toplamı ve bağımsız denetim sonucu son doğrulama tamamlandıktan sonra bu kayda eklenir. Bağımsız denetim yapılmadıysa açıkça yapılmadı olarak raporlanır.
+### Son doğrulama
+
+- Çalışma dalı: `feature/world-time-core`
+- Uygulama ve mimari doğrulama commit'i: `54225f3fcbcf000e354856d564f9cfb080c4d25a`
+- GitHub Actions: [CI run #46644631699](https://github.com/trippes/eldoria_c-/actions/runs/46644631699)
+- Ubuntu Debug: başarılı — 98/98 CTest
+- Ubuntu Release: başarılı — 98/98 CTest
+- Windows MSYS2 UCRT64 Debug: başarılı — 98/98 CTest
+- Windows MSYS2 UCRT64 Release: başarılı — 98/98 CTest
+- Dört yapılandırmada CMake configure, build ve CTest adımları başarılıdır.
+
+### Bağımsız denetim durumu
+
+Bağımsız bir insan/ayrı ajan kod denetimi bu çalışma oturumunda gerçekleştirilemedi. Uygulama sonrası ikinci teknik inceleme yapıldı; ancak bu inceleme bağımsız denetim olarak sunulmamaktadır. Bağımsız denetim maddesi açık kalır.
+
+### Bilinen kapsam sınırları
+
+- `WorldDefinition` ve `WorldInstance` bu aşamada yalnızca takvim ve zaman sahipliğini temsil eden minimal modellerdir; genel dünya içeriği modeli değildir.
+- Takvim asset'inin dosya yolu/akışının uygulama başlangıcında çözülmesi çağıran katmanın sorumluluğundadır.
+- Save/load, migration ve takvim sürümüyle persistence entegrasyonu Aşama 8 kapsamındadır.
+
+### Teknik kabul sonucu
+
+Takvim veri modeli, sabit sözlük, epoch sahipliği, deterministik dönüşüm, taşma/sınır güvenliği, otomatik testler, dokümantasyon ve dört zorunlu CI kapısı başarıyla tamamlanmıştır. Bağımsız denetim yapılmadığı açıkça kaydedilmiştir. Bu kayıt Aşama 5'in teknik uygulama kabulünü gösterir; Aşama 6'ya geçiş için ayrıca kullanıcı kararı gerekir.
