@@ -69,7 +69,7 @@ TEST_CASE("Action instances validate and retain versioned payloads")
     ActionSystemPipeline pipeline{world,scheduler,handlers};
     pipeline.actions().register_actor(ActorId{1});
     auto definition=std::make_shared<const ActionDefinition>(
-        "payload.action",2,FixedActionDuration{2});
+        "payload.action",3,2,FixedActionDuration{2});
     const auto invalid=pipeline.actions().request_action(
         ActorId{1},definition,ActionPayload{1,{std::byte{0x2A}}});
     REQUIRE_FALSE(invalid.accepted);
@@ -78,6 +78,7 @@ TEST_CASE("Action instances validate and retain versioned payloads")
         ActorId{1},definition,ActionPayload{2,{std::byte{0x2A},std::byte{0x7F}}});
     REQUIRE(accepted.accepted);
     const auto view=pipeline.actions().find(*accepted.action_id);
+    REQUIRE(view->definition_version==3);
     REQUIRE(view->payload.schema_version==2);
     REQUIRE(view->payload.bytes==std::vector<std::byte>{std::byte{0x2A},std::byte{0x7F}});
 }

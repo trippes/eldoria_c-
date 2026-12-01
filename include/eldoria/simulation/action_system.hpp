@@ -121,7 +121,21 @@ public:
         std::vector<std::string> channels = {},
         ActionCriticalInterruptionPolicy interruption =
             ActionCriticalInterruptionPolicy::interrupt)
+        : ActionDefinition{std::move(id), 1, payload_schema_version,
+            std::move(duration), std::move(channels), interruption}
+    {
+    }
+
+    ActionDefinition(
+        std::string id,
+        std::uint32_t definition_version,
+        std::uint32_t payload_schema_version,
+        ActionDuration duration,
+        std::vector<std::string> channels = {},
+        ActionCriticalInterruptionPolicy interruption =
+            ActionCriticalInterruptionPolicy::interrupt)
         : id_{std::move(id)}
+        , definition_version_{definition_version}
         , payload_schema_version_{payload_schema_version}
         , duration_{std::move(duration)}
         , channels_{std::move(channels)}
@@ -129,6 +143,8 @@ public:
     {
         if (!detail::valid_action_identifier(id_))
             throw std::invalid_argument{"Action definition ID must be a stable ASCII identifier"};
+        if (definition_version_ == 0)
+            throw std::invalid_argument{"Action definition version must be non-zero"};
         if (payload_schema_version_ == 0)
             throw std::invalid_argument{"Action payload schema version must be non-zero"};
         if (const auto* fixed = std::get_if<FixedActionDuration>(&duration_);
@@ -152,6 +168,8 @@ public:
     ActionDefinition& operator=(ActionDefinition&&) = delete;
 
     [[nodiscard]] const std::string& id() const noexcept { return id_; }
+    [[nodiscard]] std::uint32_t definition_version() const noexcept
+    { return definition_version_; }
     [[nodiscard]] std::uint32_t payload_schema_version() const noexcept
     { return payload_schema_version_; }
     [[nodiscard]] const ActionDuration& duration() const noexcept { return duration_; }
@@ -161,6 +179,7 @@ public:
 
 private:
     std::string id_;
+    std::uint32_t definition_version_{1};
     std::uint32_t payload_schema_version_{0};
     ActionDuration duration_;
     std::vector<std::string> channels_;
@@ -185,6 +204,7 @@ struct ActionInstanceView final
     ActionId id;
     ActorId actor;
     std::string definition_id;
+    std::uint32_t definition_version{1};
     ActionPayload payload;
     ActionLifecycle lifecycle{ActionLifecycle::accepted};
     core::time::WorldTick start_tick{0};
@@ -473,7 +493,8 @@ private:
 
     [[nodiscard]] static ActionInstanceView view(const Instance& item)
     {
-        return {item.id, item.actor, item.definition->id(), item.payload,
+        return {item.id, item.actor, item.definition->id(),
+            item.definition->definition_version(), item.payload,
             item.lifecycle, item.start_tick, item.target_tick,
             item.last_processed_tick, item.progress, item.terminal_reason};
     }
