@@ -13,7 +13,7 @@
 
 ## 1. Amaç
 
-Aşama 5'in amacı, her World Definition tarafından tanımlanabilen ve WorldTick değerini deterministik biçimde takvim tarihine dönüştüren `WorldCalendar` altyapısını oluşturmaktır.
+Aşama 5'in amacı, Eldoria'nın sabit takvim şablonunu ve World Instance başlangıç tarihini kullanarak `WorldTick` değerini deterministik biçimde takvim tarihine dönüştüren `WorldCalendar` altyapısını oluşturmaktır.
 
 Bu aşama yeni bir zaman yürütme mekanizması oluşturmaz. `WorldClock` tek zaman otoritesi olmaya devam eder; dünya zamanını yalnızca `SimulationRuntime` ilerletir. Takvim yalnızca mevcut tick değerini yorumlar ve tarih bileşenlerini üretir.
 
@@ -33,6 +33,9 @@ Eldoria'nın standart takvim modeli aşağıdaki sabit kurallara dayanır:
 8. Gün adları haftanın günleri değildir. Haftalık döngü bu aşamada tanımlanmayacaktır.
 9. Ay ve gün adları kod içine sabitlenmeyecek; takvim tanımının verisi olarak taşınacaktır.
 10. NPC diyalogları ve diğer oyun sistemleri tarih bileşenlerini kullanarak doğal tarih ifadeleri üretebilmelidir.
+11. Ay ve gün adları bütün oturumlarda sabittir; prosedürel dünya başlangıcı bu adları değiştiremez.
+12. Mevsimler sabit sırayla ve üçer aylık gruplar hâlinde belirlenir: 1–3. aylar İlkbahar, 4–6. aylar Yaz, 7–9. aylar Sonbahar, 10–12. aylar Kış.
+13. Yılın ilk günü İlkbaharın ilk günü; yılın 360. ve son günü Kışın son günüdür. Her mevsim 90 gün sürer.
 
 Örnek tarih ifadesi:
 
@@ -71,9 +74,10 @@ Aşama kapsamında sürümlenmiş ve doğrulanabilir bir `WorldCalendarDefinitio
 - Her ayın gün sayısı.
 - Ay içindeki günlerin sıralı ad listesi.
 - Yılın ay sayısı ve toplam gün sayısı gibi doğrulanabilir türetilmiş değerler.
-- Takvim epoch'u ve epoch'un takvim tarihindeki karşılığı.
+- Mevsimlerin ay aralıkları ve adları (İlkbahar, Yaz, Sonbahar, Kış).
+- Takvim şablonundan ayrı olarak World Instance için belirlenen başlangıç takvim tarihi (yıl, ay, gün ve gün içi saat bileşenleri) ile bu tarihin bağlandığı başlangıç tick'i.
 
-Standart Eldoria takvimi 12 ay adı ve 30 gün adı tanımlayacaktır. Farklı World Definition'lar farklı takvim kimlikleri, sürümleri, ay adları ve gün adları kullanabilmelidir.
+Standart Eldoria takvimi 12 sabit ay adı ve 30 sabit gün adı tanımlayacaktır. Bu adlar oturumlar arasında değişmez ve prosedürel olarak üretilmez. Takvim kimliği ve sürümü bu sabit şablonun hangi sürümünün kullanıldığını belirler; farklı World Instance'lar aynı adlandırma ve mevsim şablonunu paylaşır.
 
 Tanım, oluşturulduktan sonra takvim hesaplaması boyunca değişmez kabul edilmelidir. Çalışma anında tanımı sessizce değiştirmek, aynı tick'in farklı tarihler üretmesine yol açmamalıdır.
 
@@ -96,20 +100,23 @@ Dönüşüm deterministik, salt okunur ve yan etkisiz olmalıdır. Takvim:
 
 Tarih bileşenlerinin indeksleme sözleşmesi açık olmalıdır. Kullanıcıya ve oyun içeriğine sunulan yıl, ay ve gün numaraları 1 tabanlı olmalıdır; iç uygulama indeksleri farklıysa dönüşüm sınırı bunu açıkça yönetmelidir.
 
-## 6. Epoch kararı — uygulama öncesi kesinleştirilecek
+## 6. Prosedürel başlangıç tarihi ve tick referansı
 
-Takvim epoch'u zorunlu bir tasarım girdisidir; ancak bu plan hazırlanırken kesinleştirilmiş değildir.
+Takvim şablonu sabittir; ancak yeni bir World Instance/oturumun başlayacağı takvim tarihi prosedürel olarak belirlenebilir. Örneğin bir oturum 2500. yılın Kış mevsiminde, başka bir oturum 1500. yılın Yaz mevsiminde başlayabilir. Başlangıç tarihi yıl, ay, gün ve gerekiyorsa gün içi saat bileşenleriyle açıkça temsil edilir.
 
-Öneri: `WorldTick = 0`, takvimin 1. yılının 1. ayının 1. gününde saat 00:00:00 anına karşılık gelsin. Her World Definition bu başlangıç tarihini kendi takvim tanımında açıkça belirleyebilsin.
+Her World Instance kendi başlangıç takvim tarihine ve bu tarihe karşılık gelen başlangıç tick referansına sahip olur. Varsayılan ve önerilen sözleşme, yeni instance için `WorldTick = 0` değerinin o instance'ın prosedürel başlangıç tarihini göstermesidir. `WorldCalendar`, mevcut tick ile başlangıç tick'i arasındaki farkı başlangıç tarihine ekleyerek tarihi hesaplar. Böylece tick 0'ın evrensel olarak 1. yılın 1. günü olması gerekmez.
 
-Bu öneri henüz kabul edilmiş mimari karar sayılmaz. Uygulama başlamadan önce epoch semantiği açıkça onaylanmalı ve plan/uygulama buna göre güncellenmelidir. Epoch değişikliği geçmiş tick değerlerini değiştirmemeli; yalnızca tick'in hangi takvim tarihine karşılık geldiğini belirlemelidir.
+Başlangıç tarihi World Definition'ın sabit takvim şablonuna değil, World Instance/Session başlangıç durumuna aittir. Aynı World Definition'dan oluşturulan iki bağımsız oturum farklı başlangıç tarihleri alabilir; ay adları, gün adları ve mevsim eşlemesi ise değişmez. Başlangıç tarihi üretimi deterministik dünya/oturum oluşturma girdilerinden yapılmalı ve oluşturulan tarih açıkça saklanabilir bir veri alanı olarak sunulmalıdır.
+
+Bu modelde epoch, her instance için başlangıç tick'i ile başlangıç takvim tarihi arasındaki eşlemedir. Takvim dönüşümü bu eşlemeyi salt okunur kullanır; `WorldClock` değerini değiştirmez.
 
 ## 7. World Definition ve World Instance sahipliği
 
-- Takvim tanımı World Definition / World Foundation kapsamına aittir.
-- World Instance, kullandığı World Definition'ın takvim kimliği ve sürümüne göre tarih hesaplar.
-- Aynı World Definition'ı kullanan birden fazla World Instance aynı takvim tanımını paylaşabilir; ancak her instance kendi `WorldClock` değerine göre bağımsız tarih üretir.
-- Farklı World Definition'lar aynı WorldTick değerini farklı takvim tarihlerine dönüştürebilir.
+- Sabit takvim şablonu (kimlik, sürüm, 12 ay adı, 30 gün adı ve mevsim eşlemesi) World Definition / World Foundation kapsamına aittir.
+- Prosedürel başlangıç takvim tarihi ve başlangıç tick referansı World Instance / Session kapsamına aittir.
+- World Instance, kullandığı World Definition'ın takvim şablonunu ve kendi başlangıç tarihini kullanarak tarih hesaplar.
+- Aynı World Definition'ı kullanan birden fazla World Instance aynı takvim şablonunu paylaşabilir; ancak her instance farklı prosedürel başlangıç tarihi ve kendi `WorldClock` değeriyle bağımsız tarih üretir.
+- Farklı World Instance'lar aynı WorldTick değerini farklı başlangıç tarihleri nedeniyle farklı takvim tarihlerine dönüştürebilir.
 - Takvim, World Instance'ın saatini sahiplenmez veya ilerletmez.
 - Bu aşamada save/load uygulaması yapılmaz. Persistence entegrasyonu Aşama 8 kapsamındadır; burada yalnızca ileride takvim kimliği/sürümü ve epoch referansının saklanabilmesine uygun açık veri sözleşmesi tanımlanır.
 
@@ -124,7 +131,9 @@ Takvim tanımı oluşturulurken en az şu koşullar doğrulanmalıdır:
 - Her ayın 30 gün adı bulunmalıdır.
 - Gün adları boş olmamalı ve gün adları listesinde benzersiz olmalıdır.
 - Zaman birimi oranları sıfır olamaz ve hesaplanabilir olmalıdır.
-- Epoch geçerli ve temsil edilebilir olmalıdır.
+- World Instance başlangıç tarihi geçerli, takvim aralıklarına uygun ve temsil edilebilir olmalıdır.
+- Başlangıç tick referansı geçerli olmalı; tick farkı hesabı taşma güvenli yapılmalıdır.
+- Mevsim eşlemesi dört mevsimi kapsamalı, çakışmasız ve boşluksuz biçimde 12 ayı üçer aylık gruplara ayırmalıdır.
 - Türetilmiş gün/yıl/tick hesaplarında tamsayı taşması oluşmamalıdır.
 
 Geçersiz tanım sessizce düzeltilmemeli veya varsayılan değerlerle örtülmemelidir; açık doğrulama hatası döndürmelidir.
@@ -133,19 +142,21 @@ Geçersiz tanım sessizce düzeltilmemeli veya varsayılan değerlerle örtülme
 
 Testler gerçek `sleep` veya sistem saatine dayanmayacaktır. Kontrollü `WorldTick` değerleriyle aşağıdakiler doğrulanacaktır:
 
-- Tick 0 ve epoch tarihi.
+- World Instance başlangıç tick'i ve prosedürel başlangıç tarihi eşlemesi.
+- Farklı başlangıç yılları, ayları ve mevsimlerinden başlayan oturumlar.
+- Başlangıç tarihinden ileri tick dönüşümü ve yıl sonundan yeni yılın ilk gününe geçiş.
+- Mevsim sınırları: 1., 4., 7. ve 10. ayların ilk günü ile 3., 6., 9. ve 12. ayların son günü.
 - Saniye, dakika, saat ve gün sınırları.
 - 30. günün son anı ile sonraki ayın ilk anı.
 - 12. ayın son anı ile sonraki yılın ilk anı.
 - Birkaç yıl sonrasına doğru dönüşüm.
 - 360 günlük yıl döngüsünün kesintisiz tekrarı.
 - Ay ve gün adlarının doğru indekslerden alınması.
-- Farklı takvim tanımlarının aynı tick için farklı tarihler üretebilmesi.
-- Aynı takvimi kullanan bağımsız World Instance'ların farklı tick'lerden bağımsız tarihler üretmesi.
+- Aynı takvim şablonunu kullanan bağımsız World Instance'ların farklı başlangıç tarihleriyle aynı tick için farklı tarihler üretebilmesi.
 - Aynı girdilerin tekrarlı çalıştırmalarda aynı sonucu vermesi.
 - Geçersiz tanımların reddedilmesi.
 - En büyük tick ve aritmetik sınırlarında taşma güvenliği.
-- Epoch ve takvim sürümü semantiğinin açıkça korunması.
+- Instance başlangıç tarihi, başlangıç tick'i ve takvim şablonu sürümü semantiğinin açıkça korunması.
 
 ## 10. Dokümantasyon ve CI
 
@@ -166,7 +177,7 @@ Aşağıdakiler Aşama 5'te uygulanmayacaktır:
 - Save/load uygulaması ve migration.
 - Takvim veya saat kullanıcı arayüzü.
 - NPC diyalog sisteminin kendisi; yalnızca tarih verisini tüketebilecek sözleşme sağlanır.
-- Mevsim etkileri, hava durumu, tarım veya ekonomi kuralları.
+- Mevsim etkileri, hava durumu, tarım veya ekonomi kuralları (mevsim tarihinin hesaplanması bu aşamaya dahildir).
 - Haftanın günleri veya haftalık döngü.
 - Artık yıl/artık gün veya değişken yıl uzunluğu.
 
@@ -177,12 +188,12 @@ Aşama 5 ancak aşağıdaki koşulların tamamı karşılandığında teknik ola
 1. World Definition tabanlı, kimlikli ve sürümlü takvim tanımı uygulanmış olmalıdır.
 2. 12 ay × 30 gün = 360 gün kuralı doğrulamayla güvence altına alınmalıdır.
 3. 12 ay adı ve 30 gün adı veri olarak tanımlanabilmelidir; adlar kod içine gömülmemelidir.
-4. Epoch semantiği uygulama öncesinde açıkça kararlaştırılmış ve belgelenmiş olmalıdır.
-5. `WorldCalendar`, `WorldTick` değerini taşma güvenli ve deterministik biçimde tarih bileşenlerine dönüştürmelidir.
-6. Takvim `WorldClock` değerini veya SimulationRuntime yürütmesini değiştirmemelidir.
-7. Aynı takvimi paylaşan birden fazla bağımsız World Instance doğru çalışmalıdır.
-8. Farklı takvim tanımları aynı tick çekirdeğiyle birbirinden bağımsız çalışmalıdır.
-9. Sınır, geçersiz tanım, çok yıllı dönüşüm ve taşma testleri tamamlanmalıdır.
+4. Her World Instance için prosedürel başlangıç takvim tarihi ve başlangıç tick referansı uygulanmış ve belgelenmiş olmalıdır.
+5. Sabit 12 ay adı, 30 gün adı ve dört mevsimin üçer aylık eşlemesi takvim verisinde tanımlanmış olmalıdır; yılın ilk günü İlkbaharın ilk günü, son günü Kışın son günü olmalıdır.
+6. `WorldCalendar`, `WorldTick` değerini taşma güvenli ve deterministik biçimde tarih bileşenlerine dönüştürmelidir.
+7. Takvim `WorldClock` değerini veya SimulationRuntime yürütmesini değiştirmemelidir.
+8. Aynı takvim şablonunu kullanan birden fazla bağımsız World Instance kendi başlangıç tarihleriyle doğru çalışmalıdır.
+9. Sınır, mevsim geçişi, geçersiz tanım, çok yıllı dönüşüm ve taşma testleri tamamlanmalıdır.
 10. Dokümantasyon güncellenmiş olmalıdır.
 11. Ubuntu Linux ve Windows MSYS2 UCRT64 Debug/Release CI kapılarının tamamı başarılı olmalıdır.
 12. Teknik kabul kaydı; dalı, commit'i, test sonuçlarını, CI çalıştırmalarını, kapsam dışı maddeleri ve varsa açık denetim notlarını içermelidir.
