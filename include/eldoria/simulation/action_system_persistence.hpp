@@ -61,12 +61,25 @@ public:
   decltype(system.instances_) instances;
   std::uint64_t max_action=0;
   for(const auto&i:state.instances){
-   if(!i.id||!i.actor||i.payload.schema_version==0||i.start_tick>i.last_processed_tick||i.last_processed_tick>system.world_.world_clock().now()) throw std::invalid_argument("Invalid saved action instance");
+   if(!i.id||!i.actor||i.payload.schema_version==0||i.start_tick>i.last_processed_tick
+    ||i.last_processed_tick>system.world_.world_clock().now())
+    throw std::invalid_argument("Invalid saved action instance");
    auto actor=actors.find(i.actor);if(actor==actors.end()||(actor->second==false&&(i.lifecycle==ActionLifecycle::accepted||i.lifecycle==ActionLifecycle::running)))throw std::invalid_argument("Saved action actor reference is invalid");
    auto definition=registry.resolve(i.definition_id,i.definition_version);if(!definition||definition->payload_schema_version()!=i.payload.schema_version)throw std::invalid_argument("Saved action definition is unavailable or incompatible");
    switch(i.lifecycle){case ActionLifecycle::accepted:case ActionLifecycle::running:case ActionLifecycle::completed:case ActionLifecycle::interrupted:case ActionLifecycle::cancelled:case ActionLifecycle::failed:break;default:throw std::invalid_argument("Invalid saved action lifecycle");}
-   if(const auto*fixed=std::get_if<FixedActionDuration>(&definition->duration())){core::time::WorldTick expected{};if(!core::time::try_add(i.start_tick,fixed->ticks,expected)||i.target_tick!=expected)throw std::invalid_argument("Saved fixed action target tick mismatch");}
-   else if(i.target_tick) throw std::invalid_argument("Variable action cannot have a fixed target tick");
+   if(const auto*fixed=std::get_if<FixedActionDuration>(&definition->duration())){
+    core::time::WorldTick expected{};
+    if(!core::time::try_add(i.start_tick,fixed->ticks,expected)||i.target_tick!=expected)
+     throw std::invalid_argument("Saved fixed action target tick mismatch");
+    if(ActionSystem::is_active(i.lifecycle)&&expected<=system.world_.world_clock().now())
+     throw std::invalid_argument("Active fixed action has an elapsed target tick");
+   } else if(i.target_tick) {
+    throw std::invalid_argument("Variable action cannot have a fixed target tick");
+   }
+   if(ActionSystem::is_active(i.lifecycle)&&!i.terminal_reason.empty())
+    throw std::invalid_argument("Active action cannot have a terminal reason");
+   if(!ActionSystem::is_active(i.lifecycle)&&i.terminal_reason.empty())
+    throw std::invalid_argument("Terminal action must preserve its terminal reason");
    ActionSystem::Instance value{i.id,i.actor,std::move(definition),i.payload,i.lifecycle,i.start_tick,i.target_tick,i.last_processed_tick,i.progress,i.terminal_reason};
    if(!instances.emplace(i.id,std::move(value)).second)throw std::invalid_argument("Duplicate saved action ID");max_action=std::max(max_action,i.id.value);
   }
@@ -75,7 +88,10 @@ public:
   for(const auto&c:state.commands){if(c.kind!=SavedActionCommandKind::cancel&&c.kind!=SavedActionCommandKind::interrupt)throw std::invalid_argument("Invalid saved action command kind");auto i=instances.find(c.action);if(i==instances.end()||!ActionSystem::is_active(i->second.lifecycle)||!sequences.insert(c.sequence).second||c.reason.empty())throw std::invalid_argument("Invalid saved action command");commands.push_back({c.sequence,c.action,c.kind==SavedActionCommandKind::cancel?ActionSystem::CommandKind::cancel:ActionSystem::CommandKind::interrupt,c.reason});max_sequence=std::max(max_sequence,c.sequence);}
   if(!state.command_sequences_exhausted&&(!state.next_command_sequence||state.next_command_sequence<=max_sequence))throw std::invalid_argument("Action command sequence would be reused");
   std::vector<ActionTerminalEvent> outbox;std::set<ActionId> terminal_ids;
-  for(const auto&e:state.terminal_outbox){if(e.result!=ActionLifecycle::completed&&e.result!=ActionLifecycle::interrupted&&e.result!=ActionLifecycle::cancelled&&e.result!=ActionLifecycle::failed)throw std::invalid_argument("Invalid saved terminal action result");auto i=instances.find(e.action);if(i==instances.end()||ActionSystem::is_active(i->second.lifecycle)||i->second.actor!=e.actor||i->second.definition->id()!=e.definition_id||i->second.definition->definition_version()!=e.definition_version||i->second.lifecycle!=e.result||i->second.payload.schema_version!=e.payload.schema_version||!terminal_ids.insert(e.action).second)throw std::invalid_argument("Invalid or duplicate terminal action outbox record");outbox.push_back(e);}
+  for(const auto&e:state.terminal_outbox){if(e.result!=ActionLifecycle::completed&&e.result!=ActionLifecycle::interrupted&&e.result!=ActionLifecycle::cancelled&&e.result!=ActionLifecycle::failed)throw std::invalid_argument("Invalid saved terminal action result");auto i=instances.find(e.action);if(i==instances.end()||ActionSystem::is_active(i->second.lifecycle)||i->second.actor!=e.actor||i->second.definition->id()!=e.definition_id||i->second.definition->definition_version()!=e.definition_version||i->second.lifecycle!=e.result||i->second.terminal_reason!=e.reason
+    ||i->second.payload.schema_version!=e.payload.schema_version
+    ||i->second.payload.bytes!=e.payload.bytes||e.terminal_tick<i->second.start_tick
+    ||e.terminal_tick>system.world_.world_clock().now()||!terminal_ids.insert(e.action).second)throw std::invalid_argument("Invalid or duplicate terminal action outbox record");outbox.push_back(e);}
   system.actors_.swap(actors);system.channel_capacities_.swap(capacities);system.instances_.swap(instances);system.commands_.swap(commands);system.committed_terminal_events_.swap(outbox);
   system.next_action_id_=state.next_action_id;system.action_ids_exhausted_=state.action_ids_exhausted;system.next_command_sequence_=state.next_command_sequence;system.command_sequences_exhausted_=state.command_sequences_exhausted;
  }
