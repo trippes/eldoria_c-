@@ -326,6 +326,54 @@ TEST_CASE("Critical events respect the action interruption policy")
     tick(runtime); REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::running);
 }
 
+TEST_CASE("Due-event action creation is rolled back before retry without duplicate IDs")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    static_cast<void>(scheduler.schedule(1,0,"test.create.action",{},0));
+    EventHandlerRegistry handlers;
+    ActionSystem* actions=nullptr;
+    std::vector<ActionId> created_ids;
+    handlers.register_handler("test.create.action",
+        [&actions,&created_ids](const TickContext&,const EventRecord&)
+        {
+            const auto request=actions->request_action(ActorId{1},fixed("event.created",5));
+            if(!request.accepted || !request.action_id)
+                return PipelineOperationResult::failure("action_creation_failed");
+            created_ids.push_back(*request.action_id);
+            return PipelineOperationResult::success();
+        });
+    ActionSystemPipeline pipeline{world,scheduler,handlers};
+    actions=&pipeline.actions();
+    pipeline.actions().register_actor(ActorId{1});
+    bool fail=true;
+    pipeline.register_system({"test.fail.after.due",TickPhase::world_state_transitions,0},
+        [&fail](const TickContext&)
+        {
+            return fail
+                ? PipelineOperationResult::failure("injected_after_due_event")
+                : PipelineOperationResult::success();
+        });
+    SimulationRuntime runtime{world.world_clock(),pipeline};
+    static_cast<void>(runtime.accumulate_elapsed(16'666'667ns));
+
+    REQUIRE_THROWS_AS(runtime.step_one_tick(),std::runtime_error);
+    REQUIRE(world.world_clock().now()==0);
+    REQUIRE(pipeline.actions().snapshot().empty());
+    REQUIRE(created_ids.size()==1);
+
+    fail=false;
+    REQUIRE(runtime.step_one_tick());
+    REQUIRE(created_ids.size()==2);
+    REQUIRE(created_ids[0]==created_ids[1]);
+
+    const auto instances=pipeline.actions().snapshot();
+    REQUIRE(instances.size()==1);
+    REQUIRE(instances.front().id==created_ids.front());
+    REQUIRE(instances.front().lifecycle==ActionLifecycle::running);
+    REQUIRE(instances.front().progress==1);
+}
+
 TEST_CASE("Phase failure rolls back staged action progress and preserves accepted commands")
 {
     WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
