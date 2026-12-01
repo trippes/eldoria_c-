@@ -7,6 +7,7 @@
 #include <chrono>
 #include <fstream>
 #include <memory>
+#include <iterator>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -42,7 +43,14 @@ TEST_CASE("Tick zero is the instance date and one tick advances one sixtieth sec
 TEST_CASE("Month, season, and year boundaries are exact"){
  auto d=standard_calendar();WorldCalendar c{d,{}};constexpr WorldTick day=5'184'000;
  for(std::uint64_t m=0;m<12;++m){auto a=c.date_at(m*30*day);auto b=c.date_at((m*30+29)*day);REQUIRE(a.month==m+1);REQUIRE(a.day==1);REQUIRE(b.month==m+1);REQUIRE(b.day==30);}
- REQUIRE(c.date_at(90*day).season==WorldSeason::summer);REQUIRE(c.date_at(180*day).season==WorldSeason::autumn);REQUIRE(c.date_at(270*day).season==WorldSeason::winter);
+ REQUIRE(c.date_at(0).season==WorldSeason::spring);
+ REQUIRE(c.date_at(90*day-1).season==WorldSeason::spring);
+ REQUIRE(c.date_at(90*day).season==WorldSeason::summer);
+ REQUIRE(c.date_at(180*day-1).season==WorldSeason::summer);
+ REQUIRE(c.date_at(180*day).season==WorldSeason::autumn);
+ REQUIRE(c.date_at(270*day-1).season==WorldSeason::autumn);
+ REQUIRE(c.date_at(270*day).season==WorldSeason::winter);
+ REQUIRE(c.date_at(360*day-1).season==WorldSeason::winter);
  auto end=c.date_at(360*day-1);REQUIRE(end.year==1);REQUIRE(end.month==12);REQUIRE(end.day==30);auto next=c.date_at(360*day);REQUIRE(next.year==2);REQUIRE(next.month==1);REQUIRE(next.day==1);
  auto later=c.date_at(10*360*day+17*day);REQUIRE(later.year==11);REQUIRE(later.day==18);
 }
@@ -53,7 +61,7 @@ TEST_CASE("Nonzero epoch tick is honored and earlier tick rejected"){
  auto d=standard_calendar();WorldCalendar c{d,{500,12,2,3}};REQUIRE(c.date_at(500).year==12);REQUIRE_THROWS_AS(c.date_at(499),std::invalid_argument);
 }
 TEST_CASE("Procedural epoch is deterministic and respects year range"){
- auto d=standard_calendar();auto a=make_procedural_calendar_epoch(d,123,"instance-a",{1500,1500});auto b=make_procedural_calendar_epoch(d,123,"instance-a",{1500,1500});auto other=make_procedural_calendar_epoch(d,123,"instance-b",{2500,2500});REQUIRE(a.year==1500);REQUIRE(a.month==b.month);REQUIRE(a.day==b.day);REQUIRE(a.hour==b.hour);REQUIRE(other.year==2500);REQUIRE(a.month>=1);REQUIRE(a.month<=12);REQUIRE(a.day>=1);REQUIRE(a.day<=30);
+ auto d=standard_calendar();auto a=make_procedural_calendar_epoch(d,123,"instance-a",{1500,1500});auto b=make_procedural_calendar_epoch(d,123,"instance-a",{1500,1500});auto other=make_procedural_calendar_epoch(d,123,"instance-b",{2500,2500});REQUIRE(a.year==1500);REQUIRE(a.month==b.month);REQUIRE(a.day==b.day);REQUIRE(a.hour==b.hour);REQUIRE(a.minute==b.minute);REQUIRE(a.second==b.second);REQUIRE(a.tick_in_second==b.tick_in_second);REQUIRE(a.start_tick==b.start_tick);REQUIRE(other.year==2500);REQUIRE(a.month>=1);REQUIRE(a.month<=12);REQUIRE(a.day>=1);REQUIRE(a.day<=30);
 }
 TEST_CASE("Invalid epoch values and procedural inputs are rejected"){
  auto d=standard_calendar();REQUIRE_THROWS_AS((WorldCalendar{d,{0,0,1,1}}),std::invalid_argument);REQUIRE_THROWS_AS((WorldCalendar{d,{0,1,13,1}}),std::invalid_argument);REQUIRE_THROWS_AS((WorldCalendar{d,{0,1,1,31}}),std::invalid_argument);REQUIRE_THROWS_AS((WorldCalendar{d,{0,1,1,1,24}}),std::invalid_argument);REQUIRE_THROWS_AS((WorldCalendar{d,{0,1,1,1,0,0,0,60}}),std::invalid_argument);REQUIRE_THROWS_AS(make_procedural_calendar_epoch(d,1,"",{1,10}),std::invalid_argument);REQUIRE_THROWS_AS(make_procedural_calendar_epoch(d,1,"key",{10,1}),std::invalid_argument);
@@ -169,4 +177,33 @@ TEST_CASE("Procedural epoch can initialize a WorldInstance at tick zero")
     REQUIRE(date.month <= 12);
     REQUIRE(date.day >= 1);
     REQUIRE(date.day <= 30);
+}
+
+TEST_CASE("Versioned calendar asset accepts Windows CRLF line endings")
+{
+    const std::string path = std::string{ELDORIA_SOURCE_DIR}
+        + "/content/calendars/eldoria.standard.v1.calendar";
+    std::ifstream file{path};
+    REQUIRE(file.good());
+    const std::string original{
+        std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
+    std::string crlf;
+    crlf.reserve(original.size() + 32);
+    for (const char character : original)
+    {
+        if (character == '\n')
+        {
+            crlf += "\r\n";
+        }
+        else
+        {
+            crlf += character;
+        }
+    }
+
+    std::istringstream input{crlf};
+    const auto definition = load_world_calendar_definition(input);
+    REQUIRE(definition.id == "eldoria.standard");
+    REQUIRE(definition.months[11].name == "Qaselya");
+    REQUIRE(definition.months[11].day_names[29] == "Doveth");
 }
