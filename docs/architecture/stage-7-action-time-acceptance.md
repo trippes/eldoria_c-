@@ -7,7 +7,7 @@
 - Plan başlangıç commit'inden bu kod/test commit'ine kadar 30 commit vardır. Teknik tasarımın tick-wide transaction açıklaması daha sonra ayrı bir dokümantasyon commit'i olarak güncellenmiştir; bu belge güncellemesi kaynak kodu değiştirmez.
 - Tarih: 2026-12-01
 - Teknik durum: **Uygulama, otomatik testler, dokümantasyon ve zorunlu CI tamamlandı**
-- Resmî aşama kapanışı: Kullanıcı onayı bekliyor
+- Resmî aşama kapanışı: **Kullanıcı tarafından 2026-12-01 tarihinde onaylandı; Aşama 7 resmen kapatıldı**
 
 ## 1. Sonuç
 
@@ -96,4 +96,4 @@ Tüm dört iş başarılı sonuçlandı. Sonuçlar ilgili commit'in CI kayıtlar
 
 Kullanıcı yerel çalışma ağacında değişiklik olmadığını ve doğru dalda bulunduğunu doğruladı. GitHub bağlantısı uzak dalı doğrulayabildi; yerel checkout HEAD/SHA'sı bu bağlantıdan bağımsız olarak okunmadı.
 
-**Aşama 7 teknik çıkış kapıları tamamlanmıştır.** ADR-0006 gereği resmî kapanış, sonraki aşamaya geçiş ve Aşama 8'in başlatılması kullanıcı onayı olmadan yapılmayacaktır.
+**Aşama 7 resmen kapatılmıştır.** Kullanıcı, 2026-12-01 tarihinde teknik kabul sonuçlarını onaylamıştır. Bu kapanış yalnızca Aşama 7'yi kapsar; Aşama 8'in planlanması veya başlatılması için ayrıca talimat beklenecektir.
