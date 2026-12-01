@@ -28,6 +28,8 @@ WorldCalendarDefinition standard_calendar()
 
 static_assert(!std::is_copy_constructible_v<WorldInstance>);
 static_assert(!std::is_move_constructible_v<WorldInstance>);
+static_assert(!std::is_copy_assignable_v<WorldDefinition>);
+static_assert(!std::is_move_assignable_v<WorldDefinition>);
 
 TEST_CASE("Standard calendar contains the fixed 12 months and 30 named days"){
  auto d=standard_calendar();REQUIRE(d.months.size()==12);REQUIRE(d.ticks_per_day()==5'184'000);REQUIRE(d.months[0].name=="Averun");REQUIRE(d.months[11].name=="Qaselya");REQUIRE(d.day_names[0]=="Aruven");REQUIRE(d.day_names[29]=="Doveth");
@@ -36,6 +38,8 @@ TEST_CASE("Definition validation rejects invalid month, day, and season data"){
  auto d=standard_calendar();d.months.pop_back();REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
  d=standard_calendar();d.day_names[1]=d.day_names[0];REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
  d=standard_calendar();d.seasons[2].first_month=8;REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
+ d=standard_calendar();d.seasons[0].label.clear();REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
+ d=standard_calendar();d.seasons[1].label=d.seasons[0].label;REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
 }
 TEST_CASE("Tick zero is the instance date and one tick advances one sixtieth second"){
  auto d=standard_calendar();WorldCalendar c{d,{0,2500,12,30,23,59,59,59}};auto a=c.date_at(0);REQUIRE(a.year==2500);REQUIRE(a.season==WorldSeason::winter);REQUIRE(a.month_name=="Qaselya");auto b=c.date_at(1);REQUIRE(b.year==2501);REQUIRE(b.month==1);REQUIRE(b.day==1);REQUIRE(b.hour==0);REQUIRE(b.tick_in_second==0);REQUIRE(b.season==WorldSeason::spring);
@@ -44,12 +48,16 @@ TEST_CASE("Month, season, and year boundaries are exact"){
  auto d=standard_calendar();WorldCalendar c{d,{}};constexpr WorldTick day=5'184'000;
  for(std::uint64_t m=0;m<12;++m){auto a=c.date_at(m*30*day);auto b=c.date_at((m*30+29)*day);REQUIRE(a.month==m+1);REQUIRE(a.day==1);REQUIRE(b.month==m+1);REQUIRE(b.day==30);}
  REQUIRE(c.date_at(0).season==WorldSeason::spring);
- REQUIRE(c.date_at(90*day-1).season==WorldSeason::spring);
+ REQUIRE(c.date_at(0).season_label=="İlkbahar");
+ REQUIRE(c.date_at(90*day-1).season_label=="İlkbahar");
  REQUIRE(c.date_at(90*day).season==WorldSeason::summer);
- REQUIRE(c.date_at(180*day-1).season==WorldSeason::summer);
+ REQUIRE(c.date_at(90*day).season_label=="Yaz");
+ REQUIRE(c.date_at(180*day-1).season_label=="Yaz");
  REQUIRE(c.date_at(180*day).season==WorldSeason::autumn);
- REQUIRE(c.date_at(270*day-1).season==WorldSeason::autumn);
+ REQUIRE(c.date_at(180*day).season_label=="Sonbahar");
+ REQUIRE(c.date_at(270*day-1).season_label=="Sonbahar");
  REQUIRE(c.date_at(270*day).season==WorldSeason::winter);
+ REQUIRE(c.date_at(270*day).season_label=="Kış");
  REQUIRE(c.date_at(360*day-1).season==WorldSeason::winter);
  auto end=c.date_at(360*day-1);REQUIRE(end.year==1);REQUIRE(end.month==12);REQUIRE(end.day==30);auto next=c.date_at(360*day);REQUIRE(next.year==2);REQUIRE(next.month==1);REQUIRE(next.day==1);
  auto later=c.date_at(10*360*day+17*day);REQUIRE(later.year==11);REQUIRE(later.day==18);
@@ -101,11 +109,15 @@ TEST_CASE("Versioned calendar asset is loaded from data and rejects malformed re
     REQUIRE(definition.id == "eldoria.standard");
     REQUIRE(definition.version == 1);
     REQUIRE(definition.months.size() == 12);
+    REQUIRE(definition.seasons[0].label == "İlkbahar");
+    REQUIRE(definition.seasons[1].label == "Yaz");
+    REQUIRE(definition.seasons[2].label == "Sonbahar");
+    REQUIRE(definition.seasons[3].label == "Kış");
     REQUIRE(definition.day_names.size() == 30);
 
     std::istringstream malformed{
-        "ELDORIA_CALENDAR|1|bad|1|60|60|60|24\n"
-        "SEASON|spring|1|3\n"
+        "ELDORIA_CALENDAR|2|bad|1|60|60|60|24\n"
+        "SEASON|spring|İlkbahar|1|3\n"
     };
     REQUIRE_THROWS_AS(load_world_calendar_definition(malformed), std::invalid_argument);
 }
