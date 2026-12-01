@@ -361,11 +361,6 @@ public:
     {
         for (const auto& event : events)
         {
-            if (before_handler)
-            {
-                before_handler(context, event);
-            }
-
             const auto found = handlers_.find(event.event_type);
             if (found == handlers_.end())
             {
@@ -377,6 +372,12 @@ public:
                 return PipelineOperationResult::failure(
                     "Unsupported payload schema for event type: " + event.event_type);
             }
+
+            if (before_handler)
+            {
+                before_handler(context, event);
+            }
+
             auto result = found->second.callback(context, event);
             if (!result.succeeded)
             {
