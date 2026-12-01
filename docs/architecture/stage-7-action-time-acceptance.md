@@ -3,8 +3,8 @@
 - Depo: `trippes/eldoria_c-`
 - Çalışma dalı: `feature/world-time-core`
 - Plan başlangıç commit'i: `fa8469434619ebfca25828c837d8441b49405776`
-- Son doğrulanan dal HEAD'i: `d80ff06ea42b24704f9a8f97e4310bd937b9ce3c`
-- Aşama 7 kod/test değişikliklerini içeren commit zinciri, plan başlangıç commit'inden itibaren 23 commit ileridedir.
+- Dört platform CI'siyle doğrulanan kod/test commit'i: `d80ff06ea42b24704f9a8f97e4310bd937b9ce3c`
+- Plan başlangıç commit'inden bu kod/test commit'ine kadar 23 commit vardır. Kabul kaydı daha sonra yalnızca kanıt/provenance doğruluğu için güncellenmiştir; bu dokümantasyon düzeltmesi kaynak kodu değiştirmez.
 - Tarih: 2026-12-01
 - Teknik durum: **Uygulama, otomatik testler, dokümantasyon ve zorunlu CI tamamlandı**
 - Resmî aşama kapanışı: Kullanıcı onayı bekliyor
@@ -90,7 +90,7 @@ Tüm dört iş başarılı sonuçlandı. Sonuçlar ilgili commit'in CI kayıtlar
 
 ## 7. Dal ve kapanış disiplini
 
-Çalışma yalnızca `feature/world-time-core` üzerinde yürütüldü. Plan başlangıç commit'inden son doğrulanan HEAD'e commit zinciri 23 commit ilerledi; karşılaştırmada silinen dosya yoktur. Merge, rebase, cherry-pick, force push veya başka dala geçiş yapılmadı. `main` dalına yazılmadı.
+Çalışma yalnızca `feature/world-time-core` üzerinde yürütüldü. Plan başlangıç commit'inden CI ile doğrulanan kod/test commit'ine commit zinciri 23 commit ilerledi; kabul kaydının kanıt/provenance düzeltmesi daha sonra ayrı bir dokümantasyon commit'i olarak yapıldı; karşılaştırmada silinen dosya yoktur. Merge, rebase, cherry-pick, force push veya başka dala geçiş yapılmadı. `main` dalına yazılmadı.
 
 Kullanıcı yerel çalışma ağacında değişiklik olmadığını ve doğru dalda bulunduğunu doğruladı. GitHub bağlantısı uzak dalı doğrulayabildi; yerel checkout HEAD/SHA'sı bu bağlantıdan bağımsız olarak okunmadı.
 
