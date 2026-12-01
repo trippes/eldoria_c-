@@ -157,6 +157,21 @@ bool SimulationRuntime::step_one_tick()
     return execute_tick(true, world_clock_.now());
 }
 
+void SimulationRuntime::reset_monotonic_baseline() noexcept
+{
+    if (monotonic_clock_ == nullptr)
+    {
+        return;
+    }
+
+    const auto sample = monotonic_clock_->now_nanoseconds();
+    if (!has_monotonic_sample_ || sample >= last_monotonic_sample_)
+    {
+        last_monotonic_sample_ = sample;
+        has_monotonic_sample_ = true;
+    }
+}
+
 bool SimulationRuntime::execute_time_skip_tick(
     core::time::WorldTick expected_previous_tick)
 {

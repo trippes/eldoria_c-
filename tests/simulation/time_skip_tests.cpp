@@ -1,3 +1,4 @@
+#include "eldoria/core/time/monotonic_clock.hpp"
 #include "eldoria/simulation/deterministic_rng.hpp"
 #include "eldoria/simulation/deterministic_state_hash.hpp"
 #include "eldoria/simulation/time_skip_controller.hpp"
@@ -23,6 +24,23 @@ namespace
 using namespace eldoria::simulation;
 using eldoria::core::time::WorldTick;
 using namespace std::chrono_literals;
+
+class FakeMonotonicClock final : public eldoria::core::time::MonotonicClock
+{
+public:
+    [[nodiscard]] std::uint64_t now_nanoseconds() noexcept override
+    {
+        return current_;
+    }
+
+    void set(std::uint64_t value) noexcept
+    {
+        current_ = value;
+    }
+
+private:
+    std::uint64_t current_{0};
+};
 
 [[nodiscard]] WorldCalendarDefinition make_test_calendar()
 {
@@ -602,6 +620,40 @@ TEST_CASE("Time skip rejects stale requests and target tick overflow")
         REQUIRE(result.status == TimeSkipStatus::failed);
         REQUIRE(clock.now() == std::numeric_limits<WorldTick>::max() - 2);
     }
+}
+
+
+TEST_CASE("Time skip wall duration is excluded from subsequent real-time carry")
+{
+    WorldClock clock;
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ScheduledEventPipeline pipeline{scheduler, handlers};
+    FakeMonotonicClock monotonic;
+    SimulationRuntime runtime{clock, pipeline, monotonic};
+
+    monotonic.set(0);
+    static_cast<void>(runtime.accumulate_from_monotonic_clock());
+    monotonic.set(100'000'000'000ULL);
+
+    TimeSkipController controller{runtime, pipeline};
+    const auto result = controller.execute(
+        TimeSkipRequest{0, 10, "monotonic-baseline"},
+        [&monotonic, &clock] {
+            if (clock.now() == 1)
+            {
+                monotonic.set(150'000'000'000ULL);
+                return true;
+            }
+            return false;
+        });
+
+    REQUIRE(result.status == TimeSkipStatus::cancelled);
+    REQUIRE(clock.now() == 1);
+
+    monotonic.set(151'000'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 60);
+    REQUIRE(runtime.pending_ticks() == 60);
 }
 
 TEST_CASE("Time skip rejects pending real-time carry instead of reordering it")

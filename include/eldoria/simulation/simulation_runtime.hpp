@@ -60,6 +60,9 @@ private:
 
     /// TimeSkipController-only path. It executes the same pipeline tick as
     /// step_one_tick but does not consume the real-time carry accumulator.
+    /// Excludes wall time spent executing an explicit time skip from the next
+    /// normal real-time accumulation while preserving the fractional tick carry.
+    void reset_monotonic_baseline() noexcept;
     [[nodiscard]] bool execute_time_skip_tick(
         core::time::WorldTick expected_previous_tick);
     [[nodiscard]] bool execute_tick(

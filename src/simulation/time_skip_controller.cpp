@@ -77,6 +77,7 @@ TimeSkipResult TimeSkipController::execute(
         {}
     };
 
+    core::time::WorldTick target_tick{0};
     try
     {
         if (runtime_.is_faulted())
@@ -100,8 +101,6 @@ TimeSkipResult TimeSkipController::execute(
         {
             throw std::logic_error{"Time-skip request has a stale starting WorldTick"};
         }
-
-        core::time::WorldTick target_tick{0};
         if (!core::time::try_add(
                 current_tick, request.duration_ticks, target_tick))
         {
@@ -112,8 +111,30 @@ TimeSkipResult TimeSkipController::execute(
             throw std::invalid_argument{"Time-skip target must be later than the current tick"};
         }
         result.target_tick = target_tick;
+    }
+    catch (const std::exception& exception)
+    {
+        result.status = TimeSkipStatus::failed;
+        result.last_successful_tick = runtime_.world_clock_.now();
+        result.message = exception.what();
+        return result;
+    }
+    catch (...)
+    {
+        result.status = TimeSkipStatus::failed;
+        result.last_successful_tick = runtime_.world_clock_.now();
+        result.message = "Unknown time-skip validation failure";
+        return result;
+    }
 
-        while (runtime_.world_clock_.now() < target_tick)
+    // Explicit world-time progression must not be counted again as real elapsed
+    // time when the next normal runtime sample is taken.
+    runtime_.reset_monotonic_baseline();
+
+    bool stopped_early = false;
+    try
+    {
+        while (runtime_.world_clock_.now() < target_tick && !stopped_early)
         {
             auto segment_end = target_tick;
             const auto next_event_tick = scheduled_pipeline_.next_scheduled_tick();
@@ -138,7 +159,8 @@ TimeSkipResult TimeSkipController::execute(
                     result.status = TimeSkipStatus::cancelled;
                     result.last_successful_tick = runtime_.world_clock_.now();
                     result.message = "Time skip cancelled at a committed tick boundary";
-                    return result;
+                    stopped_early = true;
+                    break;
                 }
 
                 const auto previous_tick = runtime_.world_clock_.now();
@@ -155,11 +177,12 @@ TimeSkipResult TimeSkipController::execute(
                 {
                     result.status = TimeSkipStatus::interrupted_by_critical_event;
                     result.message = "A critical scheduled event was committed";
-                    return result;
+                    stopped_early = true;
+                    break;
                 }
 
-                // A handler may have inserted an earlier future event while this
-                // segment was running. Re-evaluate the boundary before advancing.
+                // A handler or simulation system may insert an earlier future
+                // event while this segment is running. Re-evaluate the boundary.
                 const auto newly_scheduled_tick =
                     scheduled_pipeline_.next_scheduled_tick();
                 if (newly_scheduled_tick
@@ -171,25 +194,28 @@ TimeSkipResult TimeSkipController::execute(
             }
         }
 
-        result.status = TimeSkipStatus::completed;
-        result.last_successful_tick = runtime_.world_clock_.now();
-        result.message = "Requested target tick reached";
-        return result;
+        if (!stopped_early)
+        {
+            result.status = TimeSkipStatus::completed;
+            result.last_successful_tick = runtime_.world_clock_.now();
+            result.message = "Requested target tick reached";
+        }
     }
     catch (const std::exception& exception)
     {
         result.status = TimeSkipStatus::failed;
         result.last_successful_tick = runtime_.world_clock_.now();
         result.message = exception.what();
-        return result;
     }
     catch (...)
     {
         result.status = TimeSkipStatus::failed;
         result.last_successful_tick = runtime_.world_clock_.now();
         result.message = "Unknown time-skip failure";
-        return result;
     }
+
+    runtime_.reset_monotonic_baseline();
+    return result;
 }
 
 } // namespace eldoria::simulation

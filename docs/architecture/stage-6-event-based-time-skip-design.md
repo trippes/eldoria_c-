@@ -15,7 +15,7 @@
 
 `TimeSkipController` istek doğrulama, hedef tick hesabı, olay sınırlarının seçimi, iptal kontrolü ve kritik olay sonrası durma kararını verir. `SimulationRuntime` tek tick yürütmenin ve WorldClock commit'inin tek sahibidir. Controller'ın Runtime içindeki zaman atlama tick yoluna erişimi friend sınırıyla sınırlandırılmıştır; bu yol da normal `step_one_tick` ile aynı ortak `execute_tick` uygulamasını çağırır.
 
-Controller ve Runtime aynı `ScheduledEventPipeline` örneğini kullanmak zorundadır. Ayrı scheduler veya alternatif pipeline kabul edilmez. Runtime gerçek zaman carry biriktiricisi sıfır değilse, pause durumundaysa veya fail-stop olmuşsa zaman atlaması reddedilir. Böylece önceden birikmiş gerçek zaman tick borcu atlama aralığına karıştırılmaz veya kaybedilmez; çağıran önce normal simülasyonla borcu tüketip yeni başlangıç tick'iyle istek oluşturur.
+Controller ve Runtime aynı `ScheduledEventPipeline` örneğini kullanmak zorundadır. Ayrı scheduler veya alternatif pipeline kabul edilmez. Runtime gerçek zaman carry biriktiricisi sıfır değilse, pause durumundaysa veya fail-stop olmuşsa zaman atlaması reddedilir. Kabul edilen atlamanın başında ve sonunda monoton saat baseline'ı yenilenir; böylece atlama işleminin duvar saati maliyeti sonradan normal simülasyon tick'i olarak ikinci kez eklenmez. Kesirli tick kalıntısı korunur. Böylece önceden birikmiş gerçek zaman tick borcu atlama aralığına karıştırılmaz veya kaybedilmez; çağıran önce normal simülasyonla borcu tüketip yeni başlangıç tick'iyle istek oluşturur.
 
 ## 3. Segmentleme algoritması
 
@@ -31,7 +31,7 @@ Sınıflandırıcı deterministik ve salt okunur olmalıdır. Kritik olay işley
 
 ## 5. İptal, hata ve kısmi ilerleme
 
-İptal callback'i her tick commit sınırından önce sorgulanır. İptal önceki başarılı tick'leri geri almaz. Faz hatasında ScheduledEventPipeline scheduler checkpoint'ini rollback eder; Runtime saatini ilerletmez ve pending gerçek zaman borcuna dokunmaz. Commit hatasında Runtime fail-stop olur, otomatik retry yapılmaz ve scheduler'ın pre-tick checkpoint'i korunur. Controller bu durumları `failed` olarak raporlar; son başarılı tick önceki commit'te kalır.
+İptal callback'i her tick commit sınırından önce sorgulanır. Monoton saat baseline'ı atlama öncesi/sonrası yenilendiğinden atlama sırasında geçen gerçek süre normal carry'ye ikinci kez yazılmaz. İptal önceki başarılı tick'leri geri almaz. Faz hatasında ScheduledEventPipeline scheduler checkpoint'ini rollback eder; Runtime saatini ilerletmez ve pending gerçek zaman borcuna dokunmaz. Commit hatasında Runtime fail-stop olur, otomatik retry yapılmaz ve scheduler'ın pre-tick checkpoint'i korunur. Controller bu durumları `failed` olarak raporlar; son başarılı tick önceki commit'te kalır.
 
 ## 6. Toplu ilerleme ve eşdeğerlik
 
