@@ -30,11 +30,11 @@ static_assert(!std::is_copy_constructible_v<WorldInstance>);
 static_assert(!std::is_move_constructible_v<WorldInstance>);
 
 TEST_CASE("Standard calendar contains the fixed 12 months and 30 named days"){
- auto d=standard_calendar();REQUIRE(d.months.size()==12);REQUIRE(d.ticks_per_day()==5'184'000);REQUIRE(d.months[0].name=="Averun");REQUIRE(d.months[11].name=="Qaselya");REQUIRE(d.months[0].day_names[0]=="Aruven");REQUIRE(d.months[0].day_names[29]=="Doveth");REQUIRE(d.months[11].day_names[0]=="Aruven");
+ auto d=standard_calendar();REQUIRE(d.months.size()==12);REQUIRE(d.ticks_per_day()==5'184'000);REQUIRE(d.months[0].name=="Averun");REQUIRE(d.months[11].name=="Qaselya");REQUIRE(d.day_names[0]=="Aruven");REQUIRE(d.day_names[29]=="Doveth");REQUIRE(d.day_names[0]=="Aruven");
 }
 TEST_CASE("Definition validation rejects invalid month, day, and season data"){
  auto d=standard_calendar();d.months.pop_back();REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
- d=standard_calendar();d.months[0].day_names[1]=d.months[0].day_names[0];REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
+ d=standard_calendar();d.day_names[1]=d.day_names[0];REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
  d=standard_calendar();d.seasons[2].first_month=8;REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
 }
 TEST_CASE("Tick zero is the instance date and one tick advances one sixtieth second"){
@@ -78,7 +78,8 @@ TEST_CASE("All canonical month and day names retain their exact order"){
  const auto d=standard_calendar();
  const std::array<std::string_view,12> expected_months{"Averun","Zelvaya","Noryeth","Kavira","Thalune","Merovai","Seyraka","Vunelith","Orzena","Lyravon","Demeru","Qaselya"};
  const std::array<std::string_view,30> expected_days{"Aruven","Belthir","Cazora","Delyth","Evrani","Feylor","Gaveth","Hyruna","Izelor","Javeth","Koryn","Lethai","Mavora","Neyrin","Othava","Peryth","Qelun","Raveth","Sylora","Tavrin","Uvelis","Voryn","Welyra","Xevora","Ythalen","Zoravi","Alyndor","Brevai","Ceryn","Doveth"};
- for(std::size_t i=0;i<expected_months.size();++i){REQUIRE(d.months[i].name==expected_months[i]);for(std::size_t j=0;j<expected_days.size();++j)REQUIRE(d.months[i].day_names[j]==expected_days[j]);}
+ for(std::size_t i=0;i<expected_months.size();++i){REQUIRE(d.months[i].name==expected_months[i]);}
+ for(std::size_t j=0;j<expected_days.size();++j){REQUIRE(d.day_names[j]==expected_days[j]);}
 }
 TEST_CASE("Day and clock-unit boundaries advance without losing ticks"){
  const auto d=standard_calendar();WorldCalendar c{d,{}};
@@ -90,7 +91,7 @@ TEST_CASE("Day and clock-unit boundaries advance without losing ticks"){
 }
 
 TEST_CASE("WorldCalendar keeps a validated immutable definition snapshot"){
- auto definition=standard_calendar();WorldCalendar calendar{definition,{}};definition.months[0].name="Mutated";definition.months[0].day_names[0]="MutatedDay";auto date=calendar.date_at(0);REQUIRE(date.month_name=="Averun");REQUIRE(date.day_name=="Aruven");
+ auto definition=standard_calendar();WorldCalendar calendar{definition,{}};definition.months[0].name="Mutated";definition.day_names[0]="MutatedDay";auto date=calendar.date_at(0);REQUIRE(date.month_name=="Averun");REQUIRE(date.day_name=="Aruven");
 }
 
 
@@ -100,7 +101,7 @@ TEST_CASE("Versioned calendar asset is loaded from data and rejects malformed re
     REQUIRE(definition.id == "eldoria.standard");
     REQUIRE(definition.version == 1);
     REQUIRE(definition.months.size() == 12);
-    REQUIRE(definition.months[0].day_names.size() == 30);
+    REQUIRE(definition.day_names.size() == 30);
 
     std::istringstream malformed{
         "ELDORIA_CALENDAR|1|bad|1|60|60|60|24\n"
@@ -109,10 +110,10 @@ TEST_CASE("Versioned calendar asset is loaded from data and rejects malformed re
     REQUIRE_THROWS_AS(load_world_calendar_definition(malformed), std::invalid_argument);
 }
 
-TEST_CASE("Definition rejects a changed day-name cycle across months")
+TEST_CASE("Definition rejects duplicate day names in the shared 30-day cycle")
 {
     auto definition = standard_calendar();
-    definition.months[1].day_names[0] = "DifferentDay";
+    definition.day_names[1] = definition.day_names[0];
     REQUIRE_THROWS_AS(definition.validate(), std::invalid_argument);
 }
 
@@ -205,5 +206,5 @@ TEST_CASE("Versioned calendar asset accepts Windows CRLF line endings")
     const auto definition = load_world_calendar_definition(input);
     REQUIRE(definition.id == "eldoria.standard");
     REQUIRE(definition.months[11].name == "Qaselya");
-    REQUIRE(definition.months[11].day_names[29] == "Doveth");
+    REQUIRE(definition.day_names[29] == "Doveth");
 }
