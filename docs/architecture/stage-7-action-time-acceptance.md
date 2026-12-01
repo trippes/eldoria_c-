@@ -3,8 +3,8 @@
 - Depo: `trippes/eldoria_c-`
 - Çalışma dalı: `feature/world-time-core`
 - Plan başlangıç commit'i: `fa8469434619ebfca25828c837d8441b49405776`
-- Dört platform CI'siyle doğrulanan kod/test commit'i: `d80ff06ea42b24704f9a8f97e4310bd937b9ce3c`
-- Plan başlangıç commit'inden bu kod/test commit'ine kadar 23 commit vardır. Kabul kaydı daha sonra yalnızca kanıt/provenance doğruluğu için güncellenmiştir; bu dokümantasyon düzeltmesi kaynak kodu değiştirmez.
+- Dört platform CI'siyle doğrulanan kod/test commit'i: `a4a0688eeac361a83882dfc725f830d809a6a979`
+- Plan başlangıç commit'inden bu kod/test commit'ine kadar 30 commit vardır. Teknik tasarımın tick-wide transaction açıklaması daha sonra ayrı bir dokümantasyon commit'i olarak güncellenmiştir; bu belge güncellemesi kaynak kodu değiştirmez.
 - Tarih: 2026-12-01
 - Teknik durum: **Uygulama, otomatik testler, dokümantasyon ve zorunlu CI tamamlandı**
 - Resmî aşama kapanışı: Kullanıcı onayı bekliyor
@@ -41,8 +41,9 @@ Kritik olay kesintisi varsayılan değildir. ActionDefinition varsayılan olarak
 - ActionId ve terminal komut sequence sayaçları uint64 sınırında sarılmaz; tükenme açıkça reddedilir.
 - Aynı aktörün kanal çakışmaları varsayılan kapasite 1 ile deterministik olarak reddedilir. Açık kapasite artırımı farklı kanallarda paralel aksiyona izin verir.
 - Aynı tick'teki terminal komutlar monoton command sequence ile sıralanır.
-- Faz hatasında ActionSystem staging ve terminal outbox değişiklikleri geri alınır; kabul edilmiş komutlar retry için korunur.
-- Commit hatasında staged aksiyon durumu yayımlanmaz; Runtime fail-stop kalır ve otomatik tekrar yapılmaz.
+- Tick'in input sınırında ActionSystem'in aktörleri, kanal kapasiteleri, aksiyon örnekleri, komut kuyruğu, terminal outbox'ı ve sayaçları checkpoint'e alınır. Faz hatasında tüm tick içi ActionSystem mutasyonları geri alınır; tick öncesi kabul edilmiş komutlar retry için korunur.
+- Commit hatasında da ActionSystem checkpoint'i geri yüklenir; Runtime fail-stop kalır ve otomatik tekrar yapılmaz. Scheduler/world commit'in olası harici etkileri otomatik tekrar edilmez.
+- Terminal outbox drain işlemi tick transaction'ı boyunca reddedilir.
 - Callback reentrancy, progress gerilemesi, callback failure/exception ve kayıtlı olmayan aktör durumları açıkça ele alınır.
 - ActionSystem tick lifecycle metotları yalnızca ActionSystemPipeline tarafından çağrılabilir.
 
@@ -50,26 +51,26 @@ Kritik olay kesintisi varsayılan değildir. ActionDefinition varsayılan olarak
 
 Yeni Catch2 test dosyası: `tests/simulation/action_system_tests.cpp`
 
-**34 yeni test** · **161 toplam CTest**
+**36 yeni test** · **163 toplam CTest**
 
-34 yeni test; tanım/payload doğrulaması, kimlik güvenliği ve taşma, WorldInstance izolasyonu, tek ActionSystem yaşam döngüsü, sabit/değişken süre sınırları, terminal tekilleştirme, kanal kapasitesi, komut sıralaması, critical interruption, stale actor, callback güvenliği, rollback/fail-stop, pause, time-skip segment sınırı ve normal/time-skip eşdeğerliğini kapsar.
+36 yeni test; tanım/payload doğrulaması, kimlik güvenliği ve taşma, WorldInstance izolasyonu, tek ActionSystem yaşam döngüsü, sabit/değişken süre sınırları, terminal tekilleştirme, kanal kapasitesi, komut sıralaması, critical interruption, stale actor, callback güvenliği, tick-wide rollback/fail-stop, due-event aksiyon oluşturma tekrarı, commit hatasında aksiyon durumunun geri yüklenmesi, pause, time-skip segment sınırı ve normal/time-skip eşdeğerliğini kapsar.
 
-Aşama 6 kabul kaydındaki 127 test korunmuştur. Yeni 34 test ile toplam CTest sayısı 161'dir. Zaman testleri gerçek sleep, sistem saati veya render FPS kullanmaz.
+Aşama 6 kabul kaydındaki 127 test korunmuştur. Yeni 36 test ile toplam CTest sayısı 163'tür. Zaman testleri gerçek sleep, sistem saati veya render FPS kullanmaz.
 
 ## 4. Zorunlu CI
 
 **4/4 yapılandırma başarılı**
 
-Son doğrulanan dal HEAD'i `d80ff06ea42b24704f9a8f97e4310bd937b9ce3c` için GitHub Actions çalışması:
+CI ile doğrulanan kod/test commit'i `a4a0688eeac361a83882dfc725f830d809a6a979` için GitHub Actions çalışması:
 
-[C++ CI — Run 46729138779](https://github.com/trippes/eldoria_c-/actions/runs/46729138779)
+[C++ CI — Run 46738970260](https://github.com/trippes/eldoria_c-/actions/runs/46738970260)
 
 | Yapılandırma | Configure | Build | CTest |
 |---|---|---|---:|
-| Ubuntu Debug | Başarılı | Başarılı | 161/161 |
-| Ubuntu Release | Başarılı | Başarılı | 161/161 |
-| Windows MSYS2 UCRT64 Debug | Başarılı | Başarılı | 161/161 |
-| Windows MSYS2 UCRT64 Release | Başarılı | Başarılı | 161/161 |
+| Ubuntu Debug | Başarılı | Başarılı | 163/163 |
+| Ubuntu Release | Başarılı | Başarılı | 163/163 |
+| Windows MSYS2 UCRT64 Debug | Başarılı | Başarılı | 163/163 |
+| Windows MSYS2 UCRT64 Release | Başarılı | Başarılı | 163/163 |
 
 Tüm dört iş başarılı sonuçlandı. Sonuçlar ilgili commit'in CI kayıtlarından doğrulandı.
 
@@ -77,9 +78,10 @@ Tüm dört iş başarılı sonuçlandı. Sonuçlar ilgili commit'in CI kayıtlar
 
 - `docs/architecture/stage-7-action-time-design.md`: mimari, lifecycle diyagramı, tick semantiği, deterministik komut/kanal politikası, pipeline transaction akışı, time-skip ve açık kapsam sınırları.
 - Bu kabul kaydı: uygulama, test, CI ve açık sınırlar.
-- Context7 ile Catch2 v3 `Catch2::Catch2WithMain`/`catch_discover_tests`, CMake/CTest `include(CTest)` ve `add_test`, ayrıca C++20 `std::span` ve `std::map::swap` sözleşmeleri kontrol edildi.
+- Context7 ile Catch2 v3 `Catch2::Catch2WithMain`/`catch_discover_tests`, CMake/CTest `include(CTest)` ve `add_test`, C++20 `std::span`, `std::map::swap`, `std::vector::swap` ve `std::optional::reset` sözleşmeleri kontrol edildi.
+- Ayrı teknik kaynak kodu denetiminde, aksiyon fazından önceki event/world fazlarında yapılan ActionSystem mutasyonlarının faz rollback'iyle geri alınmadığı tespit edildi. Tick-wide checkpoint ve commit-failure restore mekanizması eklendi; iki regresyon testi tüm dört CI yapılandırmasında geçti.
 
-**Bağımsız denetim notu:** Bu oturumda Superpowers aracı/bağımsız reviewer ajanı erişilebilir değildi. Dolayısıyla Superpowers denetimi veya bağımsız denetim yapılmış gibi raporlanmıyor. Bunun yerine aynı oturumda uygulamadan ayrı bir son teknik gözden geçirme yapıldı; bulunan WorldClock binding, ActionSystem yaşam döngüsü, terminal outbox rollback, critical interruption varsayılanı ve dokümantasyon doğruluğu konuları düzeltildi ve son dört platform yapılandırmasında yeniden doğrulandı.
+**Bağımsız denetim notu:** Bu oturumda Superpowers aracı/bağımsız reviewer ajanı erişilebilir değildi. Dolayısıyla Superpowers denetimi veya harici reviewer denetimi yapılmış gibi raporlanmıyor. Buna karşılık Context7 belge doğrulaması ve kaynak kodun ayrı teknik incelemesi yapıldı; bulunan işlem bütünlüğü açığı düzeltilerek 163 test ve dört platform CI'sı ile doğrulandı.
 
 ## 6. Açık sınırlar
 
@@ -90,7 +92,7 @@ Tüm dört iş başarılı sonuçlandı. Sonuçlar ilgili commit'in CI kayıtlar
 
 ## 7. Dal ve kapanış disiplini
 
-Çalışma yalnızca `feature/world-time-core` üzerinde yürütüldü. Plan başlangıç commit'inden CI ile doğrulanan kod/test commit'ine commit zinciri 23 commit ilerledi; kabul kaydının kanıt/provenance düzeltmesi daha sonra ayrı bir dokümantasyon commit'i olarak yapıldı; karşılaştırmada silinen dosya yoktur. Merge, rebase, cherry-pick, force push veya başka dala geçiş yapılmadı. `main` dalına yazılmadı.
+Çalışma yalnızca `feature/world-time-core` üzerinde yürütüldü. Plan başlangıç commit'inden CI ile doğrulanan kod/test commit'ine commit zinciri 30 commit ilerledi; tasarım ve kabul belgeleri daha sonra ayrı dokümantasyon commit'leriyle güncellendi; karşılaştırmada silinen dosya yoktur. Merge, rebase, cherry-pick, force push veya başka dala geçiş yapılmadı. `main` dalına yazılmadı.
 
 Kullanıcı yerel çalışma ağacında değişiklik olmadığını ve doğru dalda bulunduğunu doğruladı. GitHub bağlantısı uzak dalı doğrulayabildi; yerel checkout HEAD/SHA'sı bu bağlantıdan bağımsız olarak okunmadı.
 
