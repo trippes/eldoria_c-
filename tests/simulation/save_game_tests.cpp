@@ -1,6 +1,9 @@
 #include "eldoria/simulation/persistence/save_game.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <vector>
 using namespace eldoria::simulation;
 using namespace eldoria::simulation::persistence;
 namespace { SaveGame sample(){SaveGame s;s.calendar_definition_id="eldoria.standard";s.world_tick=120;s.runtime.pending_ticks=4;s.runtime.fractional_tick_numerator=123;s.pending_events.push_back({1,{130,-2,3},"world.spawn",1,{std::byte{0x42}}});s.rng_streams.push_back({"world.main","pcg32-xsh-rr-v1",9,3});s.actions.actors.push_back({ActorId{8},true});s.actions.instances.push_back({ActionId{1},ActorId{8},"test.action",1,ActionPayload{1,{std::byte{0x55}}},ActionLifecycle::running,0,5,1,2,{}});s.actions.next_action_id=2;s.participants.push_back({"world.extra",1,true,{std::byte{0x11}}});return s;} }
@@ -18,4 +21,23 @@ TEST_CASE("Save strings reject invalid UTF-8")
     save.runtime.fault_message[0] = static_cast<char>(0xC0);
     save.runtime.fault_message[1] = static_cast<char>(0xAF);
     REQUIRE_THROWS_AS(encode(save), std::invalid_argument);
+}
+
+
+TEST_CASE("Version one golden binary fixture remains readable and canonical")
+{
+    const auto path = std::string{ELDORIA_SOURCE_DIR}
+        + "/tests/fixtures/save-v1-golden.eldsave";
+    std::ifstream input{path, std::ios::binary};
+    REQUIRE(input.good());
+    const std::vector<char> raw{
+        std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
+    std::vector<std::byte> bytes;
+    bytes.reserve(raw.size());
+    for (const unsigned char value : raw) bytes.push_back(static_cast<std::byte>(value));
+    const auto save = decode(bytes);
+    REQUIRE(save.calendar_definition_id == "eldoria.standard");
+    REQUIRE(save.calendar_year == 2500);
+    REQUIRE(save.world_tick == 0);
+    REQUIRE(encode(save) == bytes);
 }
