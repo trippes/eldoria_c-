@@ -21,7 +21,7 @@ struct WorldCalendarEpoch final {
 };
 struct WorldCalendarDate final {
  std::uint64_t year{1}; std::uint16_t day_of_year{1}; std::uint8_t month{1},day{1},hour{0},minute{0},second{0},tick_in_second{0};
- WorldSeason season{WorldSeason::spring}; std::string_view month_name,day_name,season_label;
+ WorldSeason season{WorldSeason::spring}; std::string month_name,day_name,season_label;
 };
 struct ProceduralCalendarStartRange final { std::uint64_t minimum_year{1},maximum_year{10'000}; };
 class WorldCalendar final {
