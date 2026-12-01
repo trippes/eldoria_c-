@@ -57,3 +57,7 @@ TEST_CASE("Day and clock-unit boundaries advance without losing ticks"){
  auto next_minute=c.date_at(3'600);REQUIRE(next_minute.minute==1);REQUIRE(next_minute.second==0);
  auto next_hour=c.date_at(216'000);REQUIRE(next_hour.hour==1);REQUIRE(next_hour.minute==0);
 }
+
+TEST_CASE("WorldCalendar keeps a validated immutable definition snapshot"){
+ auto definition=WorldCalendarDefinition::standard_eldoria();WorldCalendar calendar{definition,{}};definition.months[0].name="Mutated";definition.months[0].day_names[0]="MutatedDay";auto date=calendar.date_at(0);REQUIRE(date.month_name=="Averun");REQUIRE(date.day_name=="Aruven");
+}
