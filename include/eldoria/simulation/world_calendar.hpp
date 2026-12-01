@@ -34,7 +34,6 @@ enum class WorldSeason : std::uint8_t
 struct WorldCalendarMonth final
 {
     std::string name;
-    std::vector<std::string> day_names;
 };
 
 struct WorldCalendarSeasonRange final
@@ -53,6 +52,7 @@ struct WorldCalendarDefinition final
     std::uint32_t minutes_per_hour{60};
     std::uint32_t hours_per_day{24};
     std::vector<WorldCalendarMonth> months;
+    std::vector<std::string> day_names;
     std::vector<WorldCalendarSeasonRange> seasons;
 
     void validate() const;
