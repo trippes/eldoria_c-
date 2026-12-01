@@ -89,8 +89,8 @@ TimeSkipResult TimeSkipController::execute(
             throw std::logic_error{"Cannot time-skip while SimulationRuntime is paused"};
         }
         // Close the real-time interval at the request boundary before
-        // deciding whether carry is clear. Otherwise resetting the baseline
-        // below would silently discard elapsed time since the last sample.
+        // deciding whether carry is clear. The final baseline reset excludes
+        // only time spent executing the skip, not time elapsed before the request.
         if (runtime_.monotonic_clock_ != nullptr)
         {
             static_cast<void>(runtime_.accumulate_from_monotonic_clock());

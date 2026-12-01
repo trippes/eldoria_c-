@@ -1,12 +1,13 @@
 # Aşama 6 — Olay Tabanlı Zaman Atlaması Teknik Kabul Kaydı
 
-- Durum: **Teknik uygulama ve zorunlu CI doğrulaması tamamlandı; resmî aşama kapanışı kullanıcı onayı bekliyor.**
+- Durum: **Teknik uygulama, denetim bulgusu düzeltmeleri ve zorunlu CI doğrulaması tamamlandı; bağımsız ayrı reviewer bulunamadı; resmî aşama kapanışı kullanıcı onayı bekliyor.**
 - Tarih: 2026-12-01
 - Depo: `trippes/eldoria_c-`
 - Dal: `feature/world-time-core`
 - Bağlayıcı plan başlangıç HEAD'i: `dc7e156e51b53098a066ff1d97d01102cfbbd181`
-- Son uygulama commit'i: `f0a0cef7377f11c27385b0aff5d58faf778a08d3`
-- Nihai uygulama CI: [GitHub Actions #46662053141](https://github.com/trippes/eldoria_c-/actions/runs/46662053141)
+- Son uygulama commit'i: `a8156595ee9fab3fa158f0370292047a5bc27182`
+- Son test-kapsamı commit'i: `b4f5be2228052e73adc579803cb45f1d0076af0e`
+- Nihai kod/test CI: [GitHub Actions #46666259262](https://github.com/trippes/eldoria_c-/actions/runs/46666259262)
 
 ## 1. Teslim edilen dosyalar
 
@@ -39,13 +40,14 @@ ADR-0005, ADR-0006, Aşama 4 kabul kaydı, Aşama 5 planı/kabul kaydı ve Aşam
 - Kritik olayın handler'ı, aynı tick'in kalan olayları ve Post-simulation events fazı normal sırayla yürütülür. Yalnızca tick başarıyla commit edilip WorldClock ilerledikten sonra atlama kesilir.
 - Faz hatası rollback; commit hatası fail-stop üretir. Controller otomatik retry yapmaz.
 - İptal yalnızca tick commit sınırlarında uygulanır; daha önce commit edilmiş ilerleme korunur.
-- Gerçek zaman carry tick borcu varsa atlama reddedilir; borç silinmez veya atlama aralığına karıştırılmaz. Kesirli tick kalıntısı korunur.
-- Açık zaman atlamasının duvar saati maliyeti sonraki normal carry'ye ikinci kez eklenmesin diye monoton saat baseline'ı atlama başında/sonunda yenilenir.
+- İstek kabul edilmeden önce bağlı monoton saat son örnekten istek anına kadar örneklenir. Bu aralık tam tick borcu oluşturursa zaman atlaması reddedilir; carry ve kesirli kalıntı korunur.
+- Gerçek zaman carry tick borcu atlama aralığına karıştırılmaz veya silinmez.
+- Monoton baseline yalnızca atlama sonunda yenilenir; atlama sırasında harcanan duvar saati süresi sonraki normal carry'ye ikinci kez eklenmez.
 - Bu aşamada eşdeğerliği kanıtlanmış toplu ilerleme sistemi bulunmadığından bütün tick'ler normal pipeline üzerinden yürütülür.
 
 ## 3. Test kapsamı
 
-Yeni Catch2 kapsamı: **27 test vakası**. Önceki aşamaların 98 CTest vakası korunmuştur. Toplam CTest sayısı her yapılandırmada **125** olmuştur.
+Yeni Catch2 kapsamı: **29 test vakası**. Önceki aşamaların 98 CTest vakası korunmuştur. Toplam CTest sayısı her yapılandırmada **127** olmuştur.
 
 Yeni testler şunları kapsar:
 - Saniye/dakika/saat dönüşümü; sıfır/geçersiz süre ve taşma.
@@ -62,23 +64,24 @@ Yeni testler şunları kapsar:
 - İlk tick öncesi ve kısmi ilerleme sonrası iptal.
 - Faz rollback, commit fail-stop, son başarılı tick ve otomatik retry olmaması.
 - Pending real-time carry, pause ve pipeline sahipliği sınırları.
-- Monoton saat baseline'ı, atlama süresinin çift sayılmaması ve kesirli carry'nin korunması.
+- İstek sınırında örneklenmemiş gerçek zamanın carry'ye alınması; tam tick borcunda reddetme ve kesirli carry'nin korunması.
+- Atlama süresinin çift sayılmaması ve monoton baseline davranışı.
 - Farklı epoch kullanan iki World Instance'ın bağımsız ilerlemesi.
 
 Testlerde gerçek `sleep`, sistem saati veya render FPS kullanılmadı. Monoton saat senaryoları sahte saatle yürütüldü.
 
 ## 4. CI doğrulaması
 
-Nihai uygulama commit'i `f0a0cef7377f11c27385b0aff5d58faf778a08d3` için GitHub Actions run `46662053141` başarılıdır:
+Son kod/test commit'i `b4f5be2228052e73adc579803cb45f1d0076af0e` için GitHub Actions run `46666259262` başarılıdır:
 
 | Yapılandırma | CMake configure | Build | CTest |
 |---|---:|---:|---:|
-| Ubuntu Linux Debug | Başarılı | Başarılı | 125/125 |
+| Ubuntu Linux Debug | Başarılı | Başarılı | 127/127 |
 | Ubuntu Linux Release | Başarılı | Başarılı | 125/125 |
 | Windows MSYS2 UCRT64 Debug | Başarılı | Başarılı | 125/125 |
 | Windows MSYS2 UCRT64 Release | Başarılı | Başarılı | 125/125 |
 
-Toplam: dört yapılandırmada 500 başarılı test çalıştırması. [Nihai uygulama CI kaydı](https://github.com/trippes/eldoria_c-/actions/runs/46662053141).
+Toplam: dört yapılandırmada 508 başarılı test çalıştırması. [Nihai kod/test CI kaydı](https://github.com/trippes/eldoria_c-/actions/runs/46666259262).
 
 Geliştirme sırasında ilk iki CI denemesinde test beklentisi kaynaklı hatalar görüldü: saniye/tick birimi karışıklığı, hedef tick senaryosu ve hata enjeksiyonunun ilk tick'te gerçekleşmesi. Bunlar düzeltildi. Sonraki doğrulamalar ve nihai run başarılıdır; başarısız ilk denemeler saklanmamıştır.
 
@@ -96,10 +99,13 @@ Bütün commit'ler yalnızca `feature/world-time-core` dalına, force push veya 
 8. `09e2713825fdfcd87ba533978e5b3a7e181e64bb` — pipeline erişiminin salt okunur yapılması
 9. `5faaec7d15855980c2d005c2e1da81ad9a7a9122` — aynı tick olaylarının sıralı bağlamla sınıflandırılması
 10. `f0a0cef7377f11c27385b0aff5d58faf778a08d3` — stale istek sonucunda hedef tick'in korunması
+11. `f2a81bee4e479efb08aed96f76b5b0ec337db45d` — istek sınırındaki örneklenmemiş zaman için RED regresyon testleri
+12. `a8156595ee9fab3fa158f0370292047a5bc27182` — istek sınırında monotonic örnekleme ve carry kaybının giderilmesi
+13. `b4f5be2228052e73adc579803cb45f1d0076af0e` — pending event payload'ın eşdeğerlik snapshot/hash testlerine eklenmesi
 
 ## 6. Teknik ikinci inceleme ve bağımsız denetim
 
-Uygulama sonrası ikinci bir kod incelemesi yapıldı; bu inceleme bağımsız denetim değildir. İncelemede ele alınan konular:
+Superpowers `requesting-code-review`, `systematic-debugging`, `test-driven-development` ve `verification-before-completion` becerilerinin kontrol listeleri kullanılarak ek bir salt-okunur kod incelemesi yapıldı. Bu inceleme ayrı bir reviewer ajanı tarafından yürütülmediğinden bağımsız denetim değildir. İncelemede ele alınan konular:
 - WorldClock'un yalnızca Runtime commit'iyle ilerlemesi.
 - Runtime'ın normal/time-skip ortak tick yolu.
 - Scheduler sıralaması, olay yaşam döngüsü ve pipeline fazları.
@@ -111,7 +117,7 @@ Uygulama sonrası ikinci bir kod incelemesi yapıldı; bu inceleme bağımsız d
 
 İncelemede bulunan ve giderilen test/semantik bulguları bu kaydın CI bölümünde belirtilmiştir. Son uygulama CI'sinde engelleyici derleme veya test hatası yoktur.
 
-**Bağımsız denetim:** Bu oturumda Superpowers bağımsız reviewer aracı veya ayrı bir insan/ajan denetçisi erişilebilir değildi. Bu nedenle bağımsız denetim gerçekleştirilmedi. Yapılan ikinci inceleme bağımsız denetim yerine sunulmamaktadır. Bağımsız denetim maddesi bu sınırlamayla açıkça kaydedilmiştir.
+**Bağımsız denetim sınırı:** Superpowers becerileri erişilebilirdi; ancak bu oturumun araç yüzeyinde ayrı reviewer subagent dispatch özelliği bulunmadığından bağımsız reviewer çalıştırılamadı. Yapılan inceleme Superpowers rehberli aynı-oturum kod incelemesidir; bağımsız denetim veya ayrı ajan onayı olarak sunulmaz. Ayrıntılı bulgular [Aşama 6 teknik inceleme raporunda](stage-6-technical-review.md) kayıtlıdır.
 
 ## 7. Açık sınırlar ve kapsam dışı konular
 
@@ -125,10 +131,11 @@ Uygulama sonrası ikinci bir kod incelemesi yapıldı; bu inceleme bağımsız d
 
 ## 8. Nihai teknik değerlendirme
 
-Aşama 6'nın uygulama kapsamı, 27 yeni test, önceki 98 testin korunması, dokümantasyon ve dört zorunlu CI yapılandırması tamamlandı. Nihai uygulama commit'i dört yapılandırmada 125/125 test ile doğrulandı.
+Aşama 6'nın uygulama kapsamı, 29 yeni test, önceki 98 testin korunması, dokümantasyon ve dört zorunlu CI yapılandırması tamamlandı. Son kod/test commit'i dört yapılandırmada 127/127 test ile doğrulandı. İncelemede tespit edilen carry kaybı ve pending event payload test kapsamı bulguları giderildi.
 
 Teknik uygulama sonucu: **başarılı**.
-Bağımsız denetim sonucu: **gerçekleştirilmedi; açıkça kaydedildi**.
+Bağımsız ayrı reviewer sonucu: **çalıştırılamadı; bu nedenle bağımsız denetim iddiası yok**.
+Superpowers rehberli teknik inceleme sonucu: **iki bulgu giderildi; açık kritik/önemli bulgu kalmadı**.
 Resmî aşama kapanışı: **kullanıcı onayı bekliyor**.
 
 Bu kayıt teknik uygulama ve doğrulama kanıtıdır. Aşama 6'nın resmî kapanışı kullanıcı onayı olmadan yapılmayacak; Aşama 7 başlatılmayacaktır.
