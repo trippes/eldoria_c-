@@ -1,18 +1,34 @@
 include(FetchContent)
-FetchContent_Declare(Catch2 GIT_REPOSITORY https://github.com/catchorg/Catch2.git GIT_TAG v3.8.1 GIT_SHALLOW TRUE)
-FetchContent_MakeAvailable(Catch2)
-list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
-add_executable(eldoria_time_tests
- simulation/world_clock_tests.cpp
- simulation/simulation_runtime_tests.cpp
- simulation/simulation_pipeline_tests.cpp
- simulation/deterministic_simulation_tests.cpp
- simulation/simulation_scheduler_tests.cpp
- simulation/scheduled_event_pipeline_tests.cpp
- simulation/world_calendar_tests.cpp
+
+FetchContent_Declare(
+    Catch2
+    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+    GIT_TAG v3.8.1
+    GIT_SHALLOW TRUE
 )
-target_link_libraries(eldoria_time_tests PRIVATE eldoria::simulation Catch2::Catch2WithMain)
+
+FetchContent_MakeAvailable(Catch2)
+
+list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
+
+add_executable(eldoria_time_tests
+    simulation/world_clock_tests.cpp
+    simulation/simulation_runtime_tests.cpp
+    simulation/simulation_pipeline_tests.cpp
+    simulation/deterministic_simulation_tests.cpp
+    simulation/simulation_scheduler_tests.cpp
+    simulation/scheduled_event_pipeline_tests.cpp
+    simulation/world_calendar_tests.cpp
+)
+
+target_link_libraries(eldoria_time_tests
+    PRIVATE
+        eldoria::simulation
+        Catch2::Catch2WithMain
+)
+
 target_compile_features(eldoria_time_tests PRIVATE cxx_std_20)
 set_target_properties(eldoria_time_tests PROPERTIES CXX_EXTENSIONS OFF)
+
 include(Catch)
 catch_discover_tests(eldoria_time_tests)
