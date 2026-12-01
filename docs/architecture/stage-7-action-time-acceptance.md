@@ -3,7 +3,8 @@
 - Depo: `trippes/eldoria_c-`
 - Çalışma dalı: `feature/world-time-core`
 - Plan başlangıç commit'i: `fa8469434619ebfca25828c837d8441b49405776`
-- Uygulama/test commit'i: `fdb1150f2f497c0ef4a40d68b3cdd437cd41003e`
+- Son doğrulanan dal HEAD'i: `d80ff06ea42b24704f9a8f97e4310bd937b9ce3c`
+- Aşama 7 kod/test değişikliklerini içeren commit zinciri, plan başlangıç commit'inden itibaren 23 commit ileridedir.
 - Tarih: 2026-12-01
 - Teknik durum: **Uygulama, otomatik testler, dokümantasyon ve zorunlu CI tamamlandı**
 - Resmî aşama kapanışı: Kullanıcı onayı bekliyor
@@ -59,9 +60,9 @@ Aşama 6 kabul kaydındaki 127 test korunmuştur. Yeni 34 test ile toplam CTest 
 
 **4/4 yapılandırma başarılı**
 
-Son kod/test commit'i `fdb1150f2f497c0ef4a40d68b3cdd437cd41003e` için GitHub Actions çalışması:
+Son doğrulanan dal HEAD'i `d80ff06ea42b24704f9a8f97e4310bd937b9ce3c` için GitHub Actions çalışması:
 
-[C++ CI — Run 46728305286](https://github.com/trippes/eldoria_c-/actions/runs/46728305286)
+[C++ CI — Run 46729138779](https://github.com/trippes/eldoria_c-/actions/runs/46729138779)
 
 | Yapılandırma | Configure | Build | CTest |
 |---|---|---|---:|
@@ -76,10 +77,9 @@ Tüm dört iş başarılı sonuçlandı. Sonuçlar ilgili commit'in CI kayıtlar
 
 - `docs/architecture/stage-7-action-time-design.md`: mimari, lifecycle diyagramı, tick semantiği, deterministik komut/kanal politikası, pipeline transaction akışı, time-skip ve açık kapsam sınırları.
 - Bu kabul kaydı: uygulama, test, CI ve açık sınırlar.
-- Context7 ile Catch2 v3 CMake entegrasyonu, CTest keşfi ve C++20 `std::variant`, `std::span`, map/swap ve checked integer arithmetic kullanımı doğrulandı.
-- Superpowers geliştirme, test, plan yürütme, code-review ve verification rehberleri kullanılarak aynı oturum içinde kontrol yapıldı.
+- Context7 ile Catch2 v3 `Catch2::Catch2WithMain`/`catch_discover_tests`, CMake/CTest `include(CTest)` ve `add_test`, ayrıca C++20 `std::span` ve `std::map::swap` sözleşmeleri kontrol edildi.
 
-**Bağımsız denetim notu:** Ayrı bir reviewer ajanı/bağımsız denetim çalıştırma aracı mevcut değildi. Bu nedenle bağımsız denetim yapılmış gibi raporlanmıyor. Aynı oturumdaki teknik incelemede bulunan faz sırası, WorldClock binding, ActionSystem yaşam döngüsü, terminal outbox rollback ve kritik kesinti varsayılanı sorunları düzeltilip CI ile yeniden doğrulandı.
+**Bağımsız denetim notu:** Bu oturumda Superpowers aracı/bağımsız reviewer ajanı erişilebilir değildi. Dolayısıyla Superpowers denetimi veya bağımsız denetim yapılmış gibi raporlanmıyor. Bunun yerine aynı oturumda uygulamadan ayrı bir son teknik gözden geçirme yapıldı; bulunan WorldClock binding, ActionSystem yaşam döngüsü, terminal outbox rollback, critical interruption varsayılanı ve dokümantasyon doğruluğu konuları düzeltildi ve son dört platform yapılandırmasında yeniden doğrulandı.
 
 ## 6. Açık sınırlar
 
@@ -90,7 +90,7 @@ Tüm dört iş başarılı sonuçlandı. Sonuçlar ilgili commit'in CI kayıtlar
 
 ## 7. Dal ve kapanış disiplini
 
-Çalışma yalnızca `feature/world-time-core` üzerinde yürütüldü. Plan başlangıç commit'inden uygulama/test commit'ine doğrulanan commit zinciri 21 commit ilerledi; karşılaştırmada silinen dosya yoktur. Merge, rebase, cherry-pick, force push veya başka dala geçiş yapılmadı. `main` dalına yazılmadı.
+Çalışma yalnızca `feature/world-time-core` üzerinde yürütüldü. Plan başlangıç commit'inden son doğrulanan HEAD'e commit zinciri 23 commit ilerledi; karşılaştırmada silinen dosya yoktur. Merge, rebase, cherry-pick, force push veya başka dala geçiş yapılmadı. `main` dalına yazılmadı.
 
 Kullanıcı yerel çalışma ağacında değişiklik olmadığını ve doğru dalda bulunduğunu doğruladı. GitHub bağlantısı uzak dalı doğrulayabildi; yerel checkout HEAD/SHA'sı bu bağlantıdan bağımsız olarak okunmadı.
 
