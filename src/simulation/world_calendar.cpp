@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <utility>
 namespace eldoria::simulation { namespace {
-constexpr std::array<std::string_view,12> months{"Averun","Zelvaya","Noryeth","Kavira","Thalune","Merovai","Seyraka","Vunelith","Orzena","Lyravon","Demeru","Qaselya"};
+constexpr std::array<std::string_view,12> canonical_month_names{"Averun","Zelvaya","Noryeth","Kavira","Thalune","Merovai","Seyraka","Vunelith","Orzena","Lyravon","Demeru","Qaselya"};
 constexpr std::array<std::string_view,30> days{"Aruven","Belthir","Cazora","Delyth","Evrani","Feylor","Gaveth","Hyruna","Izelor","Javeth","Koryn","Lethai","Mavora","Neyrin","Othava","Peryth","Qelun","Raveth","Sylora","Tavrin","Uvelis","Voryn","Welyra","Xevora","Ythalen","Zoravi","Alyndor","Brevai","Ceryn","Doveth"};
 std::uint64_t mix(std::uint64_t x) noexcept {x+=0x9E3779B97F4A7C15ULL;x=(x^(x>>30U))*0xBF58476D1CE4E5B9ULL;x=(x^(x>>27U))*0x94D049BB133111EBULL;return x^(x>>31U);}
 std::uint64_t key_hash(std::string_view s) noexcept {std::uint64_t h=14695981039346656037ULL;for(unsigned char c:s){h^=c;h*=1099511628211ULL;}return h;}
@@ -32,7 +32,7 @@ std::uint64_t WorldCalendarDefinition::ticks_per_day() const {
  std::uint64_t n=ticks_per_second;for(std::uint32_t f:{60U,60U,24U}){if(n>std::numeric_limits<std::uint64_t>::max()/f)throw std::overflow_error("ticks-per-day overflow");n*=f;}return n;
 }
 WorldCalendarDefinition WorldCalendarDefinition::standard_eldoria(){
- WorldCalendarDefinition d;d.id="eldoria.standard";for(auto m:months){WorldCalendarMonth item;item.name=m;for(auto day:days)item.day_names.emplace_back(day);d.months.push_back(std::move(item));}
+ WorldCalendarDefinition d;d.id="eldoria.standard";for(auto m:canonical_month_names){WorldCalendarMonth item;item.name=m;for(auto day:days)item.day_names.emplace_back(day);d.months.push_back(std::move(item));}
  d.seasons={{WorldSeason::spring,1,3},{WorldSeason::summer,4,6},{WorldSeason::autumn,7,9},{WorldSeason::winter,10,12}};d.validate();return d;
 }
 WorldCalendar::WorldCalendar(const WorldCalendarDefinition& d,WorldCalendarEpoch e):definition_{d},epoch_{e}{definition_.validate();check_epoch(definition_,epoch_);}
@@ -43,7 +43,7 @@ WorldCalendarDate WorldCalendar::date_at(core::time::WorldTick tick) const {
  const auto start_doy=(std::uint64_t(epoch_.month)-1)*30+std::uint64_t(epoch_.day)-1;
  const auto total=days_elapsed+start_doy+carry,year_add=total/360,doy=total%360;
  if(year_add>std::numeric_limits<std::uint64_t>::max()-epoch_.year)throw std::overflow_error("Calendar year overflow");
- const auto mi=doy/30,di=doy%30, tph=3600ULL*definition_.ticks_per_second,tpm=60ULL*definition_.ticks_per_second;
+ const auto mi=doy/30; const auto di=doy%30; const std::uint64_t tph=3600ULL*definition_.ticks_per_second; const std::uint64_t tpm=60ULL*definition_.ticks_per_second;
  const auto hour=tod/tph,after_h=tod%tph,minute=after_h/tpm,after_m=after_h%tpm,second=after_m/definition_.ticks_per_second,sub=after_m%definition_.ticks_per_second;
  const auto season=definition_.seasons[static_cast<std::size_t>(mi/3)].season;const auto& month=definition_.months[static_cast<std::size_t>(mi)];
  return {epoch_.year+year_add,static_cast<std::uint16_t>(doy+1),static_cast<std::uint8_t>(mi+1),static_cast<std::uint8_t>(di+1),static_cast<std::uint8_t>(hour),static_cast<std::uint8_t>(minute),static_cast<std::uint8_t>(second),static_cast<std::uint8_t>(sub),season,month.name,month.day_names[static_cast<std::size_t>(di)],season_name(season)};
