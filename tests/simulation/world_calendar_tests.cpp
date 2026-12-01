@@ -14,7 +14,7 @@ TEST_CASE("Definition validation rejects invalid month, day, and season data"){
  d=WorldCalendarDefinition::standard_eldoria();d.seasons[2].first_month=8;REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
 }
 TEST_CASE("Tick zero is the instance date and one tick advances one sixtieth second"){
- auto d=WorldCalendarDefinition::standard_eldoria();WorldCalendar c{d,{0,2500,10,30,23,59,59,59}};auto a=c.date_at(0);REQUIRE(a.year==2500);REQUIRE(a.season==WorldSeason::winter);REQUIRE(a.month_name=="Lyravon");auto b=c.date_at(1);REQUIRE(b.year==2501);REQUIRE(b.month==1);REQUIRE(b.day==1);REQUIRE(b.hour==0);REQUIRE(b.tick_in_second==0);REQUIRE(b.season==WorldSeason::spring);
+ auto d=WorldCalendarDefinition::standard_eldoria();WorldCalendar c{d,{0,2500,12,30,23,59,59,59}};auto a=c.date_at(0);REQUIRE(a.year==2500);REQUIRE(a.season==WorldSeason::winter);REQUIRE(a.month_name=="Qaselya");auto b=c.date_at(1);REQUIRE(b.year==2501);REQUIRE(b.month==1);REQUIRE(b.day==1);REQUIRE(b.hour==0);REQUIRE(b.tick_in_second==0);REQUIRE(b.season==WorldSeason::spring);
 }
 TEST_CASE("Month, season, and year boundaries are exact"){
  auto d=WorldCalendarDefinition::standard_eldoria();WorldCalendar c{d,{}};constexpr WorldTick day=5'184'000;
