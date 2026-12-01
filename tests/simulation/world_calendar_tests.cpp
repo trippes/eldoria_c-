@@ -1,12 +1,28 @@
 #include "eldoria/simulation/world_calendar.hpp"
 #include "eldoria/simulation/world_clock.hpp"
+#include "eldoria/simulation/world_instance.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <array>
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <string>
 #include <limits>
 #include <stdexcept>
 using namespace eldoria::simulation;using eldoria::core::time::WorldTick;
+
+namespace
+{
+WorldCalendarDefinition standard_calendar()
+{
+    const std::string path = std::string{ELDORIA_SOURCE_DIR} + "/content/calendars/eldoria.standard.v1.calendar";
+    std::ifstream input{path};
+    if (!input) throw std::runtime_error{"Could not open standard Eldoria calendar asset: " + path};
+    return load_world_calendar_definition(input);
+}
+} // namespace
 TEST_CASE("Standard calendar contains the fixed 12 months and 30 named days"){
- auto d=WorldCalendarDefinition::standard_eldoria();REQUIRE(d.months.size()==12);REQUIRE(d.ticks_per_day()==5'184'000);REQUIRE(d.months[0].name=="Averun");REQUIRE(d.months[11].name=="Qaselya");REQUIRE(d.months[0].day_names[0]=="Aruven");REQUIRE(d.months[0].day_names[29]=="Doveth");REQUIRE(d.months[11].day_names[0]=="Aruven");
+ auto d=standard_calendar();REQUIRE(d.months.size()==12);REQUIRE(d.ticks_per_day()==5'184'000);REQUIRE(d.months[0].name=="Averun");REQUIRE(d.months[11].name=="Qaselya");REQUIRE(d.months[0].day_names[0]=="Aruven");REQUIRE(d.months[0].day_names[29]=="Doveth");REQUIRE(d.months[11].day_names[0]=="Aruven");
 }
 TEST_CASE("Definition validation rejects invalid month, day, and season data"){
  auto d=WorldCalendarDefinition::standard_eldoria();d.months.pop_back();REQUIRE_THROWS_AS(d.validate(),std::invalid_argument);
@@ -60,4 +76,56 @@ TEST_CASE("Day and clock-unit boundaries advance without losing ticks"){
 
 TEST_CASE("WorldCalendar keeps a validated immutable definition snapshot"){
  auto definition=WorldCalendarDefinition::standard_eldoria();WorldCalendar calendar{definition,{}};definition.months[0].name="Mutated";definition.months[0].day_names[0]="MutatedDay";auto date=calendar.date_at(0);REQUIRE(date.month_name=="Averun");REQUIRE(date.day_name=="Aruven");
+}
+
+
+TEST_CASE("Versioned calendar asset is loaded from data and rejects malformed records")
+{
+    const auto definition = standard_calendar();
+    REQUIRE(definition.id == "eldoria.standard");
+    REQUIRE(definition.version == 1);
+    REQUIRE(definition.months.size() == 12);
+    REQUIRE(definition.months[0].day_names.size() == 30);
+
+    std::istringstream malformed{
+        "ELDORIA_CALENDAR|1|bad|1|60|60|60|24\\n"
+        "SEASON|spring|1|3\\n"
+    };
+    REQUIRE_THROWS_AS(load_world_calendar_definition(malformed), std::invalid_argument);
+}
+
+TEST_CASE("Definition rejects a changed day-name cycle across months")
+{
+    auto definition = standard_calendar();
+    definition.months[1].day_names[0] = "DifferentDay";
+    REQUIRE_THROWS_AS(definition.validate(), std::invalid_argument);
+}
+
+TEST_CASE("WorldDefinition is shared while each WorldInstance owns its epoch and clock")
+{
+    auto definition = std::make_shared<const WorldDefinition>(standard_calendar());
+    WorldInstance summer{definition, WorldCalendarEpoch{0, 1500, 4, 1}};
+    WorldInstance winter{definition, WorldCalendarEpoch{0, 2500, 10, 1}};
+
+    REQUIRE(summer.world_clock().now() == 0);
+    REQUIRE(winter.world_clock().now() == 0);
+    REQUIRE(&summer.definition() == definition.get());
+    REQUIRE(&winter.definition() == definition.get());
+    REQUIRE(summer.calendar_epoch().year == 1500);
+    REQUIRE(winter.calendar_epoch().year == 2500);
+
+    const auto summer_date = summer.calendar().date_at(summer.world_clock().now());
+    const auto winter_date = winter.calendar().date_at(winter.world_clock().now());
+    REQUIRE(summer_date.season == WorldSeason::summer);
+    REQUIRE(winter_date.season == WorldSeason::winter);
+    REQUIRE(summer_date.year == 1500);
+    REQUIRE(winter_date.year == 2500);
+}
+
+TEST_CASE("New WorldInstance rejects nonzero starting tick and invalid epoch")
+{
+    auto definition = std::make_shared<const WorldDefinition>(standard_calendar());
+    REQUIRE_THROWS_AS((WorldInstance{definition, WorldCalendarEpoch{1, 1500, 1, 1}}), std::invalid_argument);
+    REQUIRE_THROWS_AS((WorldInstance{definition, WorldCalendarEpoch{0, 0, 1, 1}}), std::invalid_argument);
+    REQUIRE_THROWS_AS((WorldInstance{nullptr, WorldCalendarEpoch{0, 1500, 1, 1}}), std::invalid_argument);
 }
