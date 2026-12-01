@@ -41,6 +41,7 @@ stateDiagram-v2
     [*] --> accepted
     accepted --> running: ilk action fazı
     accepted --> cancelled: iptal komutu
+    accepted --> interrupted: açık kesinti komutu
     accepted --> failed: aktör geçersiz
     running --> completed: hedef/ilerleme koşulu
     running --> interrupted: açık kesinti veya critical policy
