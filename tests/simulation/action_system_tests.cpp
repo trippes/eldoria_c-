@@ -1,4 +1,5 @@
 #include "eldoria/simulation/action_system_pipeline.hpp"
+#include "eldoria/simulation/action_system_persistence.hpp"
 #include "eldoria/simulation/simulation_runtime.hpp"
 #include "eldoria/simulation/time_skip_controller.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -676,4 +677,49 @@ TEST_CASE("WorldTick maximum duration remains representable at tick zero")
         ActorId{1},fixed("maximum",std::numeric_limits<WorldTick>::max()));
     REQUIRE(request.accepted); REQUIRE(request.action_id->value==1);
     REQUIRE(pipeline.actions().find(*request.action_id)->target_tick==std::numeric_limits<WorldTick>::max());
+}
+
+
+TEST_CASE("ActionSystem continuation restores definitions through the registry")
+{
+    auto world_definition = make_world_definition();
+    WorldInstance original_world{world_definition, {}};
+    ActionSystem original{original_world};
+    original.register_actor(ActorId{41});
+    auto definition = fixed("persisted.action", 8);
+    const auto accepted = original.request_action(ActorId{41}, definition,
+        ActionPayload{1, {std::byte{0x31}}});
+    REQUIRE(accepted.accepted);
+    REQUIRE(original.request_cancel(*accepted.action_id, "save_boundary"));
+    const auto snapshot = ActionSystemPersistence::snapshot(original);
+    REQUIRE(snapshot.instances.size() == 1);
+    REQUIRE(snapshot.commands.size() == 1);
+
+    WorldInstance restored_world{world_definition, {}};
+    ActionSystem restored{restored_world};
+    ActionDefinitionRegistry registry;
+    registry.register_definition(definition);
+    ActionSystemPersistence::restore(restored, snapshot, registry);
+    const auto restored_view = restored.find(*accepted.action_id);
+    REQUIRE(restored_view.has_value());
+    REQUIRE(restored_view->definition_id == "persisted.action");
+    REQUIRE(restored_view->payload.bytes == std::vector<std::byte>{std::byte{0x31}});
+    REQUIRE(ActionSystemPersistence::snapshot(restored).commands.size() == 1);
+}
+
+TEST_CASE("ActionSystem continuation rejects missing definitions without mutating staging")
+{
+    auto world_definition = make_world_definition();
+    WorldInstance original_world{world_definition, {}};
+    ActionSystem original{original_world};
+    original.register_actor(ActorId{7});
+    const auto accepted = original.request_action(ActorId{7}, fixed("missing.definition", 3));
+    REQUIRE(accepted.accepted);
+    const auto snapshot = ActionSystemPersistence::snapshot(original);
+    WorldInstance staging_world{world_definition, {}};
+    ActionSystem staging{staging_world};
+    ActionDefinitionRegistry empty_registry;
+    REQUIRE_THROWS_AS(ActionSystemPersistence::restore(staging, snapshot, empty_registry),
+        std::invalid_argument);
+    REQUIRE(ActionSystemPersistence::snapshot(staging).instances.empty());
 }

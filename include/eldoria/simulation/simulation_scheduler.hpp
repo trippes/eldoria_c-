@@ -205,7 +205,7 @@ public:
         std::set<std::uint64_t> sequences;
         std::uint64_t max_id = 0, max_sequence = 0;
         for (const auto& event : state.pending_events) {
-            if (!event.id || event.payload.schema_version == 0 || event.event_type.empty()
+            if (event.id.value == 0 || event.payload.schema_version == 0 || event.event_type.empty()
                 || !ids.insert(event.id.value).second
                 || !sequences.insert(event.order.stable_sequence).second
                 || (state.has_committed_tick && event.order.scheduled_tick <= state.last_committed_tick))
