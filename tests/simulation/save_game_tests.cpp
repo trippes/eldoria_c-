@@ -14,6 +14,8 @@ TEST_CASE("Save strings reject invalid UTF-8")
 {
     auto save = sample();
     save.runtime.faulted = true;
-    save.runtime.fault_message = std::string{"\\xC0\\xAF", 2};
+    save.runtime.fault_message = std::string(2, ' ');
+    save.runtime.fault_message[0] = static_cast<char>(0xC0);
+    save.runtime.fault_message[1] = static_cast<char>(0xAF);
     REQUIRE_THROWS_AS(encode(save), std::invalid_argument);
 }
