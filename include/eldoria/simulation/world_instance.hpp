@@ -34,6 +34,11 @@ public:
         static_cast<void>(calendar());
     }
 
+    WorldInstance(const WorldInstance&) = delete;
+    WorldInstance& operator=(const WorldInstance&) = delete;
+    WorldInstance(WorldInstance&&) = delete;
+    WorldInstance& operator=(WorldInstance&&) = delete;
+
     [[nodiscard]] WorldClock& world_clock() noexcept { return world_clock_; }
     [[nodiscard]] const WorldClock& world_clock() const noexcept { return world_clock_; }
 
