@@ -111,7 +111,7 @@ Gelecekteki sistemler için `SnapshotParticipant` sözleşmesi:
 - restore için staging nesnesi üreten doğrulama/restore fonksiyonu;
 - canonical sıralama ve duplicate ID reddi.
 
-Bu aşamada sahte Entity/NPC/Population provider'ı oluşturulmaz. Bilinmeyen zorunlu participant reddedilir; opsiyonel/ignore edilebilir provider kavramı bu sürümde yoktur.
+Bu aşamada sahte Entity/NPC/Population provider'ı oluşturulmaz. Bilinmeyen zorunlu participant reddedilir. `required=false` olan bilinmeyen kayıtlar staging participant olarak etkinleştirilmez; opaque payload olarak korunur ve sonraki snapshot'a aynen taşınır. Aynı ID için bir factory daha sonra kullanılabilir hale gelirse kayıt normal schema doğrulamasından geçirilerek restore edilir.
 
 ## 9. TimeSkip güvenli sınırı
 
