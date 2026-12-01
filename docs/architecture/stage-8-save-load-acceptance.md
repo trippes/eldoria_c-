@@ -46,6 +46,7 @@ Testler aşağıdaki davranışları kapsar:
 - SaveGame encoder artık tekil string/payload limitlerinin yanında toplam serialized buffer boyutunu yazım sırasında sınırlar; çok sayıda geçerli küçük kayıtla toplam boyut limitinin aşılması halinde bellek büyümesi 64 MiB üstüne taşınmadan hata verir.
 - `WorldSession::restore` doğrudan `SaveGame` nesnesiyle çağrıldığında da aynı genel SaveGame doğrulamasını uygular. Dosya decode yolunu atlayan çağrılar desteklenmeyen schema/protocol veya geçersiz metadata ile oturum kuramaz.
 - Doğrudan restore doğrulaması için negatif test eklendi.
+- `read_file` artık dosya boyutunu yol üzerinden ayrı bir `file_size` çağrısıyla değil, açılmış dosya akışı üzerinden belirler; atomik dosya değiştirme sırasında boyut kontrolü ile okuma hedefinin ayrışması önlenir. Bu sertleştirme son HEAD CI tarafından henüz doğrulanmamıştır.
 
 ## 3. Bilinçli kapsam sınırları
 
