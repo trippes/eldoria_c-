@@ -41,7 +41,51 @@ Eldoria'nın standart takvim modeli aşağıdaki sabit kurallara dayanır:
 
 > En son seni 5. Yılın Bereket Ayı'nın Dolunay Günü'nde görmüştüm.
 
-“Bereket Ayı” ve “Dolunay Günü” örnek adlardır. Nihai 12 ay ve 30 gün adları henüz belirlenmemiştir; adlandırma listesi takvim tanımı kesinleştirilmeden önce karara bağlanacaktır.
+“Bereket Ayı” ve “Dolunay Günü” önceki konuşmada verilen örneklerdir; nihai özel adlar aşağıdaki Eldoria takvim sözlüğüyle belirlenmiştir. Bu adlar kurmaca Eldoria dilinin ilk standart kelime kümesidir. Adlar mevcut bir dilden alıntı olarak tasarlanmamıştır; bütün dünya dillerinde tesadüfi benzerlik bulunmadığı iddiası ise doğrulanmış kabul edilmez.
+
+### 2.1. On iki ay adı
+
+Ay adları yıl içindeki sıralarıyla şöyledir:
+
+| Sıra | Ay adı | Mevsim |
+|---:|---|---|
+| 1 | Averun | İlkbahar |
+| 2 | Zelvaya | İlkbahar |
+| 3 | Noryeth | İlkbahar |
+| 4 | Kavira | Yaz |
+| 5 | Thalune | Yaz |
+| 6 | Merovai | Yaz |
+| 7 | Seyraka | Sonbahar |
+| 8 | Vunelith | Sonbahar |
+| 9 | Orzena | Sonbahar |
+| 10 | Lyravon | Kış |
+| 11 | Demeru | Kış |
+| 12 | Qaselya | Kış |
+
+### 2.2. Otuz gün adı
+
+Her ayda aynı sırayla kullanılan 30 gün adı şöyledir:
+
+| Gün | Özel ad | Gün | Özel ad | Gün | Özel ad |
+|---:|---|---:|---|---:|---|
+| 1 | Aruven | 11 | Koryn | 21 | Uvelis |
+| 2 | Belthir | 12 | Lethai | 22 | Voryn |
+| 3 | Cazora | 13 | Mavora | 23 | Welyra |
+| 4 | Delyth | 14 | Neyrin | 24 | Xevora |
+| 5 | Evrani | 15 | Othava | 25 | Ythalen |
+| 6 | Feylor | 16 | Peryth | 26 | Zoravi |
+| 7 | Gaveth | 17 | Qelun | 27 | Alyndor |
+| 8 | Hyruna | 18 | Raveth | 28 | Brevai |
+| 9 | Izelor | 19 | Sylora | 29 | Ceryn |
+| 10 | Javeth | 20 | Tavrin | 30 | Doveth |
+
+### 2.3. Adlandırma ve kullanım kuralları
+
+- Ay ve gün adları takvim şablonunun sabit verisidir; oturum başlangıcına veya prosedürel dünya üretimine göre değiştirilemez.
+- Gün adları haftanın günleri değildir. Her ayın 1–30 arasındaki tarih sırasını adlandırır; aynı 30 ad her ay yeniden kullanılır.
+- Yazım biçimi, büyük/küçük harf standardı ve telaffuz sözleşmesi oyun verisi ve yerelleştirme katmanında tutarlı uygulanmalıdır.
+- Bu 42 ad, Eldoria kurmaca dilinin başlangıç sözlüğüdür. Gelecekte bu dil genişletilirken mevcut adlar geriye dönük olarak değiştirilmemelidir.
+- Tarih ifadesi örneği: “En son seni 5. Yılın Thalune Ayı'nın Othava Günü'nde görmüştüm.”
 
 ## 3. Zaman çözünürlüğü ve tarih hesabı
 
@@ -77,7 +121,7 @@ Aşama kapsamında sürümlenmiş ve doğrulanabilir bir `WorldCalendarDefinitio
 - Mevsimlerin ay aralıkları ve adları (İlkbahar, Yaz, Sonbahar, Kış).
 - Takvim şablonundan ayrı olarak World Instance için belirlenen başlangıç takvim tarihi (yıl, ay, gün ve gün içi saat bileşenleri) ile bu tarihin bağlandığı başlangıç tick'i.
 
-Standart Eldoria takvimi 12 sabit ay adı ve 30 sabit gün adı tanımlayacaktır. Bu adlar oturumlar arasında değişmez ve prosedürel olarak üretilmez. Takvim kimliği ve sürümü bu sabit şablonun hangi sürümünün kullanıldığını belirler; farklı World Instance'lar aynı adlandırma ve mevsim şablonunu paylaşır.
+Standart Eldoria takvimi bu belgede tanımlanan 12 sabit ay adını ve 30 sabit gün adını kullanacaktır. Bu adlar oturumlar arasında değişmez ve prosedürel olarak üretilmez. Takvim kimliği ve sürümü bu sabit şablonun hangi sürümünün kullanıldığını belirler; farklı World Instance'lar aynı adlandırma ve mevsim şablonunu paylaşır.
 
 Tanım, oluşturulduktan sonra takvim hesaplaması boyunca değişmez kabul edilmelidir. Çalışma anında tanımı sessizce değiştirmek, aynı tick'in farklı tarihler üretmesine yol açmamalıdır.
 
@@ -164,7 +208,7 @@ Aşama kapsamında:
 
 - Takvim veri modeli ve dönüşüm sözleşmesi belgelenir.
 - World Definition / World Instance sahiplik sınırı belgelenir.
-- Standart Eldoria takvim adları, kesinleştirildikten sonra sürümlü takvim verisine eklenir.
+- Bu belgede kesinleştirilen 12 ay ve 30 gün adı sürümlü takvim verisine eklenir.
 - Gerekli mimari belge ve karar kayıtları güncellenir.
 - Ubuntu Linux ve Windows MSYS2 UCRT64 Debug/Release CI yapılandırmalarının tamamında derleme ve testler başarılı olmalıdır.
 
@@ -187,7 +231,7 @@ Aşama 5 ancak aşağıdaki koşulların tamamı karşılandığında teknik ola
 
 1. World Definition tabanlı, kimlikli ve sürümlü takvim tanımı uygulanmış olmalıdır.
 2. 12 ay × 30 gün = 360 gün kuralı doğrulamayla güvence altına alınmalıdır.
-3. 12 ay adı ve 30 gün adı veri olarak tanımlanabilmelidir; adlar kod içine gömülmemelidir.
+3. Averun, Zelvaya, Noryeth, Kavira, Thalune, Merovai, Seyraka, Vunelith, Orzena, Lyravon, Demeru ve Qaselya ay adları ile belgelenen 30 gün adı sürümlü takvim verisinde bulunmalıdır; adlar kod içine gömülmemelidir.
 4. Her World Instance için prosedürel başlangıç takvim tarihi ve başlangıç tick referansı uygulanmış ve belgelenmiş olmalıdır.
 5. Sabit 12 ay adı, 30 gün adı ve dört mevsimin üçer aylık eşlemesi takvim verisinde tanımlanmış olmalıdır; yılın ilk günü İlkbaharın ilk günü, son günü Kışın son günü olmalıdır.
 6. `WorldCalendar`, `WorldTick` değerini taşma güvenli ve deterministik biçimde tarih bileşenlerine dönüştürmelidir.
