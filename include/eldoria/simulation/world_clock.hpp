@@ -7,6 +7,8 @@
 namespace eldoria::simulation
 {
 
+struct ActionSystemTestAccess;
+
 /// Stores the authoritative tick position of one World Instance.
 ///
 /// Reading the clock is public. Advancing it is reserved for
@@ -26,6 +28,7 @@ public:
 
 private:
     friend class SimulationRuntime;
+    friend struct ActionSystemTestAccess;
 
     void advance_to(core::time::WorldTick target_tick)
     {

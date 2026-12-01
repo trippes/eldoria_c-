@@ -232,6 +232,8 @@ struct ActionTerminalEvent final
 /// One deterministic action registry owned by exactly one WorldInstance.
 class ActionSystem final
 {
+    friend struct ActionSystemTestAccess;
+
 public:
     explicit ActionSystem(WorldInstance& world) : world_{world}
     {

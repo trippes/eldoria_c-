@@ -11,6 +11,22 @@
 #include <utility>
 #include <vector>
 
+namespace eldoria::simulation
+{
+struct ActionSystemTestAccess final
+{
+    static void set_world_tick(WorldInstance& world, core::time::WorldTick tick)
+    {
+        world.world_clock_.advance_to(tick);
+    }
+    static void set_next_action_id(ActionSystem& actions, std::uint64_t next)
+    {
+        actions.next_action_id_ = next;
+        actions.action_ids_exhausted_ = false;
+    }
+};
+}
+
 namespace {
 using namespace eldoria::simulation;
 using eldoria::core::time::WorldTick;
@@ -92,6 +108,37 @@ TEST_CASE("Action instances validate and retain versioned payloads")
     REQUIRE(view->definition_version==3);
     REQUIRE(view->payload.schema_version==2);
     REQUIRE(view->payload.bytes==std::vector<std::byte>{std::byte{0x2A},std::byte{0x7F}});
+}
+
+TEST_CASE("Fixed action target overflow is rejected before allocating an ActionId")
+{
+    WorldInstance world{make_world_definition(),{}};
+    ActionSystem actions{world};
+    actions.register_actor(ActorId{1});
+    ActionSystemTestAccess::set_world_tick(
+        world,std::numeric_limits<WorldTick>::max()-1);
+    const auto overflow=actions.request_action(ActorId{1},fixed("overflow",2));
+    REQUIRE_FALSE(overflow.accepted);
+    REQUIRE(overflow.reason=="target_tick_overflow");
+    const auto last=actions.request_action(ActorId{1},fixed("last.tick",1));
+    REQUIRE(last.accepted);
+    REQUIRE(last.action_id->value==1);
+    REQUIRE(actions.find(*last.action_id)->target_tick==std::numeric_limits<WorldTick>::max());
+}
+
+TEST_CASE("ActionId maximum is issued once and then reports exhaustion")
+{
+    WorldInstance world{make_world_definition(),{}};
+    ActionSystem actions{world};
+    actions.register_actor(ActorId{1});
+    ActionSystemTestAccess::set_next_action_id(
+        actions,std::numeric_limits<std::uint64_t>::max());
+    const auto maximum=actions.request_action(ActorId{1},fixed("max.id",1,{"hands"}));
+    REQUIRE(maximum.accepted);
+    REQUIRE(maximum.action_id->value==std::numeric_limits<std::uint64_t>::max());
+    const auto exhausted=actions.request_action(ActorId{1},fixed("after.max",1,{"mind"}));
+    REQUIRE_FALSE(exhausted.accepted);
+    REQUIRE(exhausted.reason=="action_id_exhausted");
 }
 
 TEST_CASE("World Instances sharing one definition have isolated action registries")

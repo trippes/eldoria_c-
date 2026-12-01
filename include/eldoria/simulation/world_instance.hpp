@@ -11,6 +11,7 @@ namespace eldoria::simulation
 {
 
 class ActionSystem;
+struct ActionSystemTestAccess;
 
 /// Minimal time ownership model for one independent World Instance.
 /// The instance owns its authoritative WorldClock and its calendar epoch;
@@ -53,6 +54,7 @@ public:
 
 private:
     friend class ActionSystem;
+    friend struct ActionSystemTestAccess;
     ActionSystem* action_system_{nullptr};
     bool action_system_created_{false};
 
