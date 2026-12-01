@@ -88,8 +88,8 @@ TEST_CASE("Versioned calendar asset is loaded from data and rejects malformed re
     REQUIRE(definition.months[0].day_names.size() == 30);
 
     std::istringstream malformed{
-        "ELDORIA_CALENDAR|1|bad|1|60|60|60|24\\n"
-        "SEASON|spring|1|3\\n"
+        "ELDORIA_CALENDAR|1|bad|1|60|60|60|24\n"
+        "SEASON|spring|1|3\n"
     };
     REQUIRE_THROWS_AS(load_world_calendar_definition(malformed), std::invalid_argument);
 }
