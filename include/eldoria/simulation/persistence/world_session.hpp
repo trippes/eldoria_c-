@@ -3,6 +3,7 @@
 #include "eldoria/simulation/action_system_persistence.hpp"
 #include "eldoria/simulation/persistence/save_game.hpp"
 #include "eldoria/simulation/persistence/snapshot_participant.hpp"
+#include "eldoria/simulation/persistence/deterministic_rng_registry.hpp"
 #include "eldoria/simulation/simulation_runtime.hpp"
 #include "eldoria/simulation/action_system_pipeline.hpp"
 #include <memory>
@@ -22,7 +23,8 @@ public:
  [[nodiscard]] SimulationRuntime& runtime() noexcept{return *runtime_;}
  [[nodiscard]] ActionSystem& actions() noexcept{return pipeline_->actions();}
  [[nodiscard]] SimulationScheduler& scheduler() noexcept{return scheduler_;}
- [[nodiscard]] const std::vector<RngState>& rng_streams() const noexcept{return rng_streams_;}
+ [[nodiscard]] std::vector<RngState> rng_streams() const{return rng_streams_.snapshot();}
+ [[nodiscard]] DeterministicRng& rng_stream(const std::string& id){return rng_streams_.at(id);}
 private:
  WorldSession(std::shared_ptr<const WorldDefinition>,const SaveGame&,EventHandlerRegistry,
   ActionDefinitionRegistry,core::time::MonotonicClock*,SnapshotParticipantRegistry);
@@ -32,7 +34,7 @@ private:
  ActionDefinitionRegistry action_definitions_;
  std::unique_ptr<ActionSystemPipeline> pipeline_;
  std::unique_ptr<SimulationRuntime> runtime_;
- std::vector<RngState> rng_streams_;
+ DeterministicRngStreamRegistry rng_streams_;
  SnapshotParticipantRegistry participant_registry_;
  std::vector<std::unique_ptr<SnapshotParticipant>> participants_;
  std::vector<ParticipantState> opaque_optional_participants_;

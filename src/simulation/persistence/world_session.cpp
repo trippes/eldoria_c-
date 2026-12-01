@@ -1,5 +1,4 @@
 #include "eldoria/simulation/persistence/world_session.hpp"
-#include "eldoria/simulation/deterministic_rng.hpp"
 #include <stdexcept>
 namespace eldoria::simulation::persistence {
 WorldSession::WorldSession(std::shared_ptr<const WorldDefinition> definition,const SaveGame& save,
@@ -29,13 +28,9 @@ WorldSession::WorldSession(std::shared_ptr<const WorldDefinition> definition,con
   scheduler_state.pending_events.push_back({EventId{e.id},e.order,e.event_type,EventPayload{e.payload_schema_version,e.payload}});
  }
  scheduler_.restore_snapshot(scheduler_state);
- for(const auto&r:save.rng_streams){
-  if(r.algorithm_version!=DeterministicRng::algorithm_version)
-   throw std::invalid_argument("Unsupported saved RNG algorithm: "+r.algorithm_version);
-  static_cast<void>(DeterministicRng::from_state({r.state,r.increment}));
- }
+ rng_streams_.restore(save.rng_streams);
  auto restored_participants=participant_registry_.restore(save.participants);
- rng_streams_=save.rng_streams;participants_=std::move(restored_participants.active);
+ participants_=std::move(restored_participants.active);
  opaque_optional_participants_=std::move(restored_participants.opaque_optional);
  pipeline_=std::make_unique<ActionSystemPipeline>(*world_,scheduler_,handlers_);
  ActionSystemPersistence::restore(pipeline_->actions(),save.actions,action_definitions_);
@@ -72,7 +67,7 @@ SaveGame WorldSession::snapshot() const{
  for(const auto&e:scheduler_state.pending_events)save.pending_events.push_back(
   {e.id.value,e.order,e.event_type,e.payload.schema_version,e.payload.bytes});
  save.actions=ActionSystemPersistence::snapshot(pipeline_->actions());
- save.rng_streams=rng_streams_;save.participants=participant_registry_.capture(participants_);
+ save.rng_streams=rng_streams_.snapshot();save.participants=participant_registry_.capture(participants_);
  save.participants.insert(save.participants.end(),opaque_optional_participants_.begin(),opaque_optional_participants_.end());
  return save;
 }
