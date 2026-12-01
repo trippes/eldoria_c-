@@ -2,9 +2,11 @@
 #include "eldoria/core/time/world_tick.hpp"
 #include "eldoria/simulation/deterministic_event_order.hpp"
 #include "eldoria/simulation/action_system_persistence.hpp"
+#include "eldoria/simulation/persistence/persistence_error.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 #ifndef ELDORIA_VERSION
@@ -34,4 +36,7 @@ struct SaveGame final {
 [[nodiscard]] SaveGame decode(const std::vector<std::byte>&);
 void write_atomic(const std::filesystem::path&,const SaveGame&);
 [[nodiscard]] SaveGame read_file(const std::filesystem::path&);
+struct SaveGameReadResult final { std::optional<SaveGame> save; PersistenceStatus status; };
+[[nodiscard]] SaveGameReadResult try_read_file(const std::filesystem::path&) noexcept;
+[[nodiscard]] PersistenceStatus try_write_atomic(const std::filesystem::path&,const SaveGame&) noexcept;
 }

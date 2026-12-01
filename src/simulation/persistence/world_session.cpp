@@ -78,6 +78,19 @@ void WorldSessionSlot::save(const std::filesystem::path&path) const{
  if(!active_)throw std::logic_error("No active WorldSession to save");
  write_atomic(path,active_->snapshot());
 }
+PersistenceStatus WorldSessionSlot::try_save(const std::filesystem::path&path) const noexcept{
+ try{save(path);return {};}catch(const std::system_error&e){return {PersistenceErrorCode::io_failure,e.what()};}catch(const std::invalid_argument&e){return {PersistenceErrorCode::invalid_save,e.what()};}catch(const std::logic_error&e){return {PersistenceErrorCode::unsafe_boundary,e.what()};}catch(const std::exception&e){return {PersistenceErrorCode::restore_failure,e.what()};}
+}
+PersistenceStatus WorldSessionSlot::try_load(const std::filesystem::path&path,
+ std::shared_ptr<const WorldDefinition> definition,EventHandlerRegistry handlers,
+ ActionDefinitionRegistry action_definitions,core::time::MonotonicClock* monotonic_clock,
+ SnapshotParticipantRegistry participant_registry) noexcept{
+ try{load(path,std::move(definition),std::move(handlers),std::move(action_definitions),monotonic_clock,std::move(participant_registry));return {};}
+ catch(const std::system_error&e){return {PersistenceErrorCode::io_failure,e.what()};}
+ catch(const std::invalid_argument&e){return {PersistenceErrorCode::invalid_save,e.what()};}
+ catch(const std::logic_error&e){return {PersistenceErrorCode::unsafe_boundary,e.what()};}
+ catch(const std::exception&e){return {PersistenceErrorCode::restore_failure,e.what()};}
+}
 void WorldSessionSlot::load(const std::filesystem::path&path,
  std::shared_ptr<const WorldDefinition> definition,EventHandlerRegistry handlers,
  ActionDefinitionRegistry action_definitions,core::time::MonotonicClock* monotonic_clock,

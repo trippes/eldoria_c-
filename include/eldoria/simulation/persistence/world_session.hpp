@@ -17,6 +17,10 @@ public:
   EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
   core::time::MonotonicClock* monotonic_clock=nullptr,
   SnapshotParticipantRegistry participant_registry={});
+ [[nodiscard]] PersistenceStatus try_load(const std::filesystem::path& path,
+  std::shared_ptr<const WorldDefinition> definition,EventHandlerRegistry handlers,
+  ActionDefinitionRegistry action_definitions,core::time::MonotonicClock* monotonic_clock=nullptr,
+  SnapshotParticipantRegistry participant_registry={}) noexcept;
  [[nodiscard]] SaveGame snapshot() const;
  [[nodiscard]] WorldInstance& world() noexcept{return *world_;}
  [[nodiscard]] const WorldInstance& world() const noexcept{return *world_;}
@@ -48,6 +52,7 @@ public:
  [[nodiscard]] WorldSession* get() noexcept{return active_.get();}
  [[nodiscard]] const WorldSession* get() const noexcept{return active_.get();}
  void save(const std::filesystem::path& path) const;
+ [[nodiscard]] PersistenceStatus try_save(const std::filesystem::path& path) const noexcept;
  void load(const std::filesystem::path& path,std::shared_ptr<const WorldDefinition> definition,
   EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
   core::time::MonotonicClock* monotonic_clock=nullptr,
