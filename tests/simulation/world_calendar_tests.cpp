@@ -9,6 +9,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <type_traits>
 #include <limits>
 #include <stdexcept>
 using namespace eldoria::simulation;using eldoria::core::time::WorldTick;
@@ -23,6 +24,10 @@ WorldCalendarDefinition standard_calendar()
     return load_world_calendar_definition(input);
 }
 } // namespace
+
+static_assert(!std::is_copy_constructible_v<WorldInstance>);
+static_assert(!std::is_move_constructible_v<WorldInstance>);
+
 TEST_CASE("Standard calendar contains the fixed 12 months and 30 named days"){
  auto d=standard_calendar();REQUIRE(d.months.size()==12);REQUIRE(d.ticks_per_day()==5'184'000);REQUIRE(d.months[0].name=="Averun");REQUIRE(d.months[11].name=="Qaselya");REQUIRE(d.months[0].day_names[0]=="Aruven");REQUIRE(d.months[0].day_names[29]=="Doveth");REQUIRE(d.months[11].day_names[0]=="Aruven");
 }
@@ -148,4 +153,20 @@ TEST_CASE("WorldInstance calendar follows only Runtime-committed WorldClock tick
     REQUIRE(date.month == 4);
     REQUIRE(date.day == 1);
     REQUIRE(date.tick_in_second == 1);
+}
+
+TEST_CASE("Procedural epoch can initialize a WorldInstance at tick zero")
+{
+    auto definition = std::make_shared<const WorldDefinition>(standard_calendar());
+    const auto epoch = make_procedural_calendar_epoch(
+        definition->calendar_definition(), 2026, "campaign-01", {2500, 2500});
+    WorldInstance instance{definition, epoch};
+
+    REQUIRE(instance.world_clock().now() == 0);
+    const auto date = instance.calendar().date_at(0);
+    REQUIRE(date.year == 2500);
+    REQUIRE(date.month >= 1);
+    REQUIRE(date.month <= 12);
+    REQUIRE(date.day >= 1);
+    REQUIRE(date.day <= 30);
 }
