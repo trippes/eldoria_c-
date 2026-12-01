@@ -49,7 +49,7 @@ Kritik olay kesintisi varsayılan değildir. ActionDefinition varsayılan olarak
 
 Yeni Catch2 test dosyası: `tests/simulation/action_system_tests.cpp`
 
-<badge color="success">34 yeni test</badge> <badge color="success">161 toplam CTest</badge>
+**34 yeni test** · **161 toplam CTest**
 
 34 yeni test; tanım/payload doğrulaması, kimlik güvenliği ve taşma, WorldInstance izolasyonu, tek ActionSystem yaşam döngüsü, sabit/değişken süre sınırları, terminal tekilleştirme, kanal kapasitesi, komut sıralaması, critical interruption, stale actor, callback güvenliği, rollback/fail-stop, pause, time-skip segment sınırı ve normal/time-skip eşdeğerliğini kapsar.
 
@@ -57,11 +57,11 @@ Aşama 6 kabul kaydındaki 127 test korunmuştur. Yeni 34 test ile toplam CTest 
 
 ## 4. Zorunlu CI
 
-<badge color="success">4/4 yapılandırma başarılı</badge>
+**4/4 yapılandırma başarılı**
 
 Son kod/test commit'i `fdb1150f2f497c0ef4a40d68b3cdd437cd41003e` için GitHub Actions çalışması:
 
-[ C++ CI — Run 46728305286 ](https://github.com/trippes/eldoria_c-/actions/runs/46728305286)
+[C++ CI — Run 46728305286](https://github.com/trippes/eldoria_c-/actions/runs/46728305286)
 
 | Yapılandırma | Configure | Build | CTest |
 |---|---|---|---:|
