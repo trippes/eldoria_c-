@@ -77,3 +77,20 @@ Bağımsız bir insan/ayrı ajan kod denetimi bu çalışma oturumunda gerçekle
 ### Teknik kabul sonucu
 
 Takvim veri modeli, sabit sözlük, epoch sahipliği, deterministik dönüşüm, taşma/sınır güvenliği, otomatik testler, dokümantasyon ve dört zorunlu CI kapısı başarıyla tamamlanmıştır. Bağımsız denetim yapılmadığı açıkça kaydedilmiştir. Bu kayıt Aşama 5'in teknik uygulama kabulünü gösterir; Aşama 6'ya geçiş için ayrıca kullanıcı kararı gerekir.
+
+## 8. Son teknik inceleme kaydı
+
+- İnceleme tarihi: 2026-12-01
+- İncelenen dal: `feature/world-time-core`
+- İncelenen HEAD: `77e7aaddee7176b32913caefe132bc24b7198aa5`
+- Kapsam: Aşama 5 planı, ADR-0006, takvim tanımı ve parser, epoch/tick dönüşümü, WorldDefinition/WorldInstance sahipliği, WorldClock/SimulationRuntime sınırı, otomatik testler ve önceki bulguların düzeltmeleri.
+- Sonuç: İncelenen uygulamada yeni bir engelleyici hesaplama, sahiplik veya mimari ihlal tespit edilmedi. Önceki iki bulgunun (WorldDefinition assignment değişmezliği ve mevsim etiketlerinin veriye taşınması) düzeltildiği doğrulandı.
+- C++ unsigned aritmetik ve sıfıra bölme davranışı, C++ Reference (cppreference) belgeleriyle karşılaştırıldı.
+- Son CI: [GitHub Actions run #46653330811](https://github.com/trippes/eldoria_c-/actions/runs/46653330811)
+  - Ubuntu Debug: başarılı — 98/98 CTest
+  - Ubuntu Release: başarılı — 98/98 CTest
+  - Windows MSYS2 UCRT64 Debug: başarılı — 98/98 CTest
+  - Windows MSYS2 UCRT64 Release: başarılı — 98/98 CTest
+- Teknik inceleme sonucu: engelleyici bulgu yok.
+- Bağımsız denetim durumu: Ayrı bir insan/ajan tarafından bağımsız kod denetimi gerçekleştirilmedi. Bu inceleme uygulama sonrası teknik incelemedir ve bağımsız denetim yerine geçmez.
+- Bu kayıt yalnızca teknik inceleme ve doğrulama kanıtını günceller; Aşama 5'in resmî kapanış kararı ve Aşama 6'ya geçiş kullanıcı onayına bağlıdır.
