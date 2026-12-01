@@ -22,6 +22,7 @@ add_executable(eldoria_time_tests
     simulation/time_skip_tests.cpp
     simulation/action_system_tests.cpp
     simulation/save_game_tests.cpp
+    simulation/world_session_tests.cpp
 )
 
 target_link_libraries(eldoria_time_tests
