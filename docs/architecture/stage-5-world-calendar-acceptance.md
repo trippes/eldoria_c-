@@ -1,23 +1,56 @@
-# Aşama 5 — Dünya Takvimi Uygulama Kaydı
+# Aşama 5 — Dünya Takvimi Uygulama ve Kabul Kaydı
 
-## Veri sözleşmesi ve sahiplik
+## 1. Sürümlü takvim verisi
 
-`WorldCalendarDefinition` sabit takvim şablonunu (kimlik, sürüm, zaman oranları, sıralı aylar, 30 gün adı ve mevsim aralıkları) taşır. Standart Eldoria şablonu 12 ay, ay başına 30 gün, yıl başına 360 gün ve 90 günlük dört mevsim içerir.
+Standart takvim şablonu kaynak kodundaki sabit isim dizilerinden yüklenmez. Tek doğruluk kaynağı:
 
-`WorldCalendarEpoch` her World Instance'a ait başlangıç eşlemesidir: başlangıç tick'i, yıl/ay/gün ve gün içi saat. WorldTick 0 varsayılan başlangıç tick'idir ve instance başlangıç tarihini temsil eder. Genel WorldDefinition/WorldInstance sınıfları mevcut depoda henüz bulunmadığından bu aşama yalnızca bağımsız epoch sözleşmesini sağlar; ileride epoch WorldInstance tarafından sahiplenilmelidir. Takvim şablonu WorldDefinition kapsamındadır.
+`content/calendars/eldoria.standard.v1.calendar`
 
-## Dönüşüm ve hata davranışı
+Dosya, `ELDORIA_CALENDAR` başlık kaydıyla format sürümünü, takvim kimliğini, takvim sürümünü ve 60/60/60/24 zaman oranlarını taşır. Dört `SEASON` kaydı mevsim aralıklarını, on iki `MONTH` kaydı ise sıralı ay adını ve aynı sıradaki otuz gün adını taşır. `load_world_calendar_definition(std::istream&)` dosyayı doğrulayarak `WorldCalendarDefinition` üretir. Bilinmeyen kayıtlar, eksik alanlar, yinelenen başlıklar, eksik ay/mevsim kayıtları ve geçersiz sayısal alanlar açık hata verir.
 
-1 saniye 60 tick, dakika 3.600 tick, saat 216.000 tick, gün 5.184.000 tick'tir. Dönüşüm epoch tick'inden güvenli fark alır; tamsayı bölme/kalan işlemleriyle gün, ay, mevsim, yıl ve gün içi saati hesaplar. Kayan nokta, sistem saati ve bekleme kullanılmaz. Yıl/ay/gün 1 tabanlıdır. Geçersiz tanım/epoch ve epoch öncesi tick açık hata verir; temsil edilemeyen yıl taşma hatası verir.
+Takvim tanımı kimlik ve sürüm taşır. Standart Eldoria verisi 12 ay × 30 gün = 360 gün kuralını, dört adet 90 günlük mevsimi ve değişmez ay/gün sözlüğünü uygular. Gün adları her ayda aynı 30 elemanlı sıralı döngüdür; doğrulama bu eşitliği zorunlu kılar.
 
-## Prosedürel başlangıç
+## 2. World Definition ve World Instance sahipliği
 
-`make_procedural_calendar_epoch` dünya seed'i, kararlı instance anahtarı ve yıl aralığından başlangıç epoch'u üretir. Aynı girdiler aynı sonucu verir. Farklı instance'lar bağımsız anahtar ve epoch kullanır. Algoritma değişikliği world-generation sürüm değişikliği gerektirir.
+- `WorldDefinition` takvim şablonunu sahiplenir. Takvim tanımı oluşturulurken doğrulanır ve salt okunur erişim sunar.
+- `WorldInstance` paylaşılan `std::shared_ptr<const WorldDefinition>` referansını, kendi `WorldClock` örneğini ve kendi `WorldCalendarEpoch` değerini sahiplenir.
+- Yeni World Instance için `WorldTick = 0` başlangıç tick'idir. Yeni instance epoch'u sıfır dışı başlangıç tick'iyle oluşturulamaz.
+- Aynı WorldDefinition birden fazla instance tarafından paylaşılabilir; başlangıç epoch'ları ve WorldClock örnekleri birbirinden bağımsızdır.
+- `WorldInstance::calendar()` salt okunur tarih projeksiyonu oluşturur. `WorldClock` ilerletme yetkisi yine yalnızca `SimulationRuntime` üzerindedir.
 
-## Mimari sınırlar
+Bu iki model bu aşamada yalnızca zaman/takvim sahipliğini ifade eden minimal modellerdir; genel dünya içeriği, bölge, varlık veya persistence modeli değildir.
 
-WorldClock tek zaman otoritesidir; SimulationRuntime tek ilerletme yetkilisidir. WorldCalendar yalnızca tick'i yorumlar ve WorldClock'u değiştirmez. SDL3 bağımlılığı eklenmemiştir. Save/load ve genel dünya modeli uygulaması kapsam dışıdır.
+## 3. Tick'ten takvime dönüşüm
 
-## Test kapsamı
+Bir saniye 60 tick, dakika 3.600 tick, saat 216.000 tick ve gün 5.184.000 tick'tir. Yıl 360 gündür; her ay 30 gün, her mevsim 90 gündür. Kullanıcıya sunulan yıl, ay ve gün indeksleri 1 tabanlıdır.
 
-Catch2/CTest testleri sözlük ve takvim yapısını, ay/mevsim/yıl sınırlarını, gün içi saat devrini, tick 0 ve sıfır dışı epoch'u, çok yıllı dönüşümü, instance bağımsızlığını, prosedürel deterministik başlangıcı, geçersiz veriyi ve uint64 yıl sınırını kapsar. Gerçek sleep veya sistem saati kullanılmaz.
+`WorldCalendar` tanımın doğrulanmış değer kopyasını ve instance epoch'unu saklar. `date_at(tick)` önce `try_subtract` ile epoch farkını güvenli hesaplar; ardından tamsayı bölme/kalan işlemleriyle gün, yıl, ay, mevsim ve gün içi saati üretir. Kayan nokta, sistem saati, bekleme veya bağımsız sayaç kullanılmaz. Sonuçtaki ay/gün/mevsim etiketleri sahipli `std::string` değerleridir; takvim nesnesinin ömrüne bağlı dangling view oluşmaz.
+
+Epoch öncesi tick, geçersiz tanım/epoch ve temsil edilemeyen yıl açık exception ile raporlanır. Tick/year aritmetiği sessiz sarma yapmaz.
+
+## 4. Prosedürel başlangıç tarihi
+
+`make_procedural_calendar_epoch`, dünya seed'i, kararlı instance anahtarı, yıl aralığı ve başlangıç tick girdilerinden deterministik epoch üretir. Aynı girdiler aynı epoch'u verir. Yeni World Instance oluşturulurken epoch'un başlangıç tick'i 0 olmalıdır. Başlangıç tarihi WorldDefinition'a değil, WorldInstance'a aittir.
+
+## 5. Mimari sınırlar
+
+`WorldClock` instance başına tek dünya zamanı otoritesidir. `SimulationRuntime` tek ilerletme yetkilisidir. `WorldCalendar` ve `WorldInstance::calendar()` saati ilerletmez veya değiştirmez. Takvim yalnızca mevcut tick'i yorumlar. SDL3/grafik bağımlılığı yoktur. Save/load ve migration Aşama 8 kapsamındadır.
+
+## 6. Otomatik test kapsamı
+
+Catch2/CTest testleri:
+- 12 ay ve 30 gün adının tam sırası; her ayda aynı gün adı döngüsü,
+- 360 günlük yıl, 90 günlük mevsimler ve bütün ay/mevsim/yıl sınırları,
+- tick 0, bir tick, gün içi saat sınırları, gün/ay/mevsim/yıl ve çok yıllı ilerleme,
+- farklı başlangıç tarihleriyle bağımsız World Instance'lar,
+- aynı girdilerle deterministik prosedürel epoch,
+- hatalı/eksik takvim veri kayıtları, geçersiz epoch ve yıl/tick sınırları,
+- WorldClock'un takvim sorgusu nedeniyle değişmemesi.
+
+Testler gerçek sleep veya sistem saati kullanmaz; kontrollü tick ve sabit takvim asset'i kullanır.
+
+## 7. CI ve teknik kabul kaydı
+
+Zorunlu CI matrisi Ubuntu Debug, Ubuntu Release, Windows MSYS2 UCRT64 Debug ve Windows MSYS2 UCRT64 Release yapılandırmalarından oluşur. Her yapılandırmada CMake configure, build ve CTest başarılı olmalıdır.
+
+Nihai CI run, commit SHA, test toplamı ve bağımsız denetim sonucu son doğrulama tamamlandıktan sonra bu kayda eklenir. Bağımsız denetim yapılmadıysa açıkça yapılmadı olarak raporlanır.
