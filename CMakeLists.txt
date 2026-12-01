@@ -32,7 +32,7 @@ target_link_libraries(eldoria_simulation
     PUBLIC eldoria::core
 )
 target_compile_features(eldoria_simulation PUBLIC cxx_std_20)
-target_compile_definitions(eldoria_simulation PUBLIC ELDORIA_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(eldoria_simulation PUBLIC "ELDORIA_VERSION=\\\"${PROJECT_VERSION}\\\"")
 
 set_target_properties(eldoria_simulation PROPERTIES
     CXX_EXTENSIONS OFF
