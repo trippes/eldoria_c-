@@ -59,6 +59,9 @@ Testler aşağıdaki davranışları kapsar:
 
 - Mevcut workflow matrisi korunmuştur: Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release.
 - Başlangıç tabanı commit'i `c72d7cf2580fe77a99c47a22b5d1520dc84e09da` için dört CI işi başarılıydı.
+- `278ff9f8a19c220ec83ca0529c387f5d5e8e1833` HEAD'inde run `46752933709` dört işin tamamını yaklaşık 2 saniyede `failure` ile bitirdi. GitHub Jobs API'sinde her iş `runner_id: 0`, boş `runner_name`, `steps: []` olarak görünüyor; log indirme endpoint'i `404 BlobNotFound` döndürüyor. Failed jobs rerun (attempt 2) aynı dört işi aynı şekilde runner atanmadan sonlandırdı.
+- Bu bulgu, derleme/test komutlarının çalışmadığını gösterir; bu CI sonucu kaynak kodu derleme hatası olarak yorumlanamaz. Muhtemel engel GitHub-hosted runner dispatch aşamasında, örneğin private-repository Actions kotası/harcama limiti veya hesap/depo Actions politikasıdır. Bağlı GitHub API erişimi hesap faturalandırma ve tüm Actions policy ayarlarını göstermediği için kök neden doğrulanmış değildir.
+- GitHub Status geçmişinde Aralık 2026 için raporlanmış bir Actions olayı görünmüyor. Runner atanmadan biten işler için kod değişikliği yapmak yerine önce hesap/depo Actions erişimi ve Billing & plans / Actions usage / spending limit kontrol edilmelidir.
 - Commit `8ea987b8b9d22817fce09151d0dad03c9824d291` için dört CI işi başarılıdır; Ubuntu Debug test çıktısı 186/186 testin geçtiğini doğrular.
 - Producer-version ve structured-status eklemelerini içeren sonraki HEAD için GitHub Actions işleri anında `failure` ile sonuçlandı; job step/log kaydı üretilemedi. Bu nedenle bu eklemeler CI tarafından henüz doğrulanmış değildir. En güncel HEAD için 4/4 yeşil sonuç kapanış ön koşuludur.
 - Context7 üzerinden C++20, CMake ve Catch2 dokümantasyon başlıkları kontrol edilmiştir.
