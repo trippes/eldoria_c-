@@ -235,3 +235,25 @@ TEST_CASE("Pending event snapshots expose canonical immutable value order")
     REQUIRE(pending[1].id == second);
     REQUIRE(pending[2].id == late);
 }
+
+
+TEST_CASE("Scheduler continuation snapshots restore pending events and identity counters")
+{
+    SimulationScheduler source;
+    const auto first = source.schedule(12, -3, "world.spawn", EventPayload{1, {std::byte{0x21}}}, 0);
+    static_cast<void>(source.schedule(15, 2, "world.despawn", {}, 0));
+    const auto snapshot = source.snapshot();
+    SimulationScheduler restored;
+    restored.restore_snapshot(snapshot);
+    REQUIRE(restored.pending_events().size() == 2);
+    REQUIRE(restored.pending_events().front().id == first);
+    const auto next = restored.schedule(18, 0, "world.spawn", {}, 0);
+    REQUIRE(next.value > snapshot.pending_events.back().id.value);
+}
+
+TEST_CASE("Scheduler refuses continuation snapshots during an active tick")
+{
+    SimulationScheduler scheduler;
+    scheduler.begin_tick(1);
+    REQUIRE_THROWS_AS(scheduler.snapshot(), std::logic_error);
+}

@@ -220,3 +220,14 @@ TEST_CASE("Versioned calendar asset accepts Windows CRLF line endings")
     REQUIRE(definition.months[11].name == "Qaselya");
     REQUIRE(definition.day_names[29] == "Doveth");
 }
+
+
+TEST_CASE("WorldInstance restore factory rebuilds its authoritative clock at saved tick")
+{
+    auto definition = std::make_shared<const WorldDefinition>(standard_calendar());
+    const WorldCalendarEpoch epoch{0, 2500, 12, 30, 23, 59, 59, 59};
+    auto restored = WorldInstance::restore(definition, epoch, 1234);
+    REQUIRE(restored->world_clock().now() == 1234);
+    REQUIRE(restored->calendar_epoch().year == 2500);
+    REQUIRE(restored->calendar().date_at(1234).year >= 2500);
+}

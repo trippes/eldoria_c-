@@ -459,3 +459,29 @@ TEST_CASE("Pause and resume preserve fractional remainder and ignore pause durat
 
     REQUIRE(runtime.pending_ticks() == 2);
 }
+
+
+TEST_CASE("Runtime continuation restore preserves carry and resets monotonic baseline")
+{
+    WorldClock clock;
+    FakeMonotonicClock real_time;
+    SimulationRuntime runtime{clock, real_time};
+    real_time.set_time(5'000'000'000ULL);
+    runtime.restore_state({17, 250'000'000ULL, false, false, {}});
+    REQUIRE(runtime.pending_ticks() == 17);
+    REQUIRE(real_time.now_nanoseconds() == 5'000'000'000ULL);
+    real_time.set_time(5'500'000'000ULL);
+    REQUIRE(runtime.accumulate_from_monotonic_clock() == 30);
+    REQUIRE(runtime.pending_ticks() == 47);
+}
+
+TEST_CASE("Faulted runtime continuation cannot be restored to healthy")
+{
+    WorldClock clock;
+    SimulationRuntime runtime{clock};
+    runtime.restore_state({0, 0, false, true, "commit failure"});
+    REQUIRE(runtime.is_faulted());
+    REQUIRE(runtime.fault_message() == "commit failure");
+    REQUIRE_THROWS_AS(runtime.restore_state({0, 0, false, false, {}}), std::logic_error);
+    REQUIRE(runtime.is_faulted());
+}
