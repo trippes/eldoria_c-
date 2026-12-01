@@ -46,7 +46,7 @@ WorldCalendarDate WorldCalendar::date_at(core::time::WorldTick tick) const {
  const auto mi=doy/30; const auto di=doy%30; const std::uint64_t tph=3600ULL*definition_.ticks_per_second; const std::uint64_t tpm=60ULL*definition_.ticks_per_second;
  const auto hour=tod/tph,after_h=tod%tph,minute=after_h/tpm,after_m=after_h%tpm,second=after_m/definition_.ticks_per_second,sub=after_m%definition_.ticks_per_second;
  const auto season=definition_.seasons[static_cast<std::size_t>(mi/3)].season;const auto& month=definition_.months[static_cast<std::size_t>(mi)];
- return {epoch_.year+year_add,static_cast<std::uint16_t>(doy+1),static_cast<std::uint8_t>(mi+1),static_cast<std::uint8_t>(di+1),static_cast<std::uint8_t>(hour),static_cast<std::uint8_t>(minute),static_cast<std::uint8_t>(second),static_cast<std::uint8_t>(sub),season,month.name,month.day_names[static_cast<std::size_t>(di)],season_name(season)};
+ return {epoch_.year+year_add,static_cast<std::uint16_t>(doy+1),static_cast<std::uint8_t>(mi+1),static_cast<std::uint8_t>(di+1),static_cast<std::uint8_t>(hour),static_cast<std::uint8_t>(minute),static_cast<std::uint8_t>(second),static_cast<std::uint8_t>(sub),season,month.name,month.day_names[static_cast<std::size_t>(di)],std::string{season_name(season)}};
 }
 WorldCalendarEpoch make_procedural_calendar_epoch(const WorldCalendarDefinition& d,std::uint64_t seed,std::string_view key,ProceduralCalendarStartRange range,core::time::WorldTick start_tick){
  d.validate();if(key.empty()||!range.minimum_year||range.maximum_year<range.minimum_year)throw std::invalid_argument("Invalid procedural calendar inputs");
