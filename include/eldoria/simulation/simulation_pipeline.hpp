@@ -12,6 +12,8 @@
 namespace eldoria::simulation
 {
 
+class WorldClock;
+
 /// Exact fixed simulation duration: one sixtieth of a second.
 using SimulationStep = std::chrono::duration<
     std::uint64_t,
@@ -90,6 +92,12 @@ class SimulationPipeline
 {
 public:
     virtual ~SimulationPipeline() = default;
+
+    /// Optional World Instance clock binding; null means the pipeline is unbound.
+    [[nodiscard]] virtual const WorldClock* world_clock_binding() const noexcept
+    {
+        return nullptr;
+    }
 
     /// Registers a system. Lower priority values run first; ties are resolved
     /// by ascending stable ID. Duplicate IDs and invalid descriptors throw.

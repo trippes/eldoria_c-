@@ -25,20 +25,26 @@ SimulationRuntime::SimulationRuntime(
 
 SimulationRuntime::SimulationRuntime(
     WorldClock& world_clock,
-    SimulationPipeline& pipeline) noexcept
+    SimulationPipeline& pipeline)
     : world_clock_{world_clock}
     , pipeline_{&pipeline}
 {
+    if (pipeline.world_clock_binding() != nullptr
+        && pipeline.world_clock_binding() != &world_clock_)
+        throw std::invalid_argument{"SimulationPipeline is bound to a different WorldInstance clock"};
 }
 
 SimulationRuntime::SimulationRuntime(
     WorldClock& world_clock,
     SimulationPipeline& pipeline,
-    core::time::MonotonicClock& monotonic_clock) noexcept
+    core::time::MonotonicClock& monotonic_clock)
     : world_clock_{world_clock}
     , pipeline_{&pipeline}
     , monotonic_clock_{&monotonic_clock}
 {
+    if (pipeline.world_clock_binding() != nullptr
+        && pipeline.world_clock_binding() != &world_clock_)
+        throw std::invalid_argument{"SimulationPipeline is bound to a different WorldInstance clock"};
 }
 
 core::time::WorldTick SimulationRuntime::accumulate_elapsed(

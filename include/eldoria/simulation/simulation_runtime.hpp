@@ -26,10 +26,10 @@ public:
     explicit SimulationRuntime(WorldClock& world_clock) noexcept;
     SimulationRuntime(
         WorldClock& world_clock,
-        core::time::MonotonicClock& monotonic_clock) noexcept;
+        core::time::MonotonicClock& monotonic_clock);
     SimulationRuntime(
         WorldClock& world_clock,
-        SimulationPipeline& pipeline) noexcept;
+        SimulationPipeline& pipeline);
     SimulationRuntime(
         WorldClock& world_clock,
         SimulationPipeline& pipeline,

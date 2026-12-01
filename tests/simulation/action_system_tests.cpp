@@ -103,6 +103,18 @@ TEST_CASE("World Instances sharing one definition have isolated action registrie
     REQUIRE(a.snapshot().size()==1); REQUIRE(b.snapshot().empty());
 }
 
+TEST_CASE("ActionSystemPipeline rejects a Runtime bound to another WorldClock")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ActionSystemPipeline pipeline{world,scheduler,handlers};
+    WorldClock unrelated_clock;
+    REQUIRE_THROWS_AS((SimulationRuntime{unrelated_clock,pipeline}),std::invalid_argument);
+    SimulationRuntime valid_runtime{world.world_clock(),pipeline};
+    REQUIRE(world.world_clock().now()==0);
+}
+
 TEST_CASE("ActionSystem is registered in the canonical action pipeline phase")
 {
     WorldInstance world{make_world_definition(),{}};

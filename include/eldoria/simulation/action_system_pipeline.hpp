@@ -22,6 +22,7 @@ public:
         : ScheduledEventPipeline{
             scheduler, handlers, std::move(commit_callback),
             std::move(critical_event_classifier)}
+        , world_{world}
         , actions_{world}
     {
         register_system(
@@ -31,6 +32,11 @@ public:
                 actions_.prepare_tick(context, critical_before_actions_);
                 return PipelineOperationResult::success();
             });
+    }
+
+    [[nodiscard]] const WorldClock* world_clock_binding() const noexcept override
+    {
+        return &world_.world_clock();
     }
 
     [[nodiscard]] ActionSystem& actions() noexcept { return actions_; }
@@ -78,6 +84,7 @@ public:
     }
 
 private:
+    WorldInstance& world_;
     ActionSystem actions_;
     bool critical_before_actions_{false};
 };
