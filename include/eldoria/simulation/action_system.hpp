@@ -184,25 +184,39 @@ struct ActionInstanceView final
 class ActionSystem final
 {
 public:
-    explicit ActionSystem(WorldInstance& world) noexcept : world_{world} {}
+    explicit ActionSystem(WorldInstance& world) : world_{world}
+    {
+        if (world_.action_system_ != nullptr)
+            throw std::logic_error{"A WorldInstance can own only one ActionSystem"};
+        world_.action_system_ = this;
+    }
+
+    ~ActionSystem()
+    {
+        if (world_.action_system_ == this) world_.action_system_ = nullptr;
+    }
 
     ActionSystem(const ActionSystem&) = delete;
     ActionSystem& operator=(const ActionSystem&) = delete;
+    ActionSystem(ActionSystem&&) = delete;
+    ActionSystem& operator=(ActionSystem&&) = delete;
 
     void register_actor(ActorId actor)
     {
         ensure_mutable();
         if (!actor) throw std::invalid_argument{"ActorId zero is invalid"};
         if (!actors_.emplace(actor, true).second)
-            throw std::logic_error{"ActorId is already registered in this WorldInstance"};
+            throw std::logic_error{"ActorId has already been used in this WorldInstance"};
     }
 
     void unregister_actor(ActorId actor)
     {
         ensure_mutable();
-        if (actors_.erase(actor) == 0)
+        const auto found = actors_.find(actor);
+        if (found == actors_.end() || !found->second)
             throw std::invalid_argument{"ActorId is not registered in this WorldInstance"};
-        // Existing actions are failed deterministically on the next committed tick.
+        // Retain the ID as retired so it cannot be rebound to a different actor.
+        found->second = false;
     }
 
     void set_channel_capacity(ActorId actor, std::string channel, std::uint32_t capacity)
@@ -229,7 +243,8 @@ public:
         ActorId actor, std::shared_ptr<const ActionDefinition> definition)
     {
         ensure_mutable();
-        if (!actor || actors_.find(actor) == actors_.end())
+        const auto actor_entry = actors_.find(actor);
+        if (!actor || actor_entry == actors_.end() || !actor_entry->second)
             return {false, std::nullopt, "actor_not_registered"};
         if (!definition) return {false, std::nullopt, "missing_action_definition"};
         for (const auto& channel : definition->channels())
@@ -347,7 +362,8 @@ public:
             {
                 static_cast<void>(id);
                 if (!is_active(item.lifecycle)) continue;
-                if (actors_.find(item.actor) == actors_.end())
+                const auto actor_entry = actors_.find(item.actor);
+                if (actor_entry == actors_.end() || !actor_entry->second)
                 {
                     terminal(item, ActionLifecycle::failed, "actor_not_registered");
                     continue;
@@ -358,6 +374,7 @@ public:
                     && item.definition->interruption_policy()
                         == ActionCriticalInterruptionPolicy::interrupt)
                 {
+                    item.last_processed_tick = context.target_tick;
                     terminal(item, ActionLifecycle::interrupted, "critical_event");
                     continue;
                 }
@@ -444,7 +461,8 @@ private:
 
     void require_actor(ActorId actor) const
     {
-        if (!actor || actors_.find(actor) == actors_.end())
+        const auto found = actors_.find(actor);
+        if (!actor || found == actors_.end() || !found->second)
             throw std::invalid_argument{"ActorId is not registered in this WorldInstance"};
     }
 

@@ -10,6 +10,8 @@
 namespace eldoria::simulation
 {
 
+class ActionSystem;
+
 /// Minimal time ownership model for one independent World Instance.
 /// The instance owns its authoritative WorldClock and its calendar epoch;
 /// its immutable WorldDefinition may be shared with other instances.
@@ -50,6 +52,9 @@ public:
     }
 
 private:
+    friend class ActionSystem;
+    ActionSystem* action_system_{nullptr};
+
     [[nodiscard]] static WorldCalendar make_calendar(
         const std::shared_ptr<const WorldDefinition>& definition,
         const WorldCalendarEpoch& epoch)

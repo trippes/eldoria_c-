@@ -49,8 +49,11 @@ TEST_CASE("Actor IDs are strong, nonzero and registered per World Instance")
 {
     auto definition=make_world_definition(); WorldInstance world{definition,{}};
     ActionSystem actions{world};
+    REQUIRE_THROWS_AS((ActionSystem{world}),std::logic_error);
     REQUIRE_THROWS_AS(actions.register_actor(ActorId{0}),std::invalid_argument);
     actions.register_actor(ActorId{4});
+    REQUIRE_THROWS_AS(actions.register_actor(ActorId{4}),std::logic_error);
+    actions.unregister_actor(ActorId{4});
     REQUIRE_THROWS_AS(actions.register_actor(ActorId{4}),std::logic_error);
     REQUIRE_FALSE(actions.request_action(ActorId{5},fixed("unknown.actor",1)).accepted);
 }
@@ -134,7 +137,9 @@ TEST_CASE("Critical due events interrupt opted-in actions in the same tick")
     SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
     const auto request=pipeline.actions().request_action(ActorId{1},fixed("interrupt.critical",8));
     tick(runtime); REQUIRE(handled==1); REQUIRE(scheduler.state(event)==ScheduledEventState::completed);
-    REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::interrupted);
+    const auto interrupted = pipeline.actions().find(*request.action_id);
+    REQUIRE(interrupted->lifecycle==ActionLifecycle::interrupted);
+    REQUIRE(interrupted->last_processed_tick==1);
 }
 
 TEST_CASE("Critical events respect the action interruption policy")
