@@ -148,3 +148,25 @@ TEST_CASE("WorldSession rejects unsupported RNG algorithms during staging")
     REQUIRE_THROWS_AS(WorldSession::restore(definition(), save, {}, {}),
         std::invalid_argument);
 }
+
+
+TEST_CASE("WorldSessionSlot non-throwing load reports I/O failure and preserves active state")
+{
+    const auto path = std::filesystem::temp_directory_path()
+        / "eldoria-stage8-structured-slot.save";
+    std::error_code ignored;
+    std::filesystem::remove(path, ignored);
+    WorldSessionSlot slot;
+    const auto missing = slot.try_load(path, definition(), {}, {});
+    REQUIRE(missing.code == PersistenceErrorCode::io_failure);
+    REQUIRE(slot.get() == nullptr);
+
+    write_atomic(path, initial_save());
+    REQUIRE(slot.try_load(path, definition(), {}, {}).succeeded());
+    auto* active = slot.get();
+    const auto invalid = slot.try_load(path, definition(), {}, {}, nullptr,
+        SnapshotParticipantRegistry{});
+    REQUIRE(invalid.succeeded());
+    REQUIRE(slot.get() == active);
+    std::filesystem::remove(path, ignored);
+}

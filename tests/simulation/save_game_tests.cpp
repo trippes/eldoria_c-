@@ -42,3 +42,19 @@ TEST_CASE("Version one golden binary fixture remains readable and canonical")
     REQUIRE(save.world_tick == 0);
     REQUIRE(encode(save) == bytes);
 }
+
+
+TEST_CASE("Non-throwing persistence APIs expose structured error codes")
+{
+    const auto missing = std::filesystem::temp_directory_path()
+        / "eldoria-stage8-structured-missing.save";
+    const auto read = try_read_file(missing);
+    REQUIRE_FALSE(read.status.succeeded());
+    REQUIRE(read.status.code == PersistenceErrorCode::io_failure);
+
+    auto invalid = sample();
+    invalid.runtime.fractional_tick_numerator = 1'000'000'000ULL;
+    const auto write = try_write_atomic(missing, invalid);
+    REQUIRE_FALSE(write.succeeded());
+    REQUIRE(write.code == PersistenceErrorCode::invalid_save);
+}
