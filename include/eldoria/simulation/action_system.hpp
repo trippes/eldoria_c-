@@ -382,6 +382,8 @@ public:
     [[nodiscard]] std::vector<ActionTerminalEvent> drain_terminal_events()
     {
         ensure_mutable();
+        if (tick_checkpoint_)
+            throw std::logic_error{"Terminal events cannot be drained during a tick transaction"};
         std::vector<ActionTerminalEvent> result;
         result.swap(committed_terminal_events_);
         return result;
@@ -499,6 +501,43 @@ private:
         prepared_ = false;
     }
 
+    /// Captures every mutable action-system value before the first tick phase.
+    /// Mutations made by event/world systems are therefore reversible on phase failure.
+    void begin_tick_transaction()
+    {
+        if (tick_checkpoint_)
+            throw std::logic_error{"ActionSystem tick transaction is already active"};
+        tick_checkpoint_.emplace(TickCheckpoint{
+            actors_, channel_capacities_, instances_, commands_,
+            committed_terminal_events_, next_action_id_, action_ids_exhausted_,
+            next_command_sequence_, command_sequences_exhausted_
+        });
+    }
+
+    /// Called only after the enclosing scheduler/world commit has succeeded.
+    void commit_tick_transaction() noexcept
+    {
+        tick_checkpoint_.reset();
+    }
+
+    /// Restores all action mutations made by a failed tick without throwing.
+    void rollback_tick_transaction() noexcept
+    {
+        rollback_tick();
+        if (!tick_checkpoint_) return;
+
+        actors_.swap(tick_checkpoint_->actors);
+        channel_capacities_.swap(tick_checkpoint_->channel_capacities);
+        instances_.swap(tick_checkpoint_->instances);
+        commands_.swap(tick_checkpoint_->commands);
+        committed_terminal_events_.swap(tick_checkpoint_->committed_terminal_events);
+        next_action_id_ = tick_checkpoint_->next_action_id;
+        action_ids_exhausted_ = tick_checkpoint_->action_ids_exhausted;
+        next_command_sequence_ = tick_checkpoint_->next_command_sequence;
+        command_sequences_exhausted_ = tick_checkpoint_->command_sequences_exhausted;
+        tick_checkpoint_.reset();
+    }
+
 private:
     enum class CommandKind : std::uint8_t { cancel, interrupt };
     struct Command final
@@ -520,6 +559,19 @@ private:
         core::time::WorldTick last_processed_tick;
         std::uint64_t progress;
         std::string terminal_reason;
+    };
+
+    struct TickCheckpoint final
+    {
+        std::map<ActorId, bool> actors;
+        std::map<ActorId, std::map<std::string, std::uint32_t, std::less<>>> channel_capacities;
+        std::map<ActionId, Instance> instances;
+        std::vector<Command> commands;
+        std::vector<ActionTerminalEvent> committed_terminal_events;
+        std::uint64_t next_action_id;
+        bool action_ids_exhausted;
+        std::uint64_t next_command_sequence;
+        bool command_sequences_exhausted;
     };
 
     [[nodiscard]] static bool is_active(ActionLifecycle state) noexcept
@@ -660,6 +712,7 @@ private:
     std::uint64_t next_command_sequence_{1};
     bool command_sequences_exhausted_{false};
     bool prepared_{false};
+    std::optional<TickCheckpoint> tick_checkpoint_;
 };
 
 } // namespace eldoria::simulation
