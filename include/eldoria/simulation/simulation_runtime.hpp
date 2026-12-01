@@ -26,14 +26,14 @@ public:
     explicit SimulationRuntime(WorldClock& world_clock) noexcept;
     SimulationRuntime(
         WorldClock& world_clock,
-        core::time::MonotonicClock& monotonic_clock);
+        core::time::MonotonicClock& monotonic_clock) noexcept;
     SimulationRuntime(
         WorldClock& world_clock,
         SimulationPipeline& pipeline);
     SimulationRuntime(
         WorldClock& world_clock,
         SimulationPipeline& pipeline,
-        core::time::MonotonicClock& monotonic_clock) noexcept;
+        core::time::MonotonicClock& monotonic_clock);
 
     /// Accumulates elapsed real time. Fractional and whole ticks are carried.
     /// While paused, elapsed time is ignored.
