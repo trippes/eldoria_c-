@@ -1,6 +1,7 @@
 #include "eldoria/simulation/persistence/save_game.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
+using namespace eldoria::simulation;
 using namespace eldoria::simulation::persistence;
 namespace { SaveGame sample(){SaveGame s;s.calendar_definition_id="eldoria.standard";s.world_tick=120;s.runtime.pending_ticks=4;s.runtime.fractional_tick_numerator=123;s.pending_events.push_back({1,{130,-2,3},"world.spawn",1,{std::byte{0x42}}});s.rng_streams.push_back({"world.main","pcg32-xsh-rr-v1",9,3});s.actions.actors.push_back({ActorId{8},true});s.actions.instances.push_back({ActionId{1},ActorId{8},"test.action",1,ActionPayload{1,{std::byte{0x55}}},ActionLifecycle::running,0,5,1,2,{}});s.actions.next_action_id=2;s.participants.push_back({"world.extra",1,true,{std::byte{0x11}}});return s;} }
 TEST_CASE("Canonical save data round trips and re-encodes identically"){auto a=encode(sample());auto b=decode(a);REQUIRE(encode(b)==a);REQUIRE(b.world_tick==120);REQUIRE(b.pending_events.size()==1);REQUIRE(b.rng_streams.front().state==9);REQUIRE(b.actions.instances.size()==1);REQUIRE(b.actions.instances.front().payload.bytes.front()==std::byte{0x55});}
