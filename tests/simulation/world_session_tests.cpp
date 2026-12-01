@@ -168,7 +168,7 @@ TEST_CASE("WorldSessionSlot non-throwing load reports I/O failure and preserves 
     incompatible.calendar_definition_id = "different.calendar";
     write_atomic(path, incompatible);
     const auto invalid = slot.try_load(path, definition(), {}, {});
-    REQUIRE(invalid.code == PersistenceErrorCode::invalid_save);
+    REQUIRE(invalid.code == PersistenceErrorCode::incompatible_content);
     REQUIRE(slot.get() == active);
     std::filesystem::remove(path, ignored);
 }

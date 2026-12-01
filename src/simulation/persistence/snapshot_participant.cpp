@@ -22,7 +22,7 @@ RestoredParticipants SnapshotParticipantRegistry::restore(const std::vector<Part
    throw std::invalid_argument("Invalid or duplicate participant record");
   const auto factory=factories_.find(state.participant_id);
   if(factory==factories_.end()){
-   if(state.required)throw std::invalid_argument("Required participant factory is unavailable: "+state.participant_id);
+   if(state.required)throw PersistenceException(PersistenceErrorCode::incompatible_content,"Required participant factory is unavailable: "+state.participant_id);
    result.opaque_optional.push_back(state);continue;
   }
   auto participant=factory->second(state.schema_version,state.payload);

@@ -23,7 +23,7 @@ public:
   for(const auto&s:states){
    validate_id(s.stream_id);
    if(s.algorithm_version!=DeterministicRng::algorithm_version)
-    throw std::invalid_argument("Unsupported RNG algorithm: "+s.algorithm_version);
+    throw PersistenceException(PersistenceErrorCode::incompatible_content,"Unsupported RNG algorithm: "+s.algorithm_version);
    if(!staging.emplace(s.stream_id,DeterministicRng::from_state({s.state,s.increment})).second)
     throw std::invalid_argument("Duplicate RNG stream ID");
   }

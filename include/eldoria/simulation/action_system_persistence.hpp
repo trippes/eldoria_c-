@@ -1,5 +1,6 @@
 #pragma once
 #include "eldoria/simulation/action_system.hpp"
+#include "eldoria/simulation/persistence/persistence_error.hpp"
 #include <map>
 #include <set>
 namespace eldoria::simulation {
@@ -65,7 +66,7 @@ public:
     ||i.last_processed_tick>system.world_.world_clock().now())
     throw std::invalid_argument("Invalid saved action instance");
    auto actor=actors.find(i.actor);if(actor==actors.end()||(actor->second==false&&(i.lifecycle==ActionLifecycle::accepted||i.lifecycle==ActionLifecycle::running)))throw std::invalid_argument("Saved action actor reference is invalid");
-   auto definition=registry.resolve(i.definition_id,i.definition_version);if(!definition||definition->payload_schema_version()!=i.payload.schema_version)throw std::invalid_argument("Saved action definition is unavailable or incompatible");
+   auto definition=registry.resolve(i.definition_id,i.definition_version);if(!definition||definition->payload_schema_version()!=i.payload.schema_version)throw persistence::PersistenceException(persistence::PersistenceErrorCode::incompatible_content,"Saved action definition is unavailable or incompatible");
    switch(i.lifecycle){case ActionLifecycle::accepted:case ActionLifecycle::running:case ActionLifecycle::completed:case ActionLifecycle::interrupted:case ActionLifecycle::cancelled:case ActionLifecycle::failed:break;default:throw std::invalid_argument("Invalid saved action lifecycle");}
    if(const auto*fixed=std::get_if<FixedActionDuration>(&definition->duration())){
     core::time::WorldTick expected{};

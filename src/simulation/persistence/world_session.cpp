@@ -12,7 +12,7 @@ WorldSession::WorldSession(std::shared_ptr<const WorldDefinition> definition,con
 {
  const auto& calendar=world_->definition().calendar_definition();
  if(calendar.id!=save.calendar_definition_id||calendar.version!=save.calendar_definition_version)
-  throw std::invalid_argument("Save calendar definition does not match the requested WorldDefinition");
+  throw PersistenceException(PersistenceErrorCode::incompatible_content,"Save calendar definition does not match the requested WorldDefinition");
  if((save.world_tick==0&&save.scheduler_has_committed_tick)
    ||(save.world_tick!=0&&(!save.scheduler_has_committed_tick||save.scheduler_last_committed_tick!=save.world_tick)))
   throw std::invalid_argument("World and scheduler committed ticks are inconsistent");
@@ -24,7 +24,7 @@ WorldSession::WorldSession(std::shared_ptr<const WorldDefinition> definition,con
  scheduler_state.has_committed_tick=save.scheduler_has_committed_tick;
  scheduler_state.last_committed_tick=save.scheduler_last_committed_tick;
  for(const auto&e:save.pending_events){
-  if(!handlers_.supports_schema(e.event_type,e.payload_schema_version))throw std::invalid_argument("No compatible event handler registered for saved event type/schema: "+e.event_type);
+  if(!handlers_.supports_schema(e.event_type,e.payload_schema_version))throw PersistenceException(PersistenceErrorCode::incompatible_content,"No compatible event handler registered for saved event type/schema: "+e.event_type);
   scheduler_state.pending_events.push_back({EventId{e.id},e.order,e.event_type,EventPayload{e.payload_schema_version,e.payload}});
  }
  scheduler_.restore_snapshot(scheduler_state);
@@ -87,6 +87,7 @@ PersistenceStatus WorldSessionSlot::try_load(const std::filesystem::path&path,
  SnapshotParticipantRegistry participant_registry) noexcept{
  try{load(path,std::move(definition),std::move(handlers),std::move(action_definitions),monotonic_clock,std::move(participant_registry));return {};}
  catch(const std::system_error&e){return {PersistenceErrorCode::io_failure,e.what()};}
+ catch(const PersistenceException&e){return {e.code(),e.what()};}
  catch(const std::invalid_argument&e){return {PersistenceErrorCode::invalid_save,e.what()};}
  catch(const std::logic_error&e){return {PersistenceErrorCode::unsafe_boundary,e.what()};}
  catch(const std::exception&e){return {PersistenceErrorCode::restore_failure,e.what()};}
