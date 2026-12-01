@@ -2,6 +2,7 @@
 #include "eldoria/core/time/monotonic_clock.hpp"
 #include "eldoria/simulation/action_system_persistence.hpp"
 #include "eldoria/simulation/persistence/save_game.hpp"
+#include "eldoria/simulation/persistence/snapshot_participant.hpp"
 #include "eldoria/simulation/simulation_runtime.hpp"
 #include "eldoria/simulation/action_system_pipeline.hpp"
 #include <memory>
@@ -13,7 +14,8 @@ public:
  [[nodiscard]] static std::unique_ptr<WorldSession> restore(
   std::shared_ptr<const WorldDefinition> definition,const SaveGame& save,
   EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
-  core::time::MonotonicClock* monotonic_clock=nullptr);
+  core::time::MonotonicClock* monotonic_clock=nullptr,
+  SnapshotParticipantRegistry participant_registry={});
  [[nodiscard]] SaveGame snapshot() const;
  [[nodiscard]] WorldInstance& world() noexcept{return *world_;}
  [[nodiscard]] const WorldInstance& world() const noexcept{return *world_;}
@@ -23,7 +25,7 @@ public:
  [[nodiscard]] const std::vector<RngState>& rng_streams() const noexcept{return rng_streams_;}
 private:
  WorldSession(std::shared_ptr<const WorldDefinition>,const SaveGame&,EventHandlerRegistry,
-  ActionDefinitionRegistry,core::time::MonotonicClock*);
+  ActionDefinitionRegistry,core::time::MonotonicClock*,SnapshotParticipantRegistry);
  std::unique_ptr<WorldInstance> world_;
  SimulationScheduler scheduler_;
  EventHandlerRegistry handlers_;
@@ -31,7 +33,9 @@ private:
  std::unique_ptr<ActionSystemPipeline> pipeline_;
  std::unique_ptr<SimulationRuntime> runtime_;
  std::vector<RngState> rng_streams_;
- std::vector<ParticipantState> participants_;
+ SnapshotParticipantRegistry participant_registry_;
+ std::vector<std::unique_ptr<SnapshotParticipant>> participants_;
+ std::vector<ParticipantState> opaque_optional_participants_;
 };
 /// Swaps the active session only after file decode and complete staging restore succeed.
 class WorldSessionSlot final {
@@ -41,7 +45,8 @@ public:
  void save(const std::filesystem::path& path) const;
  void load(const std::filesystem::path& path,std::shared_ptr<const WorldDefinition> definition,
   EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
-  core::time::MonotonicClock* monotonic_clock=nullptr);
+  core::time::MonotonicClock* monotonic_clock=nullptr,
+  SnapshotParticipantRegistry participant_registry={});
 private: std::unique_ptr<WorldSession> active_;
 };
 } // namespace eldoria::simulation::persistence

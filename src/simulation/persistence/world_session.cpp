@@ -4,11 +4,12 @@
 namespace eldoria::simulation::persistence {
 WorldSession::WorldSession(std::shared_ptr<const WorldDefinition> definition,const SaveGame& save,
  EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
- core::time::MonotonicClock* monotonic_clock)
+ core::time::MonotonicClock* monotonic_clock,SnapshotParticipantRegistry participant_registry)
  :world_{WorldInstance::restore(std::move(definition),
    WorldCalendarEpoch{0,save.calendar_year,save.month,save.day,save.hour,save.minute,save.second,save.tick_in_second},
    save.world_tick)},
-  handlers_{std::move(handlers)},action_definitions_{std::move(action_definitions)}
+  handlers_{std::move(handlers)},action_definitions_{std::move(action_definitions)},
+  participant_registry_{std::move(participant_registry)}
 {
  const auto& calendar=world_->definition().calendar_definition();
  if(calendar.id!=save.calendar_definition_id||calendar.version!=save.calendar_definition_version)
@@ -33,9 +34,9 @@ WorldSession::WorldSession(std::shared_ptr<const WorldDefinition> definition,con
    throw std::invalid_argument("Unsupported saved RNG algorithm: "+r.algorithm_version);
   static_cast<void>(DeterministicRng::from_state({r.state,r.increment}));
  }
- for(const auto&p:save.participants)if(p.required)
-  throw std::invalid_argument("Required save participant has no registered restore provider: "+p.participant_id);
- rng_streams_=save.rng_streams;participants_=save.participants;
+ auto restored_participants=participant_registry_.restore(save.participants);
+ rng_streams_=save.rng_streams;participants_=std::move(restored_participants.active);
+ opaque_optional_participants_=std::move(restored_participants.opaque_optional);
  pipeline_=std::make_unique<ActionSystemPipeline>(*world_,scheduler_,handlers_);
  ActionSystemPersistence::restore(pipeline_->actions(),save.actions,action_definitions_);
  if(monotonic_clock)runtime_=std::make_unique<SimulationRuntime>(world_->world_clock(),*pipeline_,*monotonic_clock);
@@ -45,9 +46,10 @@ WorldSession::WorldSession(std::shared_ptr<const WorldDefinition> definition,con
 }
 std::unique_ptr<WorldSession> WorldSession::restore(std::shared_ptr<const WorldDefinition> definition,
  const SaveGame& save,EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
- core::time::MonotonicClock* monotonic_clock){
+ core::time::MonotonicClock* monotonic_clock,SnapshotParticipantRegistry participant_registry){
  return std::unique_ptr<WorldSession>{new WorldSession{std::move(definition),save,
-  std::move(handlers),std::move(action_definitions),monotonic_clock}};
+  std::move(handlers),std::move(action_definitions),monotonic_clock,
+  std::move(participant_registry)}};
 }
 SaveGame WorldSession::snapshot() const{
  SaveGame save;const auto& calendar=world_->definition().calendar_definition();
@@ -70,7 +72,9 @@ SaveGame WorldSession::snapshot() const{
  for(const auto&e:scheduler_state.pending_events)save.pending_events.push_back(
   {e.id.value,e.order,e.event_type,e.payload.schema_version,e.payload.bytes});
  save.actions=ActionSystemPersistence::snapshot(pipeline_->actions());
- save.rng_streams=rng_streams_;save.participants=participants_;return save;
+ save.rng_streams=rng_streams_;save.participants=participant_registry_.capture(participants_);
+ save.participants.insert(save.participants.end(),opaque_optional_participants_.begin(),opaque_optional_participants_.end());
+ return save;
 }
 void WorldSessionSlot::save(const std::filesystem::path&path) const{
  if(!active_)throw std::logic_error("No active WorldSession to save");
@@ -78,10 +82,11 @@ void WorldSessionSlot::save(const std::filesystem::path&path) const{
 }
 void WorldSessionSlot::load(const std::filesystem::path&path,
  std::shared_ptr<const WorldDefinition> definition,EventHandlerRegistry handlers,
- ActionDefinitionRegistry action_definitions,core::time::MonotonicClock* monotonic_clock){
+ ActionDefinitionRegistry action_definitions,core::time::MonotonicClock* monotonic_clock,
+ SnapshotParticipantRegistry participant_registry){
  auto decoded=read_file(path);
  auto staging=WorldSession::restore(std::move(definition),decoded,std::move(handlers),
-  std::move(action_definitions),monotonic_clock);
+  std::move(action_definitions),monotonic_clock,std::move(participant_registry));
  active_.swap(staging);
 }
 } // namespace eldoria::simulation::persistence
