@@ -87,6 +87,22 @@ Her ayda aynı sırayla kullanılan 30 gün adı şöyledir:
 - Bu 42 ad, Eldoria kurmaca dilinin başlangıç sözlüğüdür. Gelecekte bu dil genişletilirken mevcut adlar geriye dönük olarak değiştirilmemelidir.
 - Tarih ifadesi örneği: “En son seni 5. Yılın Thalune Ayı'nın Othava Günü'nde görmüştüm.”
 
+### 2.4. Eldoria kurmaca dili için dilsel temel
+
+Bu takvimde kullanılan 12 ay adı ve 30 gün adı, Eldoria'ya özgü kurmaca dilin ilk standart kelime kümesini oluşturur. Bu adlandırma sistemi yalnızca takvim etiketleri olarak görülmemeli; ileride geliştirilecek dilin ses ve yazım geleneğinin başlangıç noktası olarak korunmalıdır.
+
+Şimdilik belirlenen dilsel ilkeler bir tam gramer değil, başlangıç düzeyinde ses-biçim tasarım kurallarıdır:
+
+- Kelimeler, bu sözlükte görülen ünlü-ünsüz dengesi ve hece akışıyla uyumlu biçimde türetilmelidir.
+- Yazımda tutarlı harf-ses ilişkisi hedeflenmelidir; telaffuz ve vurgu kuralları dil tasarımının ileriki çalışmasında açıkça tanımlanacaktır.
+- Yeni kelimeler mevcut 42 adla ses ve biçim bakımından uyumlu olmalı; rastgele harf dizileri olarak üretilmemelidir.
+- Mevcut ay ve gün adları temel sözlük öğeleridir; ileride gramer geliştirilirken geriye dönük olarak değiştirilmemelidir.
+- Henüz çoğul yapısı, isim hâlleri, iyelik, zaman/kip, fiil çekimi, sözdizimi veya türetme ekleri kararlaştırılmış değildir. Bunlar ileride ayrı ve tutarlı bir dil tasarımı çalışmasında belirlenecektir.
+
+Gelecekte bu dil; kutsal metinler, dualar, ilahiler, kehanetler, kadim yazıtlar, hanedan ve kişi adları, coğrafi adlar, unvanlar ve kültürel terimler için ortak dilsel temel olacaktır. Bu tür içerikler oluşturulurken aynı ses-yazım kuralları ve daha sonra kararlaştırılacak gramer kullanılmalıdır. Eldoria dili için üretilecek her yeni özel ad, bu dilin söz varlığına aitmiş gibi tutarlı biçimde tasarlanmalıdır.
+
+Bu bölüm, dilin tam gramerini veya kutsal metinlerin içeriğini Aşama 5 kapsamına almaz; yalnızca takvim adlarının gelecekteki dil tasarımında korunacak başlangıç sözlüğü olduğunu kayda geçirir.
+
 ## 3. Zaman çözünürlüğü ve tarih hesabı
 
 ADR-0005 ve mevcut zaman çekirdeğiyle uyumlu standart zaman ölçeği korunur:
