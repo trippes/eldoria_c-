@@ -164,6 +164,7 @@ TEST_CASE("Committed terminal events are published once and drained once")
     const auto request=pipeline.actions().request_action(ActorId{1},fixed("event.once",1));
     REQUIRE(pipeline.actions().drain_terminal_events().empty());
     tick(runtime);
+    tick(runtime); // An undrained terminal result must survive later commits.
     auto events=pipeline.actions().drain_terminal_events();
     REQUIRE(events.size()==1);
     REQUIRE(events[0].action==*request.action_id);
@@ -263,6 +264,94 @@ TEST_CASE("Variable-duration progress receives exact tick intervals")
     tick(runtime); tick(runtime); tick(runtime);
     REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::completed);
     REQUIRE(intervals==std::vector<std::pair<WorldTick,WorldTick>>{{0,1},{1,2},{2,3}});
+}
+
+TEST_CASE("A regressing variable progress value becomes a failed terminal result")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline};
+    pipeline.actions().register_actor(ActorId{1});
+    auto definition=std::make_shared<const ActionDefinition>("regression",1,
+        VariableActionDuration{[](const ActionProgressContext& c){
+            return ActionProgressResult::success(c.current_progress==0?1:0,false);
+        }},std::vector<std::string>{"mind"});
+    const auto request=pipeline.actions().request_action(ActorId{1},definition);
+    tick(runtime); tick(runtime);
+    const auto result=pipeline.actions().find(*request.action_id);
+    REQUIRE(result->lifecycle==ActionLifecycle::failed);
+    REQUIRE(result->terminal_reason=="progress_regression");
+    const auto events=pipeline.actions().drain_terminal_events();
+    REQUIRE(events.size()==1);
+    REQUIRE(events[0].result==ActionLifecycle::failed);
+}
+
+TEST_CASE("A progress callback exception is converted to a failed action result")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline};
+    pipeline.actions().register_actor(ActorId{1});
+    auto definition=std::make_shared<const ActionDefinition>("callback.exception",1,
+        VariableActionDuration{[](const ActionProgressContext&) -> ActionProgressResult {
+            throw std::runtime_error{"progress exception"};
+        }},std::vector<std::string>{"mind"});
+    const auto request=pipeline.actions().request_action(ActorId{1},definition);
+    tick(runtime);
+    const auto result=pipeline.actions().find(*request.action_id);
+    REQUIRE(result->lifecycle==ActionLifecycle::failed);
+    REQUIRE(result->terminal_reason=="progress exception");
+}
+
+TEST_CASE("Time-skip cancellation preserves already committed action progress")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline};
+    pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("cancel.skip",10));
+    TimeSkipController controller{runtime,pipeline};
+    int probes=0;
+    const auto result=controller.execute(
+        make_time_skip_request(0,5,TimeSkipUnit::seconds),
+        [&probes]{return ++probes>1;});
+    REQUIRE(result.status==TimeSkipStatus::cancelled);
+    REQUIRE(world.world_clock().now()==1);
+    const auto view=pipeline.actions().find(*request.action_id);
+    REQUIRE(view->lifecycle==ActionLifecycle::running);
+    REQUIRE(view->progress==1);
+    REQUIRE(view->last_processed_tick==1);
+}
+
+TEST_CASE("Terminal action outbox entries are rolled back with a failed pipeline phase")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ActionSystemPipeline pipeline{world,scheduler,handlers};
+    bool fail=true;
+    pipeline.register_system({"test.terminal.rollback",TickPhase::post_simulation_events,0},
+        [&fail](const TickContext&){
+            return fail?PipelineOperationResult::failure("injected"):PipelineOperationResult::success();
+        });
+    SimulationRuntime runtime{world.world_clock(),pipeline};
+    pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("terminal.rollback",1));
+    static_cast<void>(runtime.accumulate_elapsed(16'666'667ns));
+    REQUIRE_THROWS_AS(runtime.step_one_tick(),std::runtime_error);
+    REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::accepted);
+    REQUIRE(pipeline.actions().drain_terminal_events().empty());
+    fail=false;
+    REQUIRE(runtime.step_one_tick());
+    const auto events=pipeline.actions().drain_terminal_events();
+    REQUIRE(events.size()==1);
+    REQUIRE(events[0].result==ActionLifecycle::completed);
 }
 
 TEST_CASE("An unregistered actor produces an explicit failed action result")
