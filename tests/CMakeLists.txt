@@ -20,6 +20,7 @@ add_executable(eldoria_time_tests
     simulation/scheduled_event_pipeline_tests.cpp
     simulation/world_calendar_tests.cpp
     simulation/time_skip_tests.cpp
+    simulation/action_system_tests.cpp
 )
 
 target_link_libraries(eldoria_time_tests

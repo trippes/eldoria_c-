@@ -116,7 +116,7 @@ public:
         return checkpoint_;
     }
 
-    [[nodiscard]] std::optional<core::time::WorldTick>
+    [[nodiscard]] virtual std::optional<core::time::WorldTick>
     next_scheduled_tick() const noexcept
     {
         return scheduler_.next_scheduled_tick();
