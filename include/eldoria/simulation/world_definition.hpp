@@ -18,6 +18,9 @@ public:
         calendar_.validate();
     }
 
+    WorldDefinition& operator=(const WorldDefinition&) = delete;
+    WorldDefinition& operator=(WorldDefinition&&) = delete;
+
     [[nodiscard]] const WorldCalendarDefinition& calendar_definition() const noexcept
     {
         return calendar_;
