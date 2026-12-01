@@ -406,6 +406,7 @@ public:
             throw std::invalid_argument{"ActionSystem requires an exact one-tick interval"};
 
         staged_instances_ = instances_;
+        staged_terminal_events_ = committed_terminal_events_;
         prepared_ = true;
         try
         {
