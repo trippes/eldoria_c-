@@ -110,39 +110,37 @@ void WorldCalendarDefinition::validate() const
         throw std::invalid_argument{"Calendar must define exactly 12 months"};
     }
 
+    if (day_names.size() != 30)
+    {
+        throw std::invalid_argument{"Calendar must define exactly 30 day names"};
+    }
+    for (std::size_t day_index = 0; day_index < day_names.size(); ++day_index)
+    {
+        if (day_names[day_index].empty())
+        {
+            throw std::invalid_argument{"Calendar day names cannot be empty"};
+        }
+        for (std::size_t previous = 0; previous < day_index; ++previous)
+        {
+            if (day_names[previous] == day_names[day_index])
+            {
+                throw std::invalid_argument{"Duplicate day name in calendar day cycle"};
+            }
+        }
+    }
+
     for (std::size_t month_index = 0; month_index < months.size(); ++month_index)
     {
         const auto& month = months[month_index];
-        if (month.name.empty() || month.day_names.size() != 30)
+        if (month.name.empty())
         {
-            throw std::invalid_argument{"Each calendar month needs a name and exactly 30 days"};
+            throw std::invalid_argument{"Calendar month names cannot be empty"};
         }
-
         for (std::size_t previous = 0; previous < month_index; ++previous)
         {
             if (months[previous].name == month.name)
             {
                 throw std::invalid_argument{"Duplicate calendar month name"};
-            }
-        }
-
-        for (std::size_t day_index = 0; day_index < month.day_names.size(); ++day_index)
-        {
-            const auto& day_name = month.day_names[day_index];
-            if (day_name.empty())
-            {
-                throw std::invalid_argument{"Calendar day names cannot be empty"};
-            }
-            if (month_index != 0 && day_name != months[0].day_names[day_index])
-            {
-                throw std::invalid_argument{"All months must use the same ordered 30-day name cycle"};
-            }
-            for (std::size_t previous = 0; previous < day_index; ++previous)
-            {
-                if (month.day_names[previous] == day_name)
-                {
-                    throw std::invalid_argument{"Duplicate day name in calendar day cycle"};
-                }
             }
         }
     }
@@ -247,20 +245,25 @@ WorldCalendarDefinition load_world_calendar_definition(std::istream& input)
                 static_cast<std::uint8_t>(last_month)
             });
         }
+        else if (fields[0] == "DAY_NAMES")
+        {
+            if (!header_seen || !definition.day_names.empty() || fields.size() != 31)
+            {
+                fail_line("day-name record must define exactly 30 names once");
+            }
+            definition.day_names.reserve(30);
+            for (std::size_t index = 1; index < fields.size(); ++index)
+            {
+                definition.day_names.emplace_back(fields[index]);
+            }
+        }
         else if (fields[0] == "MONTH")
         {
-            if (!header_seen || fields.size() != 32)
+            if (!header_seen || fields.size() != 2)
             {
-                fail_line("month record must contain one name and 30 day names");
+                fail_line("month record must contain exactly one month name");
             }
-            WorldCalendarMonth month;
-            month.name = std::string{fields[1]};
-            month.day_names.reserve(30);
-            for (std::size_t index = 2; index < fields.size(); ++index)
-            {
-                month.day_names.emplace_back(fields[index]);
-            }
-            definition.months.push_back(std::move(month));
+            definition.months.push_back({std::string{fields[1]}});
         }
         else
         {
@@ -342,7 +345,7 @@ WorldCalendarDate WorldCalendar::date_at(core::time::WorldTick tick) const
         static_cast<std::uint8_t>(subsecond_tick),
         season,
         month.name,
-        month.day_names[static_cast<std::size_t>(day_index)],
+        definition_.day_names[static_cast<std::size_t>(day_index)],
         std::string{season_name(season)}
     };
 }
