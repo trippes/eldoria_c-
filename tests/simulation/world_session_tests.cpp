@@ -122,3 +122,24 @@ TEST_CASE("Unknown optional participants are preserved and unknown required ones
     REQUIRE_THROWS_AS(WorldSession::restore(definition(), save, {}, {}),
         std::invalid_argument);
 }
+
+
+TEST_CASE("Named RNG streams resume at the exact saved PCG32 continuation point")
+{
+    auto save = initial_save();
+    save.rng_streams.push_back({"world.main", "pcg32-xsh-rr-v1", 42, 3});
+    auto session = WorldSession::restore(definition(), save, {}, {});
+    static_cast<void>(session->rng_stream("world.main").next_u32());
+    const auto checkpoint = session->snapshot();
+    auto restored = WorldSession::restore(definition(), checkpoint, {}, {});
+    REQUIRE(restored->rng_stream("world.main").next_u32()
+        == session->rng_stream("world.main").next_u32());
+}
+
+TEST_CASE("WorldSession rejects unsupported RNG algorithms during staging")
+{
+    auto save = initial_save();
+    save.rng_streams.push_back({"world.main", "unknown-rng-v9", 42, 3});
+    REQUIRE_THROWS_AS(WorldSession::restore(definition(), save, {}, {}),
+        std::invalid_argument);
+}
