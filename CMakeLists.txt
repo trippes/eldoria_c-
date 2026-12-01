@@ -22,6 +22,7 @@ add_library(eldoria_simulation
     src/simulation/simulation_runtime.cpp
     src/simulation/time_skip_controller.cpp
     src/simulation/world_calendar.cpp
+    src/simulation/persistence/save_game.cpp
 )
 add_library(eldoria::simulation ALIAS eldoria_simulation)
 
