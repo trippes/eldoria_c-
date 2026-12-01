@@ -23,6 +23,8 @@
 namespace eldoria::simulation
 {
 
+class ActionSystemPipeline;
+
 struct ActorId final
 {
     std::uint64_t value{0};
@@ -396,6 +398,9 @@ public:
         }
         return result;
     }
+
+private:
+    friend class ActionSystemPipeline;
 
     /// Evaluates one T -> T+1 interval into a private staging copy.
     void prepare_tick(const TickContext& context, bool critical_event_before_actions)
