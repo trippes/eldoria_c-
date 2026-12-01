@@ -33,3 +33,77 @@ Aktörler ve aksiyonlar sıralı map, komutlar kararlı eklenme sırasıyla işl
 ## Test kapsamı
 
 Catch2 testleri tanım doğrulaması, kimlik ve instance izolasyonu, 1 tick ve çok tick sabit süre sınırları, değişken ilerleme aralıkları, terminal tekilleştirme, kanal kapasitesi, iptal/kesinti, kritik olay, stale actor, callback reentrancy/failure, pipeline rollback/fail-stop, pause, time-skip segment sınırı ve normal/time-skip eşdeğerliğini kapsar. Gerçek sleep, sistem saati ve render FPS kullanılmaz.
+
+## Lifecycle diyagramı
+
+```mermaid
+stateDiagram-v2
+    [*] --> accepted
+    accepted --> running: ilk action fazı
+    accepted --> cancelled: iptal komutu
+    accepted --> failed: aktör geçersiz
+    running --> completed: hedef/ilerleme koşulu
+    running --> interrupted: açık kesinti veya critical policy
+    running --> cancelled: iptal komutu
+    running --> failed: callback/ilerleme hatası
+    completed --> [*]
+    interrupted --> [*]
+    cancelled --> [*]
+    failed --> [*]
+```
+
+Terminal durumlar `completed`, `interrupted`, `cancelled` ve `failed` olarak ayrı tutulur. Terminal duruma geçiş yalnızca bir kez yapılır. Yeniden deneme yeni ActionId gerektirir.
+
+## Veri ve tick sınırı tablosu
+
+| Veri | Sahip | Değişim kuralı |
+|---|---|---|
+| ActionDefinition | Tanımı sağlayan içerik/sistem | Değişmez; ID, tanım sürümü, payload şema sürümü, süre modeli ve kanallar |
+| ActionPayload | ActionInstance | Payload şema sürümü tanımla eşleşir; byte içeriği değer olarak saklanır |
+| ActionInstance | ActionSystem | ActorId, ActionId, lifecycle, başlangıç/hedef tick, progress ve terminal nedeni |
+| ActionTerminalEvent | ActionSystem outbox | Yalnızca başarılı tick commit'inden sonra görünür; ActionId idempotency anahtarıdır |
+| Action command sequence | ActionSystem | Monoton uint64; aynı tick komut sırası; taşma/sarım yok |
+
+Sabit süreli aksiyon için hedef:
+`target_tick = checked_add(start_tick, duration_ticks)`.
+Aksiyon T tick'inde kabul edilirse ilk `actions_and_activities` yürütmesi T→T+1 aralığını işler. 1 tick süreli aksiyon T+1 commit'inde tamamlanır. Hedef tick'in bir tick öncesinde running, hedef tick'te terminal olması test edilir.
+
+Değişken ilerleme callback'i her tick'te `from_tick`, `to_tick`, mevcut progress, ActorId/ActionId ve salt okunur payload byte span'ı alır. Span yalnızca callback süresince geçerlidir; saklanamaz. Callback monoton progress ve tamamlanma kararını döndürür. Azalan progress, açık callback failure veya exception aksiyonu failed yapar.
+
+## Deterministik komut ve kanal politikası
+
+ActionId artan sırada aksiyon örneklerini değerlendirir. İptal/kesinti komutları ayrı monoton command sequence ile sıralanır; aynı ActionId için aynı tick'te birden çok terminal komut varsa ilk sequence kazanan terminal sonucu belirler. Sequence tükenmesi komutu reddeder.
+
+Kanal kapasitesi aktör başına tanımlanır. Varsayılan kapasite 1'dir. Bir aksiyonun talep ettiği bütün kanallar kabul anında doğrulanır; herhangi bir kanal doluysa istek deterministik ret alır. Farklı kanallar eşzamanlı çalışabilir. Otomatik öncelik, sessiz iptal veya örtük kuyruklama yoktur.
+
+## Pipeline ve transaction akışı
+
+```mermaid
+sequenceDiagram
+    participant R as SimulationRuntime
+    participant P as SimulationPipeline
+    participant E as ScheduledEventPipeline
+    participant A as ActionSystem
+    participant W as WorldClock
+    R->>P: execute_tick(T to T+1)
+    P->>E: due events / world phases
+    P->>A: actions_and_activities
+    A->>A: prepare staged action state
+    P->>E: post-simulation events
+    P->>P: validation
+    P->>E: commit callback + scheduler commit
+    P->>A: no-throw staged swap
+    P->>W: successful commit sonrası T+1
+```
+
+`ActionSystemPipeline` yedi fazı değiştirmez; `eldoria.action-system` kimliğiyle actions fazına kayıt olur. Aynı fazdaki sistemler mevcut `(priority, stable_id)` düzenini paylaşır. Runtime, pipeline'ın WorldClock binding'i ile verilen WorldClock'un aynı olmasını constructor'da doğrular. Böylece başka instance saatinin yanlışlıkla ilerletilmesi reddedilir.
+
+Faz hatasında ActionSystem staged map/outbox atılır; kabul edilmiş komutlar ve command sequence korunarak güvenli retry mümkündür. Commit hatasında ActionSystem state yayımlanmaz, Runtime fail-stop kalır ve otomatik retry yapılmaz. Başarılı commit'te ActionInstance map'i ve terminal-event outbox no-throw swap ile yayımlanır. Tüketici outbox'ı açıkça drain eder; terminal bildirimi aynı tick'in post fazı kapanmışsa sonraki uygun scheduler tick'ine eklenir.
+
+## Zaman atlama ve kritik olay
+
+Sabit süreli accepted/running aksiyonların en erken hedef tick'i `ActionSystemPipeline::next_scheduled_tick()` üzerinden TimeSkipController segment sınırı olur. Zaman atlaması her tick'i aynı Runtime/pipeline yolundan geçirir. Değişken süreli aksiyonlar tick-by-tick ilerler. Kritik due event action fazından önce kesinti politikası uygulayabilir; kritik post event action fazında ilerlemiş durumu aynı tick'in post-event sınırında keser. Her iki sonuç da aynı tick commit'iyle atomik biçimde yayımlanır.
+
+## Açık kapsam sınırı
+
+ActionTerminalEvent outbox bu aşamada in-memory bildirim sınırıdır; save/load ve outbox persistence Aşama 8 kapsamındadır. Outbox tüketicisinin event'i scheduler'a yönlendirmesi gerekir; ActionSystem UI, ses, ödül veya dış sistem yan etkisi üretmez. Değişken callback'in deterministikliği ve yakaladığı bağımlılıkların yaşam süresi API sözleşmesidir; statik olarak garanti edilemez.
