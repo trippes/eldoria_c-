@@ -262,7 +262,7 @@ TEST_CASE("Variable-duration progress receives exact tick intervals")
     EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
     SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
     std::vector<std::pair<WorldTick,WorldTick>> intervals;
-    auto definition=std::make_shared<const ActionDefinition>("variable",1,
+    auto definition=std::make_shared<const ActionDefinition>("variable",2,2,
         VariableActionDuration{[&](const ActionProgressContext& c){
             REQUIRE(c.payload_schema_version==2);
             REQUIRE(c.payload_bytes.size()==1);
