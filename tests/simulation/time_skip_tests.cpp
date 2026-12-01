@@ -850,7 +850,7 @@ struct EquivalenceSnapshot final
     SimulationScheduler scheduler;
     const auto first = scheduler.schedule(2, 0, "world.first", {}, 0);
     const auto second = scheduler.schedule(3, 0, "world.second", {}, 0);
-    const auto future_pending = scheduler.schedule(8, 2, "world.pending", {}, 0);
+    const auto future_pending = scheduler.schedule(8, 2, "world.pending", payload_with_byte(42), 0);
     std::vector<std::string> event_trace;
     std::vector<std::string> system_trace;
     std::vector<std::uint32_t> rng_outputs;
@@ -941,6 +941,13 @@ struct EquivalenceSnapshot final
         hasher.append_u64("pending.tick", event.order.scheduled_tick);
         hasher.append_i32("pending.priority", event.order.priority);
         hasher.append_u64("pending.sequence", event.order.stable_sequence);
+        hasher.append_string("pending.type", event.event_type);
+        hasher.append_u32("pending.payload.schema", event.payload.schema_version);
+        for (const auto byte : event.payload.bytes)
+        {
+            hasher.append_u8(
+                "pending.payload.byte", std::to_integer<std::uint8_t>(byte));
+        }
     }
 
     return {
@@ -974,6 +981,12 @@ TEST_CASE("Time skip is observationally equivalent to normal tick execution")
     REQUIRE(skipped.pending_events[0].id == normal.pending_events[0].id);
     REQUIRE(skipped.pending_events[0].order == normal.pending_events[0].order);
     REQUIRE(skipped.pending_events[0].event_type == normal.pending_events[0].event_type);
+    REQUIRE(skipped.pending_events[0].payload.schema_version
+        == normal.pending_events[0].payload.schema_version);
+    REQUIRE(skipped.pending_events[0].payload.bytes
+        == normal.pending_events[0].payload.bytes);
+    REQUIRE(skipped.pending_events[0].payload.bytes
+        == std::vector<std::byte>{std::byte{42}});
     REQUIRE(skipped.state_hash == normal.state_hash);
 }
 
