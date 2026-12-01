@@ -723,3 +723,35 @@ TEST_CASE("ActionSystem continuation rejects missing definitions without mutatin
         std::invalid_argument);
     REQUIRE(ActionSystemPersistence::snapshot(staging).instances.empty());
 }
+
+
+TEST_CASE("Action terminal outbox is restored and drained exactly once")
+{
+    auto definition = make_world_definition();
+    WorldInstance world{definition, {}};
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ActionSystemPipeline pipeline{world, scheduler, handlers};
+    pipeline.actions().register_actor(ActorId{91});
+    auto action_definition = fixed("outbox.persist", 1);
+    const auto accepted = pipeline.actions().request_action(ActorId{91}, action_definition);
+    REQUIRE(accepted.accepted);
+
+    SimulationRuntime runtime{world.world_clock(), pipeline};
+    tick(runtime);
+    const auto state = ActionSystemPersistence::snapshot(pipeline.actions());
+    REQUIRE(state.terminal_outbox.size() == 1);
+    REQUIRE(state.terminal_outbox.front().result == ActionLifecycle::completed);
+
+    WorldInstance restored_world{definition, {}};
+    ActionSystemTestAccess::set_world_tick(restored_world, 1);
+    ActionSystem restored{restored_world};
+    ActionDefinitionRegistry registry;
+    registry.register_definition(action_definition);
+    ActionSystemPersistence::restore(restored, state, registry);
+
+    const auto first_drain = restored.drain_terminal_events();
+    REQUIRE(first_drain.size() == 1);
+    REQUIRE(first_drain.front().action == *accepted.action_id);
+    REQUIRE(restored.drain_terminal_events().empty());
+}
