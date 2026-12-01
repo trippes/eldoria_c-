@@ -304,10 +304,11 @@ Dünya zamanı çekirdeğinin ayrıntılı yürütme, hata/commit, deterministik
 - EventId ve sequence üreticileri uint64_t taşmasında açık hata verir; wraparound yasaktır.
 - Olay payload'ı şema sürümü taşır. Bu aşamada payload serialization/persistence kapsam dışıdır.
 - Olay yaşam döngüsü Pending → Claimed → Completed'tır. İptal yalnızca Pending için, tamamlanma yalnızca Claimed için mümkündür.
-- Aynı tick'te Due-events sırasında oluşturulan olaylar Post-simulation events fazına ayrılır. Post fazında aynı tick'e yeni olay reddedilir.
+- Aynı tick'te Due-events fazında veya Due-events tamamlandıktan sonra Post-simulation events başlamadan önce oluşturulan olaylar Post-simulation events fazına ayrılır. Post fazında aynı tick'e yeni olay reddedilir.
 - Geçmiş tick'e planlama reddedilir; gelecek tick'e planlama kabul edilir.
 - Handler tür kimlikleri kararlı ASCII tanımlayıcılarıdır; duplicate handler kayıtları hata verir.
 - Handler sırası olay sıralı listesi üzerinden yürütülür; unordered container iterasyonu yürütme sırası olamaz.
+- pending_events() yalnızca Pending kayıtların değer kopyasını kanonik olay sırasıyla sunar; deterministik state hash/replay karşılaştırması bekleyen gelecek olayları da kapsamalıdır.
 - Tick transaction'ı scheduler ve dünya değişikliklerinin checkpoint/rollback sınırını birlikte tanımlamalıdır. Commit hatası fail-stop davranışını korur.
 - Scheduler ilk sürümde tek iş parçacıklıdır; eşzamanlı schedule/cancel/dispatch desteklenmez.
 

@@ -1,7 +1,8 @@
 # Dünya Zamanı Çekirdeği — Teknik Tasarım
 
-- Durum: Tasarım güncellemesi
-- Tarih: 2026-11-29
+- Durum: Aşama 4 uygulaması tamamlandı; dört platform/yapılandırma CI kapısı başarılı
+- Son doğrulama: 2026-12-01
+- İlgili kapanış kaydı: [Aşama 4 — Zamanlanmış Olay Sistemi](stage-4-scheduled-events-acceptance.md)
 - İlgili karar: [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](../decisions/ADR-0005-world-time-and-action-time.md)
 - Hedef: C++20, Windows ve Linux
 - Kapsam dışı: SDL3 entegrasyonu, dünya içeriği, NPC/ekonomi/üretim/savaş uygulamaları
@@ -387,3 +388,8 @@ Bu modül tek iş parçacıklı yürütme içindir. Dış dünya yan etkileri ha
 A phase/system failure invokes the new `SimulationPipeline::rollback_tick` hook. The scheduled-event adapter restores the scheduler using a no-throw state swap, preserving event IDs, sequence generation, pending records, and lifecycle states for a retry. Commit failure intentionally does not invoke rollback: the runtime remains fail-stop, claimed records remain in the failed scheduler state, and the adapter exposes its pre-tick scheduler checkpoint for explicit recovery/reconciliation. This avoids silently replaying a possibly partially committed world mutation.
 
 The adapter's commit callback is the integration point for a world-state transaction. It must itself guarantee atomic publication or report a commit failure. The scheduler checkpoint does not by itself roll back arbitrary side effects performed by user callbacks; event handlers and systems must stage world mutations until this callback.
+
+
+### 10.2 Pending event snapshot and deterministic state comparison
+
+SimulationScheduler::pending_events() returns a value snapshot of all Pending records in canonical (scheduled_tick, priority, stable_sequence) order. Callers cannot mutate scheduler-owned records through this snapshot. Replay/state-hash tests include pending event identity, ordering fields, event type, payload schema version, and payload bytes so future scheduled work is part of the compared state.
