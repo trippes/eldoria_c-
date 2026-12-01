@@ -643,6 +643,8 @@ TEST_CASE("Time skip rejects stale requests and target tick overflow")
         const auto stale = controller.execute(
             make_time_skip_request(4, 1, TimeSkipUnit::seconds));
         REQUIRE(stale.status == TimeSkipStatus::failed);
+        REQUIRE(stale.target_tick == 64);
+        REQUIRE(stale.last_successful_tick == 5);
         REQUIRE(clock.now() == 5);
     }
     {

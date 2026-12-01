@@ -97,20 +97,20 @@ TimeSkipResult TimeSkipController::execute(
         {
             throw std::invalid_argument{"A time-skip duration must be greater than zero"};
         }
+        if (!core::time::try_add(
+                request.expected_start_tick, request.duration_ticks, target_tick))
+        {
+            throw std::overflow_error{"Time-skip target WorldTick overflow"};
+        }
+        result.target_tick = target_tick;
         if (request.expected_start_tick != current_tick)
         {
             throw std::logic_error{"Time-skip request has a stale starting WorldTick"};
-        }
-        if (!core::time::try_add(
-                current_tick, request.duration_ticks, target_tick))
-        {
-            throw std::overflow_error{"Time-skip target WorldTick overflow"};
         }
         if (target_tick <= current_tick)
         {
             throw std::invalid_argument{"Time-skip target must be later than the current tick"};
         }
-        result.target_tick = target_tick;
     }
     catch (const std::exception& exception)
     {
