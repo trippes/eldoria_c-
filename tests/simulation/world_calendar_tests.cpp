@@ -1,8 +1,10 @@
 #include "eldoria/simulation/world_calendar.hpp"
 #include "eldoria/simulation/world_clock.hpp"
 #include "eldoria/simulation/world_instance.hpp"
+#include "eldoria/simulation/simulation_runtime.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <array>
+#include <chrono>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -128,4 +130,22 @@ TEST_CASE("New WorldInstance rejects nonzero starting tick and invalid epoch")
     REQUIRE_THROWS_AS((WorldInstance{definition, WorldCalendarEpoch{1, 1500, 1, 1}}), std::invalid_argument);
     REQUIRE_THROWS_AS((WorldInstance{definition, WorldCalendarEpoch{0, 0, 1, 1}}), std::invalid_argument);
     REQUIRE_THROWS_AS((WorldInstance{nullptr, WorldCalendarEpoch{0, 1500, 1, 1}}), std::invalid_argument);
+}
+
+TEST_CASE("WorldInstance calendar follows only Runtime-committed WorldClock ticks")
+{
+    auto definition = std::make_shared<const WorldDefinition>(standard_calendar());
+    WorldInstance instance{definition, WorldCalendarEpoch{0, 1500, 4, 1}};
+    SimulationRuntime runtime{instance.world_clock()};
+
+    REQUIRE(runtime.accumulate_elapsed(std::chrono::nanoseconds{16'666'667}) == 1);
+    REQUIRE(instance.world_clock().now() == 0);
+    REQUIRE(runtime.step_one_tick());
+    REQUIRE(instance.world_clock().now() == 1);
+
+    const auto date = instance.calendar().date_at(instance.world_clock().now());
+    REQUIRE(date.year == 1500);
+    REQUIRE(date.month == 4);
+    REQUIRE(date.day == 1);
+    REQUIRE(date.tick_in_second == 1);
 }
