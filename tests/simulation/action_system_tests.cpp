@@ -390,6 +390,37 @@ TEST_CASE("Phase failure rolls back staged action progress and preserves accepte
     REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::running);
 }
 
+TEST_CASE("Commit failure restores action mutations made by due-event handlers")
+{
+    WorldInstance world{make_world_definition(),{}};
+    SimulationScheduler scheduler;
+    static_cast<void>(scheduler.schedule(1,0,"test.commit.create.action",{},0));
+    EventHandlerRegistry handlers;
+    ActionSystem* actions=nullptr;
+    handlers.register_handler("test.commit.create.action",
+        [&actions](const TickContext&,const EventRecord&)
+        {
+            const auto request=actions->request_action(ActorId{1},fixed("commit.event.created",5));
+            return request.accepted
+                ? PipelineOperationResult::success()
+                : PipelineOperationResult::failure(request.reason);
+        });
+    ActionSystemPipeline pipeline{world,scheduler,handlers,
+        [](const TickContext&)
+        {
+            return PipelineOperationResult::failure("injected_commit_failure");
+        }};
+    actions=&pipeline.actions();
+    pipeline.actions().register_actor(ActorId{1});
+    SimulationRuntime runtime{world.world_clock(),pipeline};
+    static_cast<void>(runtime.accumulate_elapsed(16'666'667ns));
+
+    REQUIRE_THROWS_AS(runtime.step_one_tick(),std::runtime_error);
+    REQUIRE(runtime.is_faulted());
+    REQUIRE(world.world_clock().now()==0);
+    REQUIRE(pipeline.actions().snapshot().empty());
+}
+
 TEST_CASE("Commit failure does not publish staged action state and Runtime fail-stops")
 {
     WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
