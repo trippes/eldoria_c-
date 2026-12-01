@@ -32,6 +32,7 @@ struct SaveGame final {
  std::uint64_t scheduler_next_sequence{0}; bool scheduler_sequences_exhausted{false};
  std::vector<EventState> pending_events; std::vector<RngState> rng_streams; std::vector<ParticipantState> participants;
 };
+void validate_save_game(const SaveGame&);
 [[nodiscard]] std::vector<std::byte> encode(const SaveGame&);
 [[nodiscard]] SaveGame decode(const std::vector<std::byte>&);
 void write_atomic(const std::filesystem::path&,const SaveGame&);

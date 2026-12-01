@@ -42,6 +42,7 @@ WorldSession::WorldSession(std::shared_ptr<const WorldDefinition> definition,con
 std::unique_ptr<WorldSession> WorldSession::restore(std::shared_ptr<const WorldDefinition> definition,
  const SaveGame& save,EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
  core::time::MonotonicClock* monotonic_clock,SnapshotParticipantRegistry participant_registry){
+ validate_save_game(save);
  return std::unique_ptr<WorldSession>{new WorldSession{std::move(definition),save,
   std::move(handlers),std::move(action_definitions),monotonic_clock,
   std::move(participant_registry)}};

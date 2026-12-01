@@ -28,6 +28,19 @@ SaveGame initial_save(){
  s.world_tick=0;s.calendar_year=2500;s.month=3;s.day=4;return s;
 }
 }
+TEST_CASE("WorldSession rejects invalid SaveGame schema before staging")
+{
+    auto save = initial_save();
+    save.schema = schema_version + 1;
+    REQUIRE_THROWS_AS(WorldSession::restore(definition(), save, {}, {}),
+        PersistenceException);
+
+    save = initial_save();
+    save.producer_version.clear();
+    REQUIRE_THROWS_AS(WorldSession::restore(definition(), save, {}, {}),
+        std::invalid_argument);
+}
+
 TEST_CASE("WorldSession restore stages the complete clock runtime scheduler and action system"){
  auto handlers=EventHandlerRegistry{};auto actions=ActionDefinitionRegistry{};
  auto session=WorldSession::restore(definition(),initial_save(),handlers,actions);
