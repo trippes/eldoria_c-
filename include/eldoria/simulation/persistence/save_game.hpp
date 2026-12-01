@@ -1,6 +1,7 @@
 #pragma once
 #include "eldoria/core/time/world_tick.hpp"
 #include "eldoria/simulation/deterministic_event_order.hpp"
+#include "eldoria/simulation/action_system_persistence.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -19,6 +20,7 @@ struct SaveGame final {
  core::time::WorldTick world_tick{0}; std::uint64_t calendar_year{1};
  std::uint8_t month{1},day{1},hour{0},minute{0},second{0},tick_in_second{0};
  RuntimeState runtime;
+ ActionSystemSnapshot actions;
  bool scheduler_has_committed_tick{false}; core::time::WorldTick scheduler_last_committed_tick{0};
  std::uint64_t scheduler_next_event_id{1}; bool scheduler_event_ids_exhausted{false};
  std::uint64_t scheduler_next_sequence{0}; bool scheduler_sequences_exhausted{false};
