@@ -21,17 +21,9 @@ public:
         WorldCalendarEpoch calendar_epoch)
         : definition_{std::move(definition)},
           world_clock_{calendar_epoch.start_tick},
-          calendar_epoch_{calendar_epoch}
+          calendar_epoch_{calendar_epoch},
+          calendar_{make_calendar(definition_, calendar_epoch_)}
     {
-        if (!definition_)
-        {
-            throw std::invalid_argument{"WorldInstance requires a WorldDefinition"};
-        }
-        if (calendar_epoch_.start_tick != 0)
-        {
-            throw std::invalid_argument{"A new WorldInstance must begin at WorldTick zero"};
-        }
-        static_cast<void>(calendar());
     }
 
     WorldInstance(const WorldInstance&) = delete;
@@ -52,15 +44,31 @@ public:
         return *definition_;
     }
 
-    [[nodiscard]] WorldCalendar calendar() const
+    [[nodiscard]] const WorldCalendar& calendar() const noexcept
     {
-        return WorldCalendar{definition_->calendar_definition(), calendar_epoch_};
+        return calendar_;
     }
 
 private:
+    [[nodiscard]] static WorldCalendar make_calendar(
+        const std::shared_ptr<const WorldDefinition>& definition,
+        const WorldCalendarEpoch& epoch)
+    {
+        if (!definition)
+        {
+            throw std::invalid_argument{"WorldInstance requires a WorldDefinition"};
+        }
+        if (epoch.start_tick != 0)
+        {
+            throw std::invalid_argument{"A new WorldInstance must begin at WorldTick zero"};
+        }
+        return WorldCalendar{definition->calendar_definition(), epoch};
+    }
+
     std::shared_ptr<const WorldDefinition> definition_;
     WorldClock world_clock_;
     WorldCalendarEpoch calendar_epoch_;
+    WorldCalendar calendar_;
 };
 
 } // namespace eldoria::simulation
