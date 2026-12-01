@@ -28,6 +28,7 @@ target_link_libraries(eldoria_time_tests
 )
 
 target_compile_features(eldoria_time_tests PRIVATE cxx_std_20)
+target_compile_definitions(eldoria_time_tests PRIVATE ELDORIA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 set_target_properties(eldoria_time_tests PROPERTIES CXX_EXTENSIONS OFF)
 
 include(Catch)
