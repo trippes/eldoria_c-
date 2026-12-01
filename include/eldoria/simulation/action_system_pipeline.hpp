@@ -65,12 +65,24 @@ public:
 
     [[nodiscard]] PipelineOperationResult commit_tick(const TickContext& context) override
     {
-        auto result = ScheduledEventPipeline::commit_tick(context);
-        if (result.succeeded)
+        PipelineOperationResult result;
+        try
         {
-            actions_.commit_tick();
-            actions_.commit_tick_transaction();
+            result = ScheduledEventPipeline::commit_tick(context);
         }
+        catch (...)
+        {
+            actions_.rollback_tick_transaction();
+            throw;
+        }
+        if (!result.succeeded)
+        {
+            actions_.rollback_tick_transaction();
+            return result;
+        }
+
+        actions_.commit_tick();
+        actions_.commit_tick_transaction();
         return result;
     }
 
