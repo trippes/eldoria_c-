@@ -428,7 +428,7 @@ TEST_CASE("Critical event on the requested target tick is processed before inter
     TimeSkipController controller{runtime, pipeline};
 
     const auto result = controller.execute(
-        make_time_skip_request(0, 4, TimeSkipUnit::seconds));
+        TimeSkipRequest{0, 4, "target-tick"});
 
     REQUIRE(result.status == TimeSkipStatus::interrupted_by_critical_event);
     REQUIRE(result.target_tick == 4);
