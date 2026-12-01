@@ -254,13 +254,6 @@ public:
                 return {false, std::nullopt, "channel_capacity_exceeded:" + channel};
         }
 
-        if (action_ids_exhausted_) return {false, std::nullopt, "action_id_exhausted"};
-        const ActionId id{next_action_id_};
-        if (next_action_id_ == std::numeric_limits<std::uint64_t>::max())
-            action_ids_exhausted_ = true;
-        else
-            ++next_action_id_;
-
         const auto start = world_.world_clock().now();
         std::optional<core::time::WorldTick> target;
         if (const auto* fixed = std::get_if<FixedActionDuration>(&definition->duration()))
@@ -270,6 +263,12 @@ public:
                 return {false, std::nullopt, "target_tick_overflow"};
             target = computed;
         }
+        if (action_ids_exhausted_) return {false, std::nullopt, "action_id_exhausted"};
+        const ActionId id{next_action_id_};
+        if (next_action_id_ == std::numeric_limits<std::uint64_t>::max())
+            action_ids_exhausted_ = true;
+        else
+            ++next_action_id_;
         instances_.emplace(id, Instance{
             id, actor, std::move(definition), ActionLifecycle::accepted,
             start, target, start, 0, {}
@@ -373,7 +372,7 @@ public:
     }
 
     /// A critical event in the post-simulation phase interrupts opted-in actions.
-    void interrupt_critical_actions() noexcept
+    void interrupt_critical_actions()
     {
         if (!prepared_) return;
         for (auto& [id, item] : staged_instances_)

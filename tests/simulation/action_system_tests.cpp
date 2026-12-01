@@ -1,0 +1,302 @@
+#include "eldoria/simulation/action_system_pipeline.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <chrono>
+#include <fstream>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace {
+using namespace eldoria::simulation;
+using eldoria::core::time::WorldTick;
+using namespace std::chrono_literals;
+
+std::shared_ptr<const WorldDefinition> make_world_definition()
+{
+    const std::string path = std::string{ELDORIA_SOURCE_DIR}
+        + "/content/calendars/eldoria.standard.v1.calendar";
+    std::ifstream input{path};
+    if (!input) throw std::runtime_error{"Cannot open standard calendar asset"};
+    return std::make_shared<const WorldDefinition>(load_world_calendar_definition(input));
+}
+std::shared_ptr<const ActionDefinition> fixed(
+    std::string id, WorldTick ticks, std::vector<std::string> channels = {"hands"},
+    ActionCriticalInterruptionPolicy policy = ActionCriticalInterruptionPolicy::interrupt)
+{
+    return std::make_shared<const ActionDefinition>(
+        std::move(id), 1, FixedActionDuration{ticks}, std::move(channels), policy);
+}
+void tick(SimulationRuntime& runtime)
+{
+    static_cast<void>(runtime.accumulate_elapsed(16'666'667ns));
+    REQUIRE(runtime.step_one_tick());
+}
+}
+
+TEST_CASE("Action definitions reject invalid identity, schema, duration and channels")
+{
+    REQUIRE_THROWS_AS(ActionDefinition{"", 1, FixedActionDuration{1}}, std::invalid_argument);
+    REQUIRE_THROWS_AS(ActionDefinition{"valid", 0, FixedActionDuration{1}}, std::invalid_argument);
+    REQUIRE_THROWS_AS(ActionDefinition{"valid", 1, FixedActionDuration{0}}, std::invalid_argument);
+    REQUIRE_THROWS_AS(ActionDefinition{"valid", 1, FixedActionDuration{1}, {"hands", "hands"}}, std::invalid_argument);
+    REQUIRE_THROWS_AS(ActionDefinition{"valid", 1, FixedActionDuration{1}, {"bad channel"}}, std::invalid_argument);
+    REQUIRE_THROWS_AS(ActionDefinition{"valid", 1, VariableActionDuration{}}, std::invalid_argument);
+}
+
+TEST_CASE("Actor IDs are strong, nonzero and registered per World Instance")
+{
+    auto definition=make_world_definition(); WorldInstance world{definition,{}};
+    ActionSystem actions{world};
+    REQUIRE_THROWS_AS(actions.register_actor(ActorId{0}),std::invalid_argument);
+    actions.register_actor(ActorId{4});
+    REQUIRE_THROWS_AS(actions.register_actor(ActorId{4}),std::logic_error);
+    REQUIRE_FALSE(actions.request_action(ActorId{5},fixed("unknown.actor",1)).accepted);
+}
+
+TEST_CASE("World Instances sharing one definition have isolated action registries")
+{
+    auto definition=make_world_definition(); WorldInstance first{definition,{}},second{definition,{}};
+    ActionSystem a{first},b{second}; a.register_actor(ActorId{1});
+    REQUIRE(a.request_action(ActorId{1},fixed("instance.a",2)).accepted);
+    REQUIRE_FALSE(b.request_action(ActorId{1},fixed("instance.b",2)).accepted);
+    REQUIRE(a.snapshot().size()==1); REQUIRE(b.snapshot().empty());
+}
+
+TEST_CASE("A one-tick fixed action completes exactly at its target tick")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("one.tick",1));
+    REQUIRE(request.accepted); REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::accepted);
+    tick(runtime); const auto result=pipeline.actions().find(*request.action_id);
+    REQUIRE(world.world_clock().now()==1); REQUIRE(result->lifecycle==ActionLifecycle::completed);
+    REQUIRE(result->target_tick==1); REQUIRE(result->progress==1);
+}
+
+TEST_CASE("Long fixed actions remain running until the exact target tick")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("three.ticks",3));
+    tick(runtime); REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::running);
+    tick(runtime); REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::running);
+    tick(runtime); REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::completed);
+}
+
+TEST_CASE("Different channels allow concurrency and shared channels reject deterministically")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    pipeline.actions().register_actor(ActorId{1});
+    REQUIRE(pipeline.actions().request_action(ActorId{1},fixed("hands.one",5,{"hands"})).accepted);
+    REQUIRE(pipeline.actions().request_action(ActorId{1},fixed("mind.one",5,{"mind"})).accepted);
+    const auto rejected=pipeline.actions().request_action(ActorId{1},fixed("hands.two",5,{"hands"}));
+    REQUIRE_FALSE(rejected.accepted); REQUIRE(rejected.reason=="channel_capacity_exceeded:hands");
+    pipeline.actions().set_channel_capacity(ActorId{1},"tool",2);
+    REQUIRE(pipeline.actions().request_action(ActorId{1},fixed("tool.one",5,{"tool"})).accepted);
+    REQUIRE(pipeline.actions().request_action(ActorId{1},fixed("tool.two",5,{"tool"})).accepted);
+}
+
+TEST_CASE("Cancellation is a staged, one-time terminal transition")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("cancel.me",9));
+    REQUIRE(pipeline.actions().request_cancel(*request.action_id,"user_cancelled"));
+    tick(runtime); auto result=pipeline.actions().find(*request.action_id);
+    REQUIRE(result->lifecycle==ActionLifecycle::cancelled); REQUIRE(result->terminal_reason=="user_cancelled");
+    REQUIRE_FALSE(pipeline.actions().request_cancel(*request.action_id));
+}
+
+TEST_CASE("Explicit interruption is distinct from cancellation")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("interrupt.me",9));
+    REQUIRE(pipeline.actions().request_interrupt(*request.action_id,"external"));
+    tick(runtime); REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::interrupted);
+}
+
+TEST_CASE("Critical due events interrupt opted-in actions in the same tick")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    const auto event=scheduler.schedule(1,0,"critical.threat",{},0);
+    EventHandlerRegistry handlers; int handled=0;
+    handlers.register_handler("critical.threat",[&](const TickContext&,const EventRecord&){++handled;return PipelineOperationResult::success();});
+    ActionSystemPipeline pipeline{world,scheduler,handlers,{},
+        [](const TickContext&,const EventRecord&){return true;}};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("interrupt.critical",8));
+    tick(runtime); REQUIRE(handled==1); REQUIRE(scheduler.state(event)==ScheduledEventState::completed);
+    REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::interrupted);
+}
+
+TEST_CASE("Critical events respect the action interruption policy")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    static_cast<void>(scheduler.schedule(1,0,"critical.threat",{},0));
+    EventHandlerRegistry handlers;
+    handlers.register_handler("critical.threat",[](const TickContext&,const EventRecord&){return PipelineOperationResult::success();});
+    ActionSystemPipeline pipeline{world,scheduler,handlers,{},
+        [](const TickContext&,const EventRecord&){return true;}};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},
+        fixed("continue.critical",5,{"hands"},ActionCriticalInterruptionPolicy::continue_action));
+    tick(runtime); REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::running);
+}
+
+TEST_CASE("Phase failure rolls back staged action progress and preserves accepted commands")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    bool fail=true;
+    pipeline.register_system({"test.fail",TickPhase::post_simulation_events,0},
+        [&fail](const TickContext&){return fail?PipelineOperationResult::failure("injected"):PipelineOperationResult::success();});
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("rollback",3));
+    static_cast<void>(runtime.accumulate_elapsed(16'666'667ns));
+    REQUIRE_THROWS_AS(runtime.step_one_tick(),std::runtime_error); REQUIRE(world.world_clock().now()==0);
+    REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::accepted);
+    fail=false; REQUIRE(runtime.step_one_tick());
+    REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::running);
+}
+
+TEST_CASE("Commit failure does not publish staged action state and Runtime fail-stops")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers,
+        [](const TickContext&){return PipelineOperationResult::failure("commit failed");}};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("commit.fail",2));
+    static_cast<void>(runtime.accumulate_elapsed(16'666'667ns));
+    REQUIRE_THROWS_AS(runtime.step_one_tick(),std::runtime_error); REQUIRE(runtime.is_faulted());
+    REQUIRE(world.world_clock().now()==0);
+    REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::accepted);
+    REQUIRE_THROWS_AS(runtime.step_one_tick(),std::logic_error);
+}
+
+TEST_CASE("Variable-duration progress receives exact tick intervals")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    std::vector<std::pair<WorldTick,WorldTick>> intervals;
+    auto definition=std::make_shared<const ActionDefinition>("variable",1,
+        VariableActionDuration{[&](const ActionProgressContext& c){
+            intervals.emplace_back(c.from_tick,c.to_tick);
+            const auto next=c.current_progress+1; return ActionProgressResult::success(next,next==3);
+        }},std::vector<std::string>{"mind"});
+    const auto request=pipeline.actions().request_action(ActorId{1},definition);
+    tick(runtime); tick(runtime); tick(runtime);
+    REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::completed);
+    REQUIRE(intervals==std::vector<std::pair<WorldTick,WorldTick>>{{0,1},{1,2},{2,3}});
+}
+
+TEST_CASE("An unregistered actor produces an explicit failed action result")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("stale.actor",3));
+    pipeline.actions().unregister_actor(ActorId{1}); tick(runtime);
+    const auto result=pipeline.actions().find(*request.action_id);
+    REQUIRE(result->lifecycle==ActionLifecycle::failed); REQUIRE(result->terminal_reason=="actor_not_registered");
+}
+
+TEST_CASE("Callback reentrancy is rejected and callback errors become failed results")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    ActionSystem* actions=&pipeline.actions();
+    auto definition=std::make_shared<const ActionDefinition>("callback",1,
+        VariableActionDuration{[actions](const ActionProgressContext&){
+            REQUIRE_THROWS_AS(actions->request_action(ActorId{1},fixed("nested",1)),std::logic_error);
+            return ActionProgressResult::failure("callback_failed");
+        }},std::vector<std::string>{"mind"});
+    const auto request=pipeline.actions().request_action(ActorId{1},definition); tick(runtime);
+    const auto result=pipeline.actions().find(*request.action_id);
+    REQUIRE(result->lifecycle==ActionLifecycle::failed); REQUIRE(result->terminal_reason=="callback_failed");
+}
+
+TEST_CASE("Normal tick execution and time skip use equivalent action progress")
+{
+    const auto run=[](bool skip){
+        WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+        EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+        SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+        auto definition=std::make_shared<const ActionDefinition>("equivalent",1,
+            VariableActionDuration{[](const ActionProgressContext& c){
+                const auto next=c.current_progress+1; return ActionProgressResult::success(next,next==4);
+            }},std::vector<std::string>{"mind"});
+        const auto request=pipeline.actions().request_action(ActorId{1},definition);
+        if(skip){TimeSkipController controller{runtime,pipeline};
+            const auto result=controller.execute(TimeSkipRequest{0,4,"test"});
+            REQUIRE(result.status==TimeSkipStatus::completed);
+        } else {static_cast<void>(runtime.accumulate_elapsed(66'666'668ns));
+            for(int i=0;i<4;++i) REQUIRE(runtime.step_one_tick());}
+        return std::pair{world.world_clock().now(),pipeline.actions().find(*request.action_id)->lifecycle};
+    };
+    const auto normal=run(false),skipped=run(true);
+    REQUIRE(normal==skipped); REQUIRE(normal.first==4); REQUIRE(normal.second==ActionLifecycle::completed);
+}
+
+TEST_CASE("Critical time-skip interruption retains the last committed action tick")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    static_cast<void>(scheduler.schedule(3,0,"critical",{},0));
+    EventHandlerRegistry handlers;
+    handlers.register_handler("critical",[](const TickContext&,const EventRecord&){return PipelineOperationResult::success();});
+    ActionSystemPipeline pipeline{world,scheduler,handlers,{},
+        [](const TickContext&,const EventRecord&){return true;}};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("long.skip",20));
+    TimeSkipController controller{runtime,pipeline};
+    const auto result=controller.execute(make_time_skip_request(0,10,TimeSkipUnit::seconds));
+    REQUIRE(result.status==TimeSkipStatus::interrupted_by_critical_event);
+    REQUIRE(world.world_clock().now()==3);
+    const auto view=pipeline.actions().find(*request.action_id);
+    REQUIRE(view->lifecycle==ActionLifecycle::interrupted); REQUIRE(view->last_processed_tick==3);
+}
+
+TEST_CASE("Fixed action target tick is exposed as a time-skip segment boundary")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("boundary",2));
+    REQUIRE(pipeline.next_scheduled_tick()==2);
+    TimeSkipController controller{runtime,pipeline};
+    const auto result=controller.execute(make_time_skip_request(0,3,TimeSkipUnit::seconds));
+    REQUIRE(result.status==TimeSkipStatus::completed); REQUIRE(world.world_clock().now()==180);
+    const auto view=pipeline.actions().find(*request.action_id);
+    REQUIRE(view->lifecycle==ActionLifecycle::completed); REQUIRE(view->last_processed_tick==2);
+}
+
+TEST_CASE("Pause prevents action progress and does not consume a queued action")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    SimulationRuntime runtime{world.world_clock(),pipeline}; pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(ActorId{1},fixed("paused",1));
+    runtime.set_paused(true); static_cast<void>(runtime.accumulate_elapsed(1s));
+    REQUIRE_FALSE(runtime.step_one_tick()); REQUIRE(world.world_clock().now()==0);
+    REQUIRE(pipeline.actions().find(*request.action_id)->lifecycle==ActionLifecycle::accepted);
+}
+
+TEST_CASE("WorldTick maximum duration remains representable at tick zero")
+{
+    WorldInstance world{make_world_definition(),{}}; SimulationScheduler scheduler;
+    EventHandlerRegistry handlers; ActionSystemPipeline pipeline{world,scheduler,handlers};
+    pipeline.actions().register_actor(ActorId{1});
+    const auto request=pipeline.actions().request_action(
+        ActorId{1},fixed("maximum",std::numeric_limits<WorldTick>::max()));
+    REQUIRE(request.accepted); REQUIRE(request.action_id->value==1);
+    REQUIRE(pipeline.actions().find(*request.action_id)->target_tick==std::numeric_limits<WorldTick>::max());
+}
