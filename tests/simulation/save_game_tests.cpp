@@ -36,6 +36,7 @@ TEST_CASE("Version one golden binary fixture remains readable and canonical")
     bytes.reserve(raw.size());
     for (const unsigned char value : raw) bytes.push_back(static_cast<std::byte>(value));
     const auto save = decode(bytes);
+    REQUIRE(save.producer_version == "0.1.0");
     REQUIRE(save.calendar_definition_id == "eldoria.standard");
     REQUIRE(save.calendar_year == 2500);
     REQUIRE(save.world_tick == 0);
