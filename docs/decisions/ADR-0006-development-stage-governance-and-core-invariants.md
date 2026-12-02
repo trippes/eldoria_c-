@@ -4,6 +4,8 @@
 - Tarih: 2026-12-01
 - Depo: trippes/eldoria_c-
 - Uygulama dalı: feature/world-time-core
+
+> **Güncel uygulama durumu (2026-12-02):** Bu ADR'de sıralanan Dünya Zamanı Çekirdeği Aşama 1–8 tamamlanmış ve mevcut kapsamıyla kapatılmıştır. Aşama sırası ve kabul kapıları genel geliştirme yönetişimi kuralı olarak geçerlidir; aşağıdaki Aşama 5 bölümü ise çekirdek geliştirilirken kullanılan tarihsel aşama kapsamı/kabul kapısı kaydıdır. Tamamlanma ve doğrulama kanıtları [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md) belgesinde tutulur.
 - İlgili karar: [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](ADR-0005-world-time-and-action-time.md)
 - İlgili teknik tasarım: [Dünya Zamanı Çekirdeği — Teknik Tasarım](../architecture/world-time-core-design.md)
 
@@ -78,9 +80,9 @@ Aşağıdaki kararlar, yeni bir mimari karar kaydıyla açıkça değiştirilmed
 - Aşama kabul kaydı; dalı, commit'i, test sonuçlarını, CI çalıştırmalarını, kapsam dışı maddeleri ve varsa açık denetim notlarını belirtir.
 - Çalışmalar onaylanmış özellik dalında yürütülür; main dalı doğrudan geliştirme hedefi değildir.
 
-## 5. Aşama 5'e etkisi
+## 5. Aşama 5'e etkisi (TARİHSEL AŞAMA KAYDI — TAMAMLANDI)
 
-Aşama 5 — Dünya Takvimi, bu kararların tamamına uyar. Özellikle:
+Aşama 5 — Dünya Takvimi, geliştirme sırasında bu kararların tamamına uygun olarak uygulanmış ve kabul edilmiştir. Aşağıdaki maddeler o aşamanın bağlayıcı tasarım/kabul koşullarını tarihsel kayıt olarak korur; Aşama 5'in hâlen beklediği veya yeniden başlatılması gerektiği anlamına gelmez.
 
 - WorldCalendar, WorldTick değerini takvim alanlarına dönüştürür; WorldClock'u ilerletmez.
 - Takvim hesaplamaları C++20 zaman çekirdeğinde, SDL3'ten bağımsız ve deterministik olmalıdır.
