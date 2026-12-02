@@ -4,6 +4,8 @@
 - Tarih: 2026-11-29
 - Karar alanı: WorldClock, simülasyon zamanlaması, aksiyon süreleri, zaman atlaması ve dünya takvimi
 
+> **Uygulama durumu (2026-12-02):** Bu ADR'de tanımlanan Dünya Zamanı Çekirdeği Aşama 1–8 kapsamı tamamlanmış ve mevcut kapsamıyla kapatılmıştır. Uygulama ve kabul kanıtlarının güncel, birleştirilmiş kaydı [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md) belgesidir. Bu ADR mimari karar kaydı olarak yürürlüktedir; aşağıdaki tarihsel aşama planı güncel yapılacak işler listesi değildir.
+
 ## Bağlam
 
 Eldoria; oyuncudan bağımsız ilerleyen NPC'ler, topluluklar, ekonomi, ekoloji, fraksiyonlar ve uzak bölgeleri içeren yaşayan bir dünya simülasyonu hedefler. Bu sistemlerin aynı zaman çizelgesini kullanması gerekir. Aksiyonların kendi saatlerini oluşturması veya dünya zamanını tüketmesi, sistemler arasında zaman çakışmalarına ve oyuncu/NPC davranışlarının farklılaşmasına yol açar.
@@ -183,4 +185,4 @@ Bağlayıcı ek kararlar:
 6. Zaman atlaması hedef tick'e doğrudan yazamaz. Olay ve sistem sınırlarında segmentlenir; toplu ilerleme yalnızca normal tick yürütmesiyle eşdeğer sonuç verdiği sözleşmeyle kanıtlanabilen sistemlere açıktır.
 7. Save/load; WorldTick yanında bekleyen olay kimliklerini/sıralarını, aksiyon devam durumlarını, RNG durumlarını ve sürüm referanslarını korur. Monoton sayaç örneği oturumlar arasında taşınmaz.
 
-İlk kod aşamasının kapsamı yalnızca tick pipeline, Runtime entegrasyonu, WorldClock commit sınırı ve bunların kontrollü testleridir. Olay sistemi, takvim, zaman atlaması, aksiyon ve persistence sonraki aşamalardır. Bu çekirdek kabul kapısı geçilmeden dünya/NPC/ekonomi/üretim/savaş sistemleri başlatılmaz.
+**Tarihsel uygulama planı — ilk kod aşaması:** İlk kod aşamasının kapsamı yalnızca tick pipeline, Runtime entegrasyonu, WorldClock commit sınırı ve bunların kontrollü testleriydi. Olay sistemi, takvim, zaman atlaması, aksiyon ve persistence sonraki aşamalarda tamamlandı. Bu paragraf başlangıçtaki aşamalı geliştirme sırasını korur; güncel aşama durumu için yukarıdaki uygulama durumu notu ve birleşik tamamlanma belgesi esas alınmalıdır.
