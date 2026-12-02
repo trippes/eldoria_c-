@@ -1,6 +1,6 @@
 # Aşama 8 — Kayıt/Yükleme Kabul ve Doğrulama Kaydı
 
-- Durum: **Uygulama adayı — resmî kapanış yapılmadı**
+- Durum: **KAPATILDI — 2026-12-02 (kullanıcı onayı)**
 - Dal: `feature/world-time-core`
 - Kapsam: Aşama 8 — Save/Load Integration
 - Teknik tasarım: [stage-8-save-load-design.md](stage-8-save-load-design.md)
@@ -46,7 +46,8 @@ Testler aşağıdaki davranışları kapsar:
 - SaveGame encoder artık tekil string/payload limitlerinin yanında toplam serialized buffer boyutunu yazım sırasında sınırlar; çok sayıda geçerli küçük kayıtla toplam boyut limitinin aşılması halinde bellek büyümesi 64 MiB üstüne taşınmadan hata verir.
 - `WorldSession::restore` doğrudan `SaveGame` nesnesiyle çağrıldığında da aynı genel SaveGame doğrulamasını uygular. Dosya decode yolunu atlayan çağrılar desteklenmeyen schema/protocol veya geçersiz metadata ile oturum kuramaz.
 - Doğrudan restore doğrulaması için negatif test eklendi.
-- `read_file` artık dosya boyutunu yol üzerinden ayrı bir `file_size` çağrısıyla değil, açılmış dosya akışı üzerinden belirler; atomik dosya değiştirme sırasında boyut kontrolü ile okuma hedefinin ayrışması önlenir. Bu sertleştirme son HEAD CI tarafından henüz doğrulanmamıştır.
+- `read_file` artık dosya boyutunu yol üzerinden ayrı bir `file_size` çağrısıyla değil, açılmış dosya akışı üzerinden belirler; atomik dosya değiştirme sırasında boyut kontrolü ile okuma hedefinin ayrışması önlenir.
+- Non-throwing okuma API'lerinde dosya açılamaması, boyut/seek/okuma hataları `std::system_error` ve `std::errc::io_error` ile sınıflandırılır; böylece I/O hataları `restore_failure` yerine `io_failure` olarak raporlanır. Bu düzeltme commit'i: `20b46dcc662b6481fd92cf56fc0ac1fe235e1651`.
 
 ## 3. Bilinçli kapsam sınırları
 
@@ -58,23 +59,26 @@ Testler aşağıdaki davranışları kapsar:
 
 ## 4. CI ve denetim
 
-- Mevcut workflow matrisi korunmuştur: Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release.
-- Başlangıç tabanı commit'i `c72d7cf2580fe77a99c47a22b5d1520dc84e09da` için dört CI işi başarılıydı.
-- `278ff9f8a19c220ec83ca0529c387f5d5e8e1833` HEAD'inde run `46752933709` dört işin tamamını yaklaşık 2 saniyede `failure` ile bitirdi. GitHub Jobs API'sinde her iş `runner_id: 0`, boş `runner_name`, `steps: []` olarak görünüyor; log indirme endpoint'i `404 BlobNotFound` döndürüyor. Failed jobs rerun (attempt 2) aynı dört işi aynı şekilde runner atanmadan sonlandırdı.
-- Bu bulgu, derleme/test komutlarının çalışmadığını gösterir; bu CI sonucu kaynak kodu derleme hatası olarak yorumlanamaz. Muhtemel engel GitHub-hosted runner dispatch aşamasında, örneğin private-repository Actions kotası/harcama limiti veya hesap/depo Actions politikasıdır. Bağlı GitHub API erişimi hesap faturalandırma ve tüm Actions policy ayarlarını göstermediği için kök neden doğrulanmış değildir.
-- GitHub Status geçmişinde Aralık 2026 için raporlanmış bir Actions olayı görünmüyor. Runner atanmadan biten işler için kod değişikliği yapmak yerine önce hesap/depo Actions erişimi ve Billing & plans / Actions usage / spending limit kontrol edilmelidir.
-- Commit `8ea987b8b9d22817fce09151d0dad03c9824d291` için dört CI işi başarılıdır; Ubuntu Debug test çıktısı 186/186 testin geçtiğini doğrular.
-- Producer-version ve structured-status eklemelerini içeren sonraki HEAD için GitHub Actions işleri anında `failure` ile sonuçlandı; job step/log kaydı üretilemedi. Bu nedenle bu eklemeler CI tarafından henüz doğrulanmış değildir. En güncel HEAD için 4/4 yeşil sonuç kapanış ön koşuludur.
-- Context7 üzerinden C++20, CMake ve Catch2 dokümantasyon başlıkları kontrol edilmiştir.
-- `PersistenceStatus`/`PersistenceErrorCode` testleri non-throwing API sonuçlarını doğrular; bu yeni testler henüz son HEAD CI'sında doğrulanmamıştır.
-- Superpowers bağımsız denetim aracı bu oturumda mevcut değildir. Bu nedenle Superpowers denetimi yapılmış gibi raporlanmamıştır. Bağımsız denetim yapılması kapanış ön koşuludur.
+- Güncel workflow matrisi: Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release.
+- Önceki başarılı doğrulama commit'i `8ea987b8b9d22817fce09151d0dad03c9824d291` üzerinde dört CI işi başarılıydı; Ubuntu Debug çıktısı 186/186 testi doğrulamıştı.
+- Sonraki geliştirme commit'lerinde GitHub-hosted runner tahsis sorunu yaşandı. Depo Public yapıldıktan sonra workflow yeniden çalıştırıldı; runner tahsisi gerçekleşti ve derleme/test adımlarına ulaşıldı.
+- İlk gerçek test çalışmasında iki non-throwing persistence testi, I/O hatalarının yanlışlıkla `restore_failure` olarak sınıflandırılması nedeniyle başarısız oldu. Kaynak düzeltmesi `20b46dcc662b6481fd92cf56fc0ac1fe235e1651` commit'iyle yapıldı.
+- **Nihai CI doğrulaması:** GitHub Actions run `46761173101`, run number 185, HEAD `20b46dcc662b6481fd92cf56fc0ac1fe235e1651`; 2026-12-01 tarihinde `success` sonucu ile tamamlandı. Dört işin tamamı başarılıdır:
+  - `debug / Ubuntu` — configure, build ve automated tests başarılı.
+  - `release / Ubuntu` — configure, build ve automated tests başarılı.
+  - `debug / Windows (MSYS2 UCRT64)` — configure, build ve automated tests başarılı.
+  - `release / Windows (MSYS2 UCRT64)` — configure, build ve automated tests başarılı.
+- CI kaydı: https://github.com/trippes/eldoria_c-/actions/runs/46761173101
+- Context7 üzerinden C++/CMake teknik belgeleri sorgulanmıştır. Context7 dokümantasyon desteğidir; bağımsız kod denetimi yerine geçtiği iddia edilmemektedir.
+- Superpowers bağımsız denetim aracı bu oturumda mevcut değildir; bu nedenle Superpowers denetimi yapılmış gibi raporlanmamıştır.
 
-## 5. Kapanış ön koşulları
+## 5. Kapanış kararı ve kayıtlı sınırlamalar
 
-- En güncel `feature/world-time-core` HEAD'i için dört CI işinin tamamı başarılı olmalı.
-- Son diff, Aşama 1–7 koruma sınırları ve serialization/load invariants açısından tekrar incelenmeli.
-- Bağımsız denetim sonucu eklenmeli veya kullanıcı tarafından kabul edilen alternatif denetim yöntemi belgelenmeli.
-- Yerel checkout, remote dalın son commit'ine fast-forward edilerek test edilmelidir.
-- Kullanıcının açık onayı olmadan Aşama 8 kapatılmayacak ve Aşama 9 başlatılmayacaktır.
+- Kullanıcı 2026-12-02 tarihinde Aşama 8'in kapatılmasını açıkça onaylamıştır.
+- Son HEAD için dört platform/configuration CI işi başarılıdır; derleme ve otomatik test adımları tamamlanmıştır.
+- Kullanıcı yerel bilgisayarında değişiklik yapmadığını ve geliştirme sürecinin GitHub üzerinden yürütüldüğünü belirtmiştir. Bu nedenle yerel checkout üzerinde ayrıca fast-forward/test yapıldığı iddia edilmemektedir.
+- Bağımsız Superpowers denetimi yapılmamıştır; bu durum kayıt altına alınmıştır ve tamamlanmış bir denetim gibi sunulmamaktadır.
+- Önceki bölümde belirtilen kapsam sınırları (world identity verisinin mevcut API'de bulunmaması, TimeSkip continuation desteğinin olmaması, v1 öncesi migration bulunmaması ve gerçek entity/NPC provider'larının kapsam dışında tutulması) geçerliliğini korur.
+- Aşama 8 kapsamı ve mevcut kabul seviyesi kullanıcı tarafından kabul edilerek kapatılmıştır. Bu karar, kayıtlı kapsam sınırlarını veya yapılmamış denetimleri geriye dönük olarak tamamlanmış saymaz.
 
-**Bu belge kapanış raporu değildir.** Aşama 8, son CI ve bağımsız denetim tamamlanana kadar açık kalır.
+**Kapanış sonucu:** Aşama 8 — Kayıt ve Yükleme Entegrasyonu — kullanıcı onayıyla kapatılmıştır. Aşama 9 ayrı planlama ve kullanıcı onayı olmadan başlatılmaz.
