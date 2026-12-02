@@ -1,7 +1,9 @@
 # Eldoria — Geliştirme Yol Haritası
 
-- Durum: Aşama 0 planı
-- Sürüm: 0.1
+- Durum: Genel yol haritası; Dünya Zamanı ve Takvim Temeli (Aşama 2B) tamamlandı.
+- Sürüm: 0.2
+
+> **Güncel durum notu (2026-12-02):** Aşama 2B tamamlanmış ve kapatılmıştır. Bu aşamanın güncel mimari kaydı, uygulama kapsamı, doğrulama kanıtları ve sınırları için [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md) tek kanonik kaynaktır. Aşağıdaki Aşama 2B kapsamı ve kabul maddeleri tarihsel plan/kabul ölçütlerini korur; açık iş listesi değildir.
 
 ## Geliştirme ilkeleri
 
@@ -69,9 +71,9 @@ Kabul:
 
 
 
-## Aşama 2B — Dünya zamanı ve takvim temeli
+## Aşama 2B — Dünya zamanı ve takvim temeli (TAMAMLANDI — 2026-12-02)
 
-Bu aşama Core zaman türlerinden sonra, dünya üretimi ve canlı simülasyon sistemlerinden önce yürütülür.
+**Durum: TAMAMLANDI.** Bu aşama Core zaman türlerinden sonra, dünya üretimi ve canlı simülasyon sistemlerinden önce yürütülmüştür. Aşağıdaki kapsam ve kabul maddeleri tamamlanan çalışmanın tarihsel kapsam kaydıdır.
 
 Kapsam:
 - `WorldTick` ve `WorldClock`,
@@ -94,7 +96,7 @@ Kabul:
 - aksiyonlar dünya saatini değiştirmeden ilerlemeli,
 - olay ve aksiyonlar kayıt/yükleme testleriyle doğrulanmalıdır.
 
-Bu aşama tamamlanmadan ekonomi, ekoloji, NPC faaliyetleri veya uzun süreli dünya simülasyonları kendi zaman mekanizmalarını geliştirmemelidir. Bütün bu sistemler ortak WorldClock ve zaman sözleşmelerini kullanmalıdır.
+Aşama 2B kapatılmıştır. Ekonomi, ekoloji, NPC faaliyetleri ve uzun süreli dünya simülasyonları kendi zaman mekanizmalarını geliştirmemeli; ortak WorldClock ve zaman sözleşmelerini kullanmalıdır.
 
 ## Aşama 3 — Bölgesel dünya koordinatları ve adresleme
 
