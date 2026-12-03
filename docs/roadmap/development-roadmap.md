@@ -1,9 +1,9 @@
 # Eldoria — Geliştirme Yol Haritası
 
-- Durum: Genel yol haritası; Dünya Zamanı ve Takvim Temeli (Aşama 2B) tamamlandı.
+- Durum: Genel yol haritası; Dünya Zamanı ve Takvim Temeli (Aşama 2B) ile Core Foundation (Aşama 2) ve Bölgesel Dünya Koordinatları ve Adresleme (Aşama 3) tamamlandı.
 - Sürüm: 0.2
 
-> **Güncel durum notu (2026-12-02):** Aşama 2B tamamlanmış ve kapatılmıştır. Bu aşamanın güncel mimari kaydı, uygulama kapsamı, doğrulama kanıtları ve sınırları için [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md) tek kanonik kaynaktır. Aşağıdaki Aşama 2B kapsamı ve kabul maddeleri tarihsel plan/kabul ölçütlerini korur; açık iş listesi değildir.
+> **Güncel durum notu (2026-12-03):** Aşama 2B ve Aşama 3 tamamlanmış ve kapatılmıştır. Aşama 2B'nin güncel mimari kaydı, uygulama kapsamı, doğrulama kanıtları ve sınırları için [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md) tek kanonik kaynaktır. Aşama 3'ün adresleme sözleşmesi [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md), bağlayıcı tasarım kararları ise [ADR-0007](../decisions/ADR-0007-world-grid-addressing.md) içindedir. Aşağıdaki tamamlanmış aşamaların kapsam ve kabul maddeleri tarihsel kayıt niteliğindedir; açık iş listesi değildir.
 
 ## Geliştirme ilkeleri
 
@@ -41,7 +41,6 @@ Bu destek, ilk dünya üretim prototipinde World Definition ile World Instance/S
 ## Aşama 1 — Proje iskeleti ve geliştirme altyapısı (TAMAMLANDI — 2026-12-03)
 
 **Durum: TAMAMLANDI.** Minimal `eldoria_app` hedefi, `.clang-format` ve `.clang-tidy` yapılandırmaları eklendi; README kullanım notları güncellendi. GitHub Actions üzerinde Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release yapılandırmalarının configure, build ve CTest adımları başarılıdır. [CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47071052924).
-
 
 Kapsam:
 - CMake tabanlı C++20 proje iskeleti,
@@ -81,8 +80,6 @@ Kabul:
 
 Ayrıntılı sözleşmeler: [Core Foundation mimari belgesi](../architecture/core-foundation.md).
 
-
-
 ## Aşama 2B — Dünya zamanı ve takvim temeli (TAMAMLANDI — 2026-12-02)
 
 **Durum: TAMAMLANDI.** Bu aşama Core zaman türlerinden sonra, dünya üretimi ve canlı simülasyon sistemlerinden önce yürütülmüştür. Aşağıdaki kapsam ve kabul maddeleri tamamlanan çalışmanın tarihsel kapsam kaydıdır.
@@ -110,33 +107,31 @@ Kabul:
 
 Aşama 2B kapatılmıştır. Ekonomi, ekoloji, NPC faaliyetleri ve uzun süreli dünya simülasyonları kendi zaman mekanizmalarını geliştirmemeli; ortak WorldClock ve zaman sözleşmelerini kullanmalıdır.
 
-## Aşama 3 — Bölgesel dünya koordinatları ve adresleme (DEVAM EDİYOR — 2026-12-03)
+## Aşama 3 — Bölgesel dünya koordinatları ve adresleme (TAMAMLANDI — 2026-12-03)
 
-Kapsam tek ve bütünleşik bir geliştirme çalışmasıdır; alt aşamalara bölünmez. Önce Core kimlik ve matematik altyapısı denetlenir, ardından mevcut sözleşmeler korunarak World Foundation adresleme altyapısı kurulur.
+**Durum: TAMAMLANDI.** Aşama, tek ve bütünleşik geliştirme çalışması olarak tamamlandı. Önce Core kimlik ve matematik altyapısı denetlendi; çalışan Core API'leri gerekçesiz değiştirilmeden adresleme sistemi bu altyapının üzerine kuruldu. Coğrafi kimlikler, ebeveyn-çocuk sahipliği, sonlu dünya sınırları ve chunk adresleme sözleşmeleri uygulandı. Son kod commit'i `e654c82c5ae975d36848ad17a67fbfc5abc64b62` üzerinde Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release olmak üzere dört zorunlu CI işi başarılıdır. [Aşama 3 son CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47084973766).
 
-Kapsam:
-- World, Continent, GeographicRegion, LocalArea ve Chunk için ayrı güçlü kimlikler,
-- dünya-yerel işaretli grid koordinatları ve chunk/local adres dönüşümleri,
-- negatif koordinatların matematiksel floor bölmesiyle deterministik adreslenmesi,
-- sekiz yönlü chunk komşuluğu ve taşma güvenliği,
-- sonlu WorldBounds ve dünya sınırında wrap yapmayan komşuluk kontrolü,
-- açık ebeveyn kimliği taşıyan coğrafi kayıt türleri,
-- ebeveyn kimliği ve çocuk sınır kapsaması doğrulaması,
-- aynı ebeveyne bağlı kardeş alanların örtüşmeme kuralı,
-- LocalArea ve dünya sınırlarının chunk ölçülerine hizalanması; chunk'ın tek LocalArea'ya ait olması,
-- bağımsız otomatik testler ve dört zorunlu CI yapılandırması.
+Kapsam ve uygulama:
+- World, Continent, GeographicRegion, LocalArea ve Chunk için ayrı güçlü kimlikler.
+- Dünya-yerel işaretli grid koordinatları ve chunk/local adres dönüşümleri.
+- Negatif koordinatların matematiksel floor bölmesiyle deterministik adreslenmesi.
+- Sekiz yönlü chunk komşuluğu ve taşma güvenliği.
+- Sonlu WorldBounds ve dünya sınırında wrap yapmayan komşuluk kontrolü.
+- Açık ebeveyn kimliği taşıyan coğrafi kayıt türleri.
+- Ebeveyn kimliği ve çocuk sınır kapsaması doğrulaması.
+- Aynı ebeveyne bağlı kardeş alanların örtüşmeme kuralı.
+- LocalArea ve dünya sınırlarının chunk ölçülerine hizalanması; chunk'ın tek LocalArea'ya ait olması.
+- Bağımsız otomatik testler ve dört zorunlu CI yapılandırması.
 
 Kabul:
-- mevcut Core kimlik ve matematik API'leri gerekçesiz değiştirilmemeli,
-- coğrafi kimlik türleri birbirine karışmamalı,
-- pozitif/negatif ve int64 sınır koordinatları doğru dönüşmeli,
-- chunk komşuluğu deterministik olmalı ve taşmada hata vermeli,
-- her çocuk kayıt doğrudan ve doğru ebeveyn kimliğini taşımalı,
-- çocuk sınırları ebeveyn içinde kalmalı; sibling bounds örtüşmemeli,
-- dünya dışı komşuluk sorguları `out_of_range` ile reddedilmeli,
-- ChunkId ve ChunkAddress ayrı kavramlar olarak korunmalı,
-- Core ve zaman çekirdeği regresyon testleri geçmeli,
-- Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release CI başarılı olmalıdır.
+- Mevcut Core kimlik ve matematik API'leri gerekçesiz değiştirilmedi.
+- Coğrafi kimlik türleri birbirine karışmayacak şekilde ayrı StrongId türleri olarak tanımlandı.
+- Pozitif/negatif koordinat adres dönüşümleri ve sınır/taşma durumları test edildi.
+- Chunk komşuluğu deterministik; taşma ve dünya dışı komşuluk sorguları hata döndürüyor.
+- Her çocuk kayıt doğrudan ebeveyn kimliğini taşıyor; çocuk sınırları ebeveyn içinde kalıyor.
+- Kardeş alanların örtüşmesi reddediliyor; ortak kenara izin veriliyor.
+- ChunkId ve ChunkAddress ayrı kavramlar olarak korunuyor.
+- Core ve zaman çekirdeği regresyon testleri dört CI yapılandırmasında geçti.
 
 Tasarım kararı: [ADR-0007 — Dünya Yerel Grid Adresleme](../decisions/ADR-0007-world-grid-addressing.md). Teknik sözleşme: [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md).
 
