@@ -100,6 +100,10 @@ TEST_CASE("Macro geography rejects invalid dimensions, empty partitions, and uns
     config = macro_configuration();
     config.minimum_major_landmass_samples = config.minimum_island_samples - 1U;
     REQUIRE_FALSE(validate_macro_geography_configuration(world, config));
+
+    config = macro_configuration();
+    config.minimum_major_landmass_samples = 1000U;
+    REQUIRE_FALSE(validate_macro_geography_configuration(world, config));
 }
 
 TEST_CASE("Canonical geography hash matches a fixed little-endian golden fixture") {
