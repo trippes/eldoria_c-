@@ -1,6 +1,6 @@
 # Aşama 5 — Kıtalar ve Büyük Ölçekli Coğrafya: Mimari Plan
 
-- Durum: PLANLANDI — uygulama başlamadı
+- Durum: TAMAMLANDI ve KAPATILDI — plan uygulandı, kabul kanıtları ve kapanış raporu yayımlandı
 - Tarih: 2026-12-03
 - Yol haritası: [development-roadmap.md](../roadmap/development-roadmap.md)
 - Önkoşullar: Aşama 3 — Bölgesel Dünya Koordinatları ve Adresleme; Aşama 4 — Prosedürel Üretim Çekirdeği
@@ -203,7 +203,7 @@ Aşağıdaki kararlar bu planın bilinçli olarak kodda varsaymadığı noktalar
 - Drenajda sink/closed basin kabulü ve terminal outlet kuralları.
 - Hedef bellek/çalışma zamanı bütçeleri için ölçüm cihazı ve CI eşiği.
 
-Bu kararlar mimari review sırasında ADR/config ile kapatılmalı; implementasyon sırasında gelişigüzel, örtük sabitler olarak seçilmemelidir.
+Kararlar uygulama sırasında ADR-0008 ve sürümlü yapılandırma sözleşmesiyle kayıt altına alındı; örtük ve gelişigüzel sabitlerden kaçınıldı.
 
 
 ## 14. Mimari denetim bulguları ve uygulama öncesi karar önerileri
@@ -279,9 +279,9 @@ Bu bölüm, planın mimari incelemesinde belirlenen belirsizlikleri ve uygulamay
 
 **Kapatma kanıtı:** Tekrarlanabilir benchmark profilleri, baseline raporu, bellek tepe noktası ve gerekçelendirilmiş regresyon eşikleri.
 
-### 14.6 Uygulama öncesi karar kapısı
+### 14.6 Uygulama öncesi karar kapısı (tarihsel plan)
 
-Stage 5 kodlamasına başlanmadan önce aşağıdaki kararlar yazılı olarak kapatılmalıdır:
+Uygulama öncesinde aşağıdaki karar alanları ADR-0008 ve uygulama sözleşmesiyle kapatıldı. Bu liste, planlama aşamasındaki karar kapısının tarihsel kaydıdır:
 
 1. Makro çözünürlük sahibi, WorldBounds eşleme ve örnekleme indeksleme kuralı.
 2. Kara/deniz üretim parametreleri, bağlı bileşen komşuluğu, kıta/ada sınıflandırma semantiği.
@@ -289,6 +289,18 @@ Stage 5 kodlamasına başlanmadan önce aşağıdaki kararlar yazılı olarak ka
 4. Canonical artifact/hash kapsamı ve platformlar arası eşitlik kuralı.
 5. Benchmark profilleri ve ilk bellek/performans ölçüm yöntemi.
 
-Bu kararların her biri mevcut Stage 3/4 sözleşmelerini değiştirmeyi gerektirirse, değişiklik Stage 5 içinde örtük biçimde yapılmamalı; etkisi analiz edilerek ayrı ve açık mimari karar olarak ele alınmalıdır.
+Stage 3/4 sözleşmelerine ilişkin koruma ilkesi uygulamada da sürdürüldü; mevcut adresleme ve Generation Core yeniden tasarlanmadı.
 
-**Denetim sonucu:** Mevcut Stage 5 planı mimari yön bakımından uygundur; bu bölümdeki karar kapısı kapatılmadan algoritma ve veri modeli implementasyonuna başlanmamalıdır. Bu denetim kaydı Stage 5'in başladığı veya tamamlandığı anlamına gelmez; roadmap durumu PLANLANDI olarak kalır.
+**Planlama denetimi sonucu (uygulama öncesi):** Mimari plan uygulamaya geçiş için uygun bulundu. Bu bölümün sonundaki eski PLANLANDI ifadesi, tamamlanma sonrasında geçerli değildir.
+
+## 15. Uygulama sonrası durum ve devir
+
+**Aşama 5 tamamlandı ve kabul edildi (2026-12-03).** Plan, `feature/procedural-generation-core` dalında uygulandı. Dokuz aşamalı DAG mevcut Stage 4 GenerationGraph ile bütünleşti; dört CI yapılandırmasının her birinde 226/226 CTest geçti. Üç benchmark profili canonical content/metadata hash fikstürleriyle çapraz-platform doğrulandı ve 256 MiB tepe bellek sınırı sağlandı.
+
+- [Aşama 5 uygulama kabul kaydı](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/stage-5-macro-geography-acceptance.md)
+- [Makro coğrafya teknik sözleşmesi](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/macro-geography-generation.md)
+- [ADR-0008 — Makro coğrafya sözleşmeleri](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/decisions/ADR-0008-macro-geography-contracts.md)
+- [Kapanış raporu](stage-5-macro-geography-closure-report.md)
+- [CI kanıtı](https://github.com/trippes/eldoria_c-/actions/runs/47139170997)
+
+Sonraki aşama Aşama 6 — İklim ve Biyomlar'dır. Stage 6, bu aşamanın ürettiği kara/deniz sınıflandırması, yükselti, dağ kuşakları ve drenaj/havza verilerini tüketmeli; Stage 5 üretimini yeniden hesaplayıp değiştirmemelidir.
