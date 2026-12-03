@@ -66,7 +66,7 @@ Bu depo, Eldoria oyununun C++ uygulamasını içerir. Oyunun dünya simülasyonu
 
 ## Doğrulama ve CI
 
-Aşama 4'ün son kod ve dokümantasyon commit'i `ece9ed4` üzerinde GitHub Actions çalışması başarılıdır. Dört zorunlu platform/yapılandırma kombinasyonunun tamamında derleme ve CTest başarılı olmuş, her birinde 212/212 test geçmiştir.
+Aşama 4 kod ağacının doğrulandığı commit `ece9ed4` üzerinde GitHub Actions çalışması başarılıdır. Dört zorunlu platform/yapılandırma kombinasyonunun tamamında derleme ve CTest başarılı olmuş, her birinde 212/212 test geçmiştir.
 
 | Platform | Yapılandırma | Sonuç |
 |---|---|---|
