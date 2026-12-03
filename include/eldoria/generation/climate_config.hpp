@@ -20,7 +20,7 @@ struct BiomeThresholds final {
     std::int32_t minimum_mean_temperature_milli{minimum_temperature_milli};
     std::int32_t maximum_mean_temperature_milli{maximum_temperature_milli};
     std::uint32_t minimum_annual_precipitation_milli{0U};
-    std::uint32_t maximum_annual_precipitation_milli{maximum_precipitation_milli};
+    std::uint32_t maximum_annual_precipitation_milli{maximum_annual_precipitation_milli};
     std::uint32_t maximum_aridity_ppm{::eldoria::generation::maximum_aridity_ppm};
     std::int32_t minimum_elevation{std::numeric_limits<std::int32_t>::min()};
     std::int32_t maximum_elevation{std::numeric_limits<std::int32_t>::max()};
@@ -65,10 +65,13 @@ struct ClimateConfig final {
             || equatorial_temperature_milli > maximum_temperature_milli
             || pole_temperature_drop_milli > 200000U)
             return fail(core::ErrorCode::out_of_range, "Temperature configuration is outside supported bounds");
-        if (elevation_lapse_denominator == 0U || orographic_lift_denominator == 0U)
+        if (elevation_lapse_denominator == 0U || orographic_lift_denominator == 0U
+            || elevation_lapse_numerator > maximum_climate_coefficient
+            || orographic_lift_numerator > maximum_climate_coefficient)
             return fail(core::ErrorCode::invalid_argument, "Climate coefficient denominator must be non-zero");
         if (temperature_variation_amplitude_milli > 200000U
-            || precipitation_variation_amplitude_milli > maximum_precipitation_milli)
+            || precipitation_variation_amplitude_milli > maximum_precipitation_milli
+            || precipitation_variation_amplitude_milli > this->maximum_precipitation_milli)
             return fail(core::ErrorCode::out_of_range, "Climate variation amplitude is outside supported bounds");
         if (ocean_moisture_milli > maximum_precipitation_milli
             || distance_moisture_loss_milli > maximum_precipitation_milli
@@ -86,7 +89,7 @@ struct ClimateConfig final {
         for (const auto& rule : biome_thresholds) {
             if (rule.minimum_mean_temperature_milli > rule.maximum_mean_temperature_milli
                 || rule.minimum_annual_precipitation_milli > rule.maximum_annual_precipitation_milli
-                || rule.maximum_annual_precipitation_milli > maximum_precipitation_milli
+                || rule.maximum_annual_precipitation_milli > maximum_annual_precipitation_milli
                 || rule.maximum_aridity_ppm > maximum_aridity_ppm
                 || rule.minimum_elevation > rule.maximum_elevation)
                 return fail(core::ErrorCode::invalid_argument, "Invalid biome classification threshold");
