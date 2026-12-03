@@ -17,6 +17,13 @@ target_include_directories(eldoria_core
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
 
+add_executable(eldoria_app
+    src/app/main.cpp
+)
+target_link_libraries(eldoria_app PRIVATE eldoria::core)
+target_compile_features(eldoria_app PRIVATE cxx_std_20)
+set_target_properties(eldoria_app PROPERTIES CXX_EXTENSIONS OFF)
+
 add_library(eldoria_simulation
     src/simulation/simulation_pipeline.cpp
     src/simulation/simulation_runtime.cpp
