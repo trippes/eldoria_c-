@@ -22,7 +22,7 @@ namespace {
 
 constexpr std::uint64_t fnv_offset = 14695981039346656037ULL;
 constexpr std::uint64_t fnv_prime = 1099511628211ULL;
-constexpr std::uint64_t estimated_bytes_per_sample = 64ULL;
+constexpr std::uint64_t estimated_bytes_per_sample = 72ULL;
 constexpr std::uint64_t maximum_sample_count = 4'194'304ULL;
 
 void hash_byte(std::uint64_t& hash, std::uint8_t value) noexcept {
@@ -595,8 +595,12 @@ core::Result<void> validate_macro_geography_configuration(
     if (count > maximum_sample_count)
         return core::Result<void>::failure({core::ErrorCode::out_of_range,
             "Macro sample count exceeds the configured safety ceiling"});
-    if (count > std::numeric_limits<std::uint64_t>::max() / estimated_bytes_per_sample
-        || count * estimated_bytes_per_sample > configuration.memory_budget_bytes)
+    const auto sample_working_bytes = count * estimated_bytes_per_sample;
+    const auto continent_record_bytes = static_cast<std::uint64_t>(
+        configuration.maximum_major_landmasses) * sizeof(world::ContinentRecord);
+    if (sample_working_bytes > std::numeric_limits<std::uint64_t>::max()
+            - continent_record_bytes
+        || sample_working_bytes + continent_record_bytes > configuration.memory_budget_bytes)
         return core::Result<void>::failure({core::ErrorCode::out_of_range,
             "Macro geography estimated working set exceeds its memory budget"});
     if (configuration.target_land_fraction_ppm == 0U
