@@ -173,7 +173,7 @@ Bu ayrıntılar ana mimari kararları değiştirmeden ilgili teknik aşamalarda 
 
 ## 10. Tick yürütme sözleşmesi — 2026-11-29 tasarım güncellemesi
 
-Önceki kararların uygulama sözleşmesini netleştirmek üzere ayrıntılı teknik tasarım [Dünya Zamanı Çekirdeği — Teknik Tasarım](../architecture/world-time-core-design.md) belgesine taşınmıştır. Bu güncelleme 60 Hz, carry, critical, tek WorldClock ve SDL3 bağımsızlığı kararlarını değiştirmez.
+Önceki kararların uygulama sözleşmesini netleştirmek üzere ayrıntılı teknik tasarım [Dünya Zamanı Çekirdeği — Teknik Tasarım](../architecture/world-time-core-complete.md) belgesine taşınmıştır. Bu güncelleme 60 Hz, carry, critical, tek WorldClock ve SDL3 bağımsızlığı kararlarını değiştirmez.
 
 Bağlayıcı ek kararlar:
 
