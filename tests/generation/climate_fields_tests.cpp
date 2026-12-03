@@ -111,6 +111,11 @@ TEST_CASE("Seasonal temperature fields apply latitude, hemisphere season and ele
         geography, configuration, geographic_fields.value(), context);
     REQUIRE(temperatures);
 
+    // Fixed-point golden values lock the v1 latitude and seasonal formula.
+    REQUIRE(temperatures.value()[1U][0U] == -3750);
+    REQUIRE(temperatures.value()[1U][1U] == 6250);
+    REQUIRE(temperatures.value()[9U][0U] == 18750);
+    REQUIRE(temperatures.value()[2U][0U] == -3850);
     // The lower-latitude northern row is warmer than the higher-latitude row.
     REQUIRE(temperatures.value()[9U][0U] > temperatures.value()[1U][0U]);
     // Same northern latitude: summer is warmer than spring by the configured offset.
