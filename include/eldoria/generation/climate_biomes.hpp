@@ -37,6 +37,9 @@ struct ClimateBiomes final {
     std::uint64_t seed{0U};
     std::uint64_t macro_geography_content_hash{0U};
     std::uint64_t macro_geography_metadata_hash{0U};
+    // Populated by the canonical serialization/hash stage (Gate 5).
+    std::uint64_t content_hash{0U};
+    std::uint64_t metadata_hash{0U};
     std::vector<ClimateBiomesSample> samples;
     [[nodiscard]] core::Result<void> validate() const {
         if (!world_id || !world_bounds.valid() || columns == 0U || rows == 0U)
