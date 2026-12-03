@@ -1,14 +1,14 @@
-# Aşama 5 — Kıtalar ve Büyük Ölçekli Coğrafya: Mimari Plan
+# GY-05 — Kıtalar ve Büyük Ölçekli Coğrafya: Mimari Plan
 
 - Durum: TAMAMLANDI ve KAPATILDI — plan uygulandı, kabul kanıtları ve kapanış raporu yayımlandı
 - Tarih: 2026-12-03
 - Yol haritası: [development-roadmap.md](../roadmap/development-roadmap.md)
-- Önkoşullar: Aşama 3 — Bölgesel Dünya Koordinatları ve Adresleme; Aşama 4 — Prosedürel Üretim Çekirdeği
-- Planın amacı: Aşama 5 uygulamasına başlamadan önce kapsamı, veri sözleşmelerini, üretim sırasını, doğrulama ve kabul ölçütlerini bağlayıcı biçimde netleştirmek.
+- Önkoşullar: GY-03 — Bölgesel Dünya Koordinatları ve Adresleme; GY-04 — Prosedürel Üretim Çekirdeği
+- Planın amacı: GY-05 uygulamasına başlamadan önce kapsamı, veri sözleşmelerini, üretim sırasını, doğrulama ve kabul ölçütlerini bağlayıcı biçimde netleştirmek.
 
 ## 1. Amaç
 
-Aşama 4'teki genel ve deterministik Generation Core'u kullanarak World Definition girdilerinden **makro coğrafya** üretmek: kara/deniz dağılımı, kıta ve büyük kara kütlesi bileşenleri, büyük ölçekli yükselti şekilleri, dağ kuşakları ve temel drenaj/havza ağı.
+GY-04'teki genel ve deterministik Generation Core'u kullanarak World Definition girdilerinden **makro coğrafya** üretmek: kara/deniz dağılımı, kıta ve büyük kara kütlesi bileşenleri, büyük ölçekli yükselti şekilleri, dağ kuşakları ve temel drenaj/havza ağı.
 
 Bu aşama, Eldoria'nın fiziksel dünyasını daha sonraki iklim, biyom, ekoloji ve yerleşim sistemlerinin kullanacağı tutarlı bir coğrafi temel haline getirir. Amaç gerçekçi görünen tek bir harita algoritması değil; sürümlenebilir, test edilebilir, seed ile tekrar üretilebilir ve ileride bölgesel ayrıntıya genişletilebilir bir üretim sözleşmesidir.
 
@@ -32,15 +32,15 @@ Bu aşama, Eldoria'nın fiziksel dünyasını daha sonraki iklim, biyom, ekoloji
 - Hücre/Chunk içi oyun oynanabilir arazi, collision, navigasyon, fizik ve renderer.
 - Küresel fiziksel projeksiyon, gezegen eğriliği, tektonik simülasyon veya jeolojik zaman simülasyonu.
 - Streaming/cache, disk persistence, paralel graph execution ve LOD runtime altyapısı.
-- Aşama 4 Generation Core'un yeniden tasarlanması ya da Core/World adresleme API'lerinin sebepsiz değiştirilmesi.
+- GY-04 Generation Core'un yeniden tasarlanması ya da Core/World adresleme API'lerinin sebepsiz değiştirilmesi.
 
 ## 3. Mimari ilkeler ve mevcut sözleşmeler
 
 1. **World Definition / Generation Configuration / World Instance** ayrımı korunur. Üretim girdileri ve generator/schema sürümleri açıkça kaydedilebilir olmalıdır.
-2. Stage 4'ün seed/stream politikası `eldoria-fnv1a64-splitmix64-v1` ve mevcut RNG algoritma/sürüm sözleşmeleri yeniden tanımlanmaz. Coğrafi alt alanlar kendi deterministik stream/domain kimliklerini kullanır; bir aşamanın RNG tüketimi diğer aşamaların çıktısını değiştirmemelidir.
-3. Aşama 4 graph'ının bağımlılık doğrulaması ve deterministik topolojik sıralaması kullanılır. Çalışma sırası, container iterasyonu veya thread scheduling sonuç üzerinde etkili olamaz.
-4. Aşama 3'ün WorldBounds, signed grid, half-open bounds, WorldId ve chunk dimensions kuralları aynen geçerlidir. WorldBounds adresleme sınırıdır; fiziksel küre/projeksiyon olduğu varsayılmaz.
-5. Üretim modeli fiziksel gerçekçiliğe dair iddialarını sınırlı tutar: Stage 5 “tektonik olarak bilimsel simülasyon” değildir; kontrollü procedural macro-geography üreticisidir.
+2. GY-04'ün seed/stream politikası `eldoria-fnv1a64-splitmix64-v1` ve mevcut RNG algoritma/sürüm sözleşmeleri yeniden tanımlanmaz. Coğrafi alt alanlar kendi deterministik stream/domain kimliklerini kullanır; bir aşamanın RNG tüketimi diğer aşamaların çıktısını değiştirmemelidir.
+3. GY-04 graph'ının bağımlılık doğrulaması ve deterministik topolojik sıralaması kullanılır. Çalışma sırası, container iterasyonu veya thread scheduling sonuç üzerinde etkili olamaz.
+4. GY-03'ün WorldBounds, signed grid, half-open bounds, WorldId ve chunk dimensions kuralları aynen geçerlidir. WorldBounds adresleme sınırıdır; fiziksel küre/projeksiyon olduğu varsayılmaz.
+5. Üretim modeli fiziksel gerçekçiliğe dair iddialarını sınırlı tutar: GY-05 “tektonik olarak bilimsel simülasyon” değildir; kontrollü procedural macro-geography üreticisidir.
 6. Kütüphane Core/World/G­eneration katmanlarının mevcut bağımlılık yönünü bozmaz; App veya renderer bağımlılığı eklemez.
 7. Herhangi bir çözünürlük, ölçü birimi veya dünya topolojisi mevcut belgelerde kararlaştırılmamışsa kodda gizli sabit olarak belirlenmez; World Generation Configuration içinde açık, doğrulanmış parametre veya ADR konusu yapılır.
 
@@ -50,7 +50,7 @@ Bu aşama, Eldoria'nın fiziksel dünyasını daha sonraki iklim, biyom, ekoloji
 
 - Geçerli World Definition: WorldId, sonlu WorldBounds ve kararlı ChunkDimensions.
 - Sürümlü Generation Configuration: seed, generator/schema version ve makro coğrafya parametreleri.
-- Stage 4 GenerationContext ve typed artifact/dependency/error sözleşmeleri.
+- GY-04 GenerationContext ve typed artifact/dependency/error sözleşmeleri.
 - Gerekirse kullanıcı tarafından seçilen dünya profili (ör. kıta sayısı aralığı, kara oranı aralığı); bu profil yalnızca açık config alanları olarak tanımlanır, varsayılanlar dokümante edilir.
 
 Eksik, çelişkili, sınır dışı veya sürümü desteklenmeyen girdiler sessizce normalize edilmez; doğrulama hatası/Diagnostic döndürülür.
@@ -68,13 +68,13 @@ WorldId ile nitelendirilmiş, sürümlü ve bağımsız doğrulanabilir **MacroG
 - kullanılan seed-domain, generator ve artifact schema sürümleri,
 - kalite doğrulama raporu/diagnostic'leri.
 
-Bu liste kavramsal sözleşmedir; Stage 5 implementasyon planında mevcut repo tipleri incelenerek tek bir kanonik artifact modeline indirgenmelidir. Aynı veriyi farklı modüllerde kopyalayan paralel gerçek kaynaklar oluşturulmamalıdır.
+Bu liste kavramsal sözleşmedir; GY-05 implementasyon planında mevcut repo tipleri incelenerek tek bir kanonik artifact modeline indirgenmelidir. Aynı veriyi farklı modüllerde kopyalayan paralel gerçek kaynaklar oluşturulmamalıdır.
 
 ## 5. Önerilen üretim DAG'ı
 
-Aşağıdaki sıra veri bağımlılığını ifade eder; her node Stage 4 GenerationStage olarak kayıt edilir ve typed artifact üretir.
+Aşağıdaki sıra veri bağımlılığını ifade eder; her node GY-04 GenerationStage olarak kayıt edilir ve typed artifact üretir.
 
-1. **InputValidation** — World Definition ve Stage 5 config doğrulaması.
+1. **InputValidation** — World Definition ve GY-05 config doğrulaması.
 2. **MacroDomainPartition** — dünya extent'i için açık makro örnekleme/çözünürlük alanı ve domain metadata'sı.
 3. **LandSeaField** — deterministik kara/deniz alanı; sınır politikası ve hedef oran/parametre aralıkları config'ten gelir.
 4. **LandmassClassification** — kara maskesindeki bağlı bileşenleri sınıflandırır; kıta/kara-kütlesi etiketleme ve minimum boyut kuralları.
@@ -88,9 +88,9 @@ Graph bağımlılıkları açık olmalı; örneğin LandmassClassification LandS
 
 ## 6. Veri modelleme kararları
 
-- **Adresleme vs. fiziksel alan:** Stage 3 grid adresiyle coğrafi örnekleme modeli ayrı tutulur. Grid hücresinin fiziksel kilometre/metre karşılığı config veya World Definition içinde açıkça belirlenmeden varsayılmaz.
+- **Adresleme vs. fiziksel alan:** GY-03 grid adresiyle coğrafi örnekleme modeli ayrı tutulur. Grid hücresinin fiziksel kilometre/metre karşılığı config veya World Definition içinde açıkça belirlenmeden varsayılmaz.
 - **Çözünürlük:** Makro üretimin örnekleme çözünürlüğü chunk dimensions ile otomatik eşit kabul edilmez. Çok büyük dünya hedefinde chunk başına tek değer üretmek kıta şekillerini bozabilir; çözünürlük, örnekleme ve chunk'a aktarım politikası tasarımda açıkça kararlaştırılmalıdır.
-- **Sınırlar:** WorldBounds dışındaki örnekler için wrap-around varsayılmaz. Kenar koşulu açık config/ADR kararıdır; komşu uçları birleştiren toroidal dünya mevcut Stage 3 davranışına örtük olarak eklenemez.
+- **Sınırlar:** WorldBounds dışındaki örnekler için wrap-around varsayılmaz. Kenar koşulu açık config/ADR kararıdır; komşu uçları birleştiren toroidal dünya mevcut GY-03 davranışına örtük olarak eklenemez.
 - **Kimlikler:** Kıta/kara kütlesi kimliği konumdan ayrı kimliktir. Kimlik atama deterministik ve üretim sürümü içinde kararlı olmalıdır; bileşen tarama sırasına veya unordered container iterasyonuna bağlanamaz.
 - **Artifact sahipliği:** Üretim sırasında ara alanların sahibi Generation artifact/context sözleşmesidir. World Foundation kayıtlarıyla aynı veriyi iki ayrı authoritative store'a dönüştürmeden, kabul edilen nihai çıktının saklama/erişim sorumluluğu netleştirilir.
 - **Nehirler:** Bu aşamadaki drenaj ağı temel topografik akış/havza altyapısıdır. Akış debisi, yağış, mevsim, erozyon, delta ve gerçek hidrodinamik simülasyon kapsam dışıdır.
@@ -132,8 +132,8 @@ Her coğrafi üretim domain'i için sabit ve sürümlü stream/domain key kullan
 
 ### Integration/regression
 
-- Stage 4 Generation graph ile uçtan uca macro-geography pipeline,
-- Core, World addressing ve Stage 4 testlerinin regresyonu,
+- GY-04 Generation graph ile uçtan uca macro-geography pipeline,
+- Core, World addressing ve GY-04 testlerinin regresyonu,
 - Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release CI,
 - deterministik seed corpus: küçük, orta, sınır durumlu ve yüksek kara/az kara profilleri,
 - CI'da süre ve bellek regresyonu için ölçülebilir baseline (başlangıçta raporla; eşik, ölçümden sonra kararlaştır).
@@ -147,7 +147,7 @@ Testler yalnızca tek “güzel” seed'e bağlanmamalıdır. Seed corpus üzeri
 - Algoritmalar tüm dünya hücrelerini birden fazla kez kopyalayan gereksiz ara buffer'lardan kaçınmalıdır.
 - Makro üretim bellek maliyeti ve çalışma süresi; world extent, sample resolution ve stage başına ölçülmelidir.
 - En az küçük/orta/büyük konfigürasyon benchmark girdileri tanımlanır; gerçek hedef donanımın 4 GB RAM gibi düşük kaynak profilleri göz önünde bulundurularak bellek tepe noktası raporlanır.
-- Stage 5'te streaming veya parallel execution implementasyonu zorunlu değildir. Ancak veri modeli ve generator'lar gelecekte bölgesel/tiled üretime ayrılabilir olmalı; global mutable RNG ve tek devasa mutable state bu yolu kapatmamalıdır.
+- GY-05'te streaming veya parallel execution implementasyonu zorunlu değildir. Ancak veri modeli ve generator'lar gelecekte bölgesel/tiled üretime ayrılabilir olmalı; global mutable RNG ve tek devasa mutable state bu yolu kapatmamalıdır.
 - Büyük dünya için çözünürlük azaltma veya downsampling varsa deterministik, sürümlü ve açık bir politika olmalıdır; sessiz lossy conversion kabul edilmez.
 
 ## 10. Uygulama iş akışı ve dosya sınırları
@@ -155,7 +155,7 @@ Testler yalnızca tek “güzel” seed'e bağlanmamalıdır. Seed corpus üzeri
 Aşama, kullanıcı onayıyla tek bütünleşik geliştirme çalışması olarak uygulanır; burada yazılanlar önceden kod değişikliği izni değildir.
 
 Önerilen uygulama inceleme sırası:
-1. Stage 4 API/implementation ve mevcut artifact/type kullanımını branch üzerinde yeniden doğrula.
+1. GY-04 API/implementation ve mevcut artifact/type kullanımını branch üzerinde yeniden doğrula.
 2. Core/World adresleme tipleriyle Generation API'nin gerçek birleşim noktalarını belirle.
 3. Çözünürlük, world edge policy, landmass minimum/maximum semantics ve canonical artifact formatı için açık kararları ADR/config sözleşmesine bağla.
 4. Generator stage'lerini, artifact tiplerini ve testleri aynı bütünleşik değişiklikte ekle.
@@ -170,9 +170,9 @@ Yeni dosya önerileri (mevcut repo düzeni ve adlandırması doğrulandıktan so
 
 Kod modüllerinin isimleri mevcut CMake/source layout görülmeden kesinleştirilmemelidir.
 
-## 11. Kabul kriterleri — Aşama 5 kapanış kapısı
+## 11. Kabul kriterleri — GY-05 kapanış kapısı
 
-Aşama 5 ancak aşağıdakilerin tümü kanıtlandığında tamamlanır:
+GY-05 ancak aşağıdakilerin tümü kanıtlandığında tamamlanır:
 
 1. World Definition ve sürümlü config ile birden fazla makro kara-kütlesi/kıta üretilebiliyor.
 2. Kara/deniz maskesi, yükselti ve temel drenaj/havza çıktıları aynı world extent ve birbirleriyle tutarlı.
@@ -182,14 +182,14 @@ Aşama 5 ancak aşağıdakilerin tümü kanıtlandığında tamamlanır:
 6. Dünya sınırı, çözünürlük, kimlik ve drainage invariants otomatik testlerle kapsanıyor.
 7. Seed corpus'ta dağılım/kalite metrikleri raporlanıyor; tek seed görsel demosu kabul yerine geçmiyor.
 8. Küçük/orta/büyük world benchmark'larında süre ve peak memory ölçülüp kaydediliyor.
-9. Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release CI başarılı; Stage 3/4 ve Core regresyonları geçiyor.
+9. Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release CI başarılı; GY-03/4 ve Core regresyonları geçiyor.
 10. Uygulama kaydı, commit ve CI run kanıtları roadmap'e işleniyor; kalan sınırlamalar ve sonraki aşama bağımlılıkları açıkça yazılıyor.
 
 ## 12. Sonraki aşamalara arayüz
 
-- Aşama 6 (İklim/Biyom): macro relief, elevation, coast/land-sea classification ve drainage/basin artifact'lerini tüketir; Stage 5 generator'larını yeniden çalıştırıp farklılaştırmamalıdır.
-- Aşama 7–8: habitat ve doğal kaynak dağılımı, Stage 5 coğrafyasına ve Stage 6 iklim/biyom sonuçlarına bağlanır.
-- Aşama 9: uzak bölge simülasyonunu coğrafi artifact'lerden ayırır; Stage 5'in kendisi runtime simulation LOD çözmez.
+- GY-06 (İklim/Biyom): macro relief, elevation, coast/land-sea classification ve drainage/basin artifact'lerini tüketir; GY-05 generator'larını yeniden çalıştırıp farklılaştırmamalıdır.
+- GY-07–GY-08: habitat ve doğal kaynak dağılımı, GY-05 coğrafyasına ve GY-06 iklim/biyom sonuçlarına bağlanır.
+- Aşama 9: uzak bölge simülasyonunu coğrafi artifact'lerden ayırır; GY-05'in kendisi runtime simulation LOD çözmez.
 
 ## 13. Açık kararlar — uygulama öncesi kapatılacak
 
@@ -208,7 +208,7 @@ Kararlar uygulama sırasında ADR-0008 ve sürümlü yapılandırma sözleşmesi
 
 ## 14. Mimari denetim bulguları ve uygulama öncesi karar önerileri
 
-Bu bölüm, planın mimari incelemesinde belirlenen belirsizlikleri ve uygulamaya geçmeden önce izlenecek karar yolunu kaydeder. Buradaki öneriler, ilgili ADR/config kararı kabul edilene kadar bağlayıcı uygulama ayrıntısı değildir. Stage 5 kodlaması başlamadan önce bu maddelerin karar kayıtlarıyla kapatılması gerekir.
+Bu bölüm, planın mimari incelemesinde belirlenen belirsizlikleri ve uygulamaya geçmeden önce izlenecek karar yolunu kaydeder. Buradaki öneriler, ilgili ADR/config kararı kabul edilene kadar bağlayıcı uygulama ayrıntısı değildir. GY-05 kodlaması başlamadan önce bu maddelerin karar kayıtlarıyla kapatılması gerekir.
 
 ### 14.1 Makro çözünürlük ve fiziksel ölçek
 
@@ -242,7 +242,7 @@ Bu bölüm, planın mimari incelemesinde belirlenen belirsizlikleri ve uygulamay
 **Bulgu:** Cycle kontrolü gerekli olmakla birlikte tek başına yeterli değildir. Düz yükselti alanları, eşit yükseklikli komşular, kapalı havzalar ve world boundary outlet davranışı deterministik bir akış modeli olmadan belirsiz kalır.
 
 **Önerilen karar:**
-- Drenaj algoritması seçilmeden önce Stage 5'in üreteceği veri sözleşmesi tanımlansın: her kara örneği için akış yönü mü, downstream bağlantısı mı, yoksa yalnızca havza üyeliği mi tutulacağı açık olsun.
+- Drenaj algoritması seçilmeden önce GY-05'in üreteceği veri sözleşmesi tanımlansın: her kara örneği için akış yönü mü, downstream bağlantısı mı, yoksa yalnızca havza üyeliği mi tutulacağı açık olsun.
 - Flat terrain ve eşit yükselti durumlarında cycle üretmeyen deterministik tie-break/flat-resolution kuralı belirlensin.
 - Kapalı havzalar geçerli terminal durum olarak desteklenecek mi, yoksa her havza bir outlet'e bağlanacak mı karara bağlansın. İki davranış aynı sürümde örtük biçimde karıştırılmasın.
 - WorldBounds kenarındaki akışın outlet sayılıp sayılmayacağı ve deniz hücresine ulaşmanın terminal koşulu olup olmadığı tanımlansın.
@@ -289,18 +289,18 @@ Uygulama öncesinde aşağıdaki karar alanları ADR-0008 ve uygulama sözleşme
 4. Canonical artifact/hash kapsamı ve platformlar arası eşitlik kuralı.
 5. Benchmark profilleri ve ilk bellek/performans ölçüm yöntemi.
 
-Stage 3/4 sözleşmelerine ilişkin koruma ilkesi uygulamada da sürdürüldü; mevcut adresleme ve Generation Core yeniden tasarlanmadı.
+GY-03/4 sözleşmelerine ilişkin koruma ilkesi uygulamada da sürdürüldü; mevcut adresleme ve Generation Core yeniden tasarlanmadı.
 
 **Planlama denetimi sonucu (uygulama öncesi):** Mimari plan uygulamaya geçiş için uygun bulundu. Bu bölümün sonundaki eski PLANLANDI ifadesi, tamamlanma sonrasında geçerli değildir.
 
 ## 15. Uygulama sonrası durum ve devir
 
-**Aşama 5 tamamlandı ve kabul edildi (2026-12-03).** Plan, `feature/procedural-generation-core` dalında uygulandı. Dokuz aşamalı DAG mevcut Stage 4 GenerationGraph ile bütünleşti; dört CI yapılandırmasının her birinde 226/226 CTest geçti. Üç benchmark profili canonical content/metadata hash fikstürleriyle çapraz-platform doğrulandı ve 256 MiB tepe bellek sınırı sağlandı.
+**GY-05 tamamlandı ve kabul edildi (2026-12-03).** Plan, `feature/procedural-generation-core` dalında uygulandı. Dokuz aşamalı DAG mevcut GY-04 GenerationGraph ile bütünleşti; dört CI yapılandırmasının her birinde 226/226 CTest geçti. Üç benchmark profili canonical content/metadata hash fikstürleriyle çapraz-platform doğrulandı ve 256 MiB tepe bellek sınırı sağlandı.
 
-- [Aşama 5 uygulama kabul kaydı](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/stage-5-macro-geography-acceptance.md)
+- [GY-05 uygulama kabul kaydı](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/stage-5-macro-geography-acceptance.md)
 - [Makro coğrafya teknik sözleşmesi](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/macro-geography-generation.md)
 - [ADR-0008 — Makro coğrafya sözleşmeleri](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/decisions/ADR-0008-macro-geography-contracts.md)
 - [Kapanış raporu](stage-5-macro-geography-closure-report.md)
 - [CI kanıtı](https://github.com/trippes/eldoria_c-/actions/runs/47139170997)
 
-Sonraki aşama Aşama 6 — İklim ve Biyomlar'dır. Stage 6, bu aşamanın ürettiği kara/deniz sınıflandırması, yükselti, dağ kuşakları ve drenaj/havza verilerini tüketmeli; Stage 5 üretimini yeniden hesaplayıp değiştirmemelidir.
+Sonraki aşama GY-06 — İklim ve Biyomlar'dır. GY-06, bu aşamanın ürettiği kara/deniz sınıflandırması, yükselti, dağ kuşakları ve drenaj/havza verilerini tüketmeli; GY-05 üretimini yeniden hesaplayıp değiştirmemelidir.
