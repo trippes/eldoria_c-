@@ -306,6 +306,7 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
     const auto config = macro_configuration();
     std::ofstream report{"macro-geography-seed-corpus.txt", std::ios::out | std::ios::trunc};
     REQUIRE(report.good());
+    std::uint64_t overlapping_envelope_pairs_total{0U};
     report << "seed,land_fraction_ppm,landmass_count,major_count,island_count,fragment_count,"
               "largest_component_samples,smallest_component_samples,mountain_belt_count,largest_belt_samples,smallest_belt_samples,mountain_samples,"
               "minimum_elevation,maximum_elevation,ocean_outlets,boundary_outlets,closed_basins,overlapping_continent_envelopes\n";
