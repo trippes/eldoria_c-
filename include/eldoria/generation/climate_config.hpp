@@ -20,7 +20,7 @@ struct BiomeThresholds final {
     std::int32_t minimum_mean_temperature_milli{minimum_temperature_milli};
     std::int32_t maximum_mean_temperature_milli{maximum_temperature_milli};
     std::uint32_t minimum_annual_precipitation_milli{0U};
-    std::uint32_t maximum_annual_precipitation_milli{maximum_annual_precipitation_milli};
+    std::uint32_t maximum_annual_precipitation_milli{::eldoria::generation::maximum_annual_precipitation_milli};
     std::uint32_t maximum_aridity_ppm{::eldoria::generation::maximum_aridity_ppm};
     std::int32_t minimum_elevation{std::numeric_limits<std::int32_t>::min()};
     std::int32_t maximum_elevation{std::numeric_limits<std::int32_t>::max()};
