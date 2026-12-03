@@ -82,9 +82,9 @@ TEST_CASE("Half-open geographic bounds contain children and share edges consiste
     REQUIRE(parent);
     REQUIRE(left);
     REQUIRE(right);
-    REQUIRE(parent.value().contains({-10, -10}));
-    REQUIRE_FALSE(parent.value().contains({10, 0}));
-    REQUIRE(parent.value().contains(left.value()));
+    REQUIRE(parent.value().contains_point(GridPosition{-10, -10}));
+    REQUIRE_FALSE(parent.value().contains_point(GridPosition{10, 0}));
+    REQUIRE(parent.value().contains_bounds(left.value()));
     REQUIRE(left.value().shares_edge_with(right.value()));
     REQUIRE_FALSE(left.value().overlaps(right.value()));
     REQUIRE(validate_child_bounds(

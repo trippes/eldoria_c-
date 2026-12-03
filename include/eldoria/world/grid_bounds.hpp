@@ -27,13 +27,13 @@ struct GridBounds final
         return core::Result<GridBounds>::success(bounds);
     }
 
-    [[nodiscard]] constexpr bool contains(GridPosition point) const noexcept
+    [[nodiscard]] constexpr bool contains_point(GridPosition point) const noexcept
     {
         return valid() && point.x >= min.x && point.y >= min.y
             && point.x < max.x && point.y < max.y;
     }
 
-    [[nodiscard]] constexpr bool contains(const GridBounds& other) const noexcept
+    [[nodiscard]] constexpr bool contains_bounds(const GridBounds& other) const noexcept
     {
         return valid() && other.valid()
             && other.min.x >= min.x && other.min.y >= min.y
@@ -69,7 +69,7 @@ template <typename ParentId, typename ChildId>
         return core::Result<void>::failure({
             core::ErrorCode::invalid_argument, "Geographic IDs must be non-zero"});
     if (!parent_bounds.valid() || !child_bounds.valid()
-        || !parent_bounds.contains(child_bounds))
+        || !parent_bounds.contains_bounds(child_bounds))
         return core::Result<void>::failure({
             core::ErrorCode::out_of_range,
             "Child bounds must be valid and contained by parent bounds"});
