@@ -24,6 +24,7 @@ struct ClimateBiomes final {
     world::WorldBounds world_bounds{};
     std::uint32_t columns{0U};
     std::uint32_t rows{0U};
+    std::uint16_t format_version{climate_biomes_format_version};
     std::uint32_t schema_version{climate_biomes_schema_version};
     std::uint32_t climate_configuration_schema_version{::eldoria::generation::climate_configuration_schema_version};
     std::uint32_t climate_algorithm_version{climate_generator_algorithm_version};
@@ -41,7 +42,8 @@ struct ClimateBiomes final {
         if (!world_id || !world_bounds.valid() || columns == 0U || rows == 0U)
             return core::Result<void>::failure({core::ErrorCode::invalid_argument,
                 "Climate artifact identity or dimensions are invalid"});
-        if (schema_version != climate_biomes_schema_version
+        if (format_version != climate_biomes_format_version
+            || schema_version != climate_biomes_schema_version
             || climate_configuration_schema_version != ::eldoria::generation::climate_configuration_schema_version
             || climate_algorithm_version != climate_generator_algorithm_version
             || generation_configuration_schema_version != current_configuration_schema_version
