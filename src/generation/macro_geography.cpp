@@ -676,6 +676,18 @@ core::Result<void> MacroGeography::validate() const {
     if (expected != samples.size())
         return core::Result<void>::failure({core::ErrorCode::invalid_state,
             "Macro geography sample count does not match its dimensions"});
+    if (continents.empty())
+        return core::Result<void>::failure({core::ErrorCode::invalid_state,
+            "Macro geography must contain at least one major ContinentRecord"});
+    for (std::size_t i = 0; i < continents.size(); ++i) {
+        const auto& continent = continents[i];
+        if (continent.id.value != i + 1U || continent.parent_id != world_id
+            || !continent.bounds.valid() || !world_bounds.contains_bounds(continent.bounds)) {
+            return core::Result<void>::failure({core::ErrorCode::invalid_state,
+                "ContinentRecord identity, parent, or bounds are invalid"});
+        }
+    }
+    std::vector<std::uint64_t> continent_sample_counts(continents.size() + 1U, 0U);
     for (std::size_t i = 0; i < samples.size(); ++i) {
         const auto& sample = samples[i];
         if (sample.is_land) {
@@ -686,6 +698,18 @@ core::Result<void> MacroGeography::validate() const {
                 || (sample.is_mountain != (sample.mountain_belt_id != 0U))) {
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
                     "Land sample has an invalid landmass or mountain-belt classification"});
+            }
+            if (sample.landmass_kind == LandmassKind::major) {
+                if (!sample.continent_id || sample.continent_id.value > continents.size()
+                    || continents[static_cast<std::size_t>(sample.continent_id.value - 1U)].id
+                        != sample.continent_id) {
+                    return core::Result<void>::failure({core::ErrorCode::invalid_state,
+                        "Major land sample does not reference a valid ContinentRecord"});
+                }
+                ++continent_sample_counts[static_cast<std::size_t>(sample.continent_id.value)];
+            } else if (sample.continent_id) {
+                return core::Result<void>::failure({core::ErrorCode::invalid_state,
+                    "Island and fragment samples must not claim a ContinentId"});
             }
             if (sample.elevation < 0)
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
@@ -737,13 +761,18 @@ core::Result<void> MacroGeography::validate() const {
                     "Closed and boundary terminals require a non-zero basin ID"});
             }
         } else {
-            if (sample.landmass_id != 0U || sample.mountain_belt_id != 0U
-                || sample.is_mountain || sample.elevation >= 0 || sample.downstream_sample_index != no_downstream_sample
+            if (sample.landmass_id != 0U || sample.continent_id
+                || sample.mountain_belt_id != 0U || sample.is_mountain || sample.elevation >= 0 || sample.downstream_sample_index != no_downstream_sample
                 || sample.drainage_terminal != DrainageTerminal::none || sample.basin_id != 0U) {
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
                     "Sea sample contains land-only data"});
             }
         }
+    }
+    for (std::size_t id = 1; id < continent_sample_counts.size(); ++id) {
+        if (continent_sample_counts[id] == 0U)
+            return core::Result<void>::failure({core::ErrorCode::invalid_state,
+                "ContinentRecord has no corresponding major land samples"});
     }
     return core::Result<void>::success();
 }
@@ -759,10 +788,19 @@ std::uint64_t MacroGeography::content_hash() const noexcept {
     hash_little_endian(hash, world_bounds.max.y);
     hash_little_endian(hash, columns);
     hash_little_endian(hash, rows);
+    hash_little_endian(hash, static_cast<std::uint32_t>(continents.size()));
     hash_little_endian(hash, static_cast<std::uint64_t>(samples.size()));
+    for (const auto& continent : continents) {
+        hash_little_endian(hash, continent.id.value);
+        hash_little_endian(hash, continent.bounds.min.x);
+        hash_little_endian(hash, continent.bounds.min.y);
+        hash_little_endian(hash, continent.bounds.max.x);
+        hash_little_endian(hash, continent.bounds.max.y);
+    }
     for (const auto& sample : samples) {
         hash_byte(hash, sample.is_land ? 1U : 0U);
         hash_little_endian(hash, sample.landmass_id);
+        hash_little_endian(hash, sample.continent_id.value);
         hash_little_endian(hash, sample.mountain_belt_id);
         hash_byte(hash, static_cast<std::uint8_t>(sample.landmass_kind));
         hash_little_endian(hash, sample.elevation);
