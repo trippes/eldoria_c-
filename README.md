@@ -9,10 +9,10 @@ Bu depo, Eldoria oyununun C++ uygulamasını içerir. Oyunun dünya simülasyonu
 - **Dünya Zamanı Çekirdeği: Aşama 1–8 tamamlandı.**
 - **Core Foundation (Aşama 2): TAMAMLANDI.** Uygulama, bağımsız Core testleri ve dört zorunlu CI yapılandırmasının doğrulaması başarılıdır.
 - **Bölgesel dünya koordinatları ve adresleme (Aşama 3): TAMAMLANDI.** Coğrafi güçlü kimlikler, ebeveyn-çocuk kayıtları, sonlu dünya sınırları, grid/chunk adresleme ve komşuluk sözleşmeleri uygulandı; dört zorunlu CI yapılandırması başarılı oldu.
-- **Prosedürel üretim çekirdeği (Aşama 4): UYGULANDI; son commit için dört platform CI doğrulaması sürüyor.** Seed/alt akış türetme, Generation Configuration, stage arayüzü, deterministik graph, World Instance metadata zarfı ve bağımsız Catch2 hedefi eklendi. Dünya algoritmaları bu aşamanın kapsamı dışındadır.
+- **Prosedürel üretim çekirdeği (Aşama 4): TAMAMLANDI.** Seed/alt akış türetme, Generation Configuration, stage arayüzü, deterministik graph, World Instance metadata zarfı ve bağımsız Catch2 hedefi eklendi. Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release doğrulamaları başarılı; her yapılandırmada 212/212 test geçti. Dünya algoritmaları bu aşamanın kapsamı dışındadır.
 - Çekirdek, mevcut onaylanmış kapsamıyla kapatılmıştır; yeni bir zaman çekirdeği aşaması tanımlanmamıştır.
-- Aşamaların plan, teknik tasarım, uygulama/kabul ve tarihsel doğrulama kayıtları [Birleşik Dünya Zamanı Çekirdeği Belgesi](docs/architecture/world-time-core-complete.md) içinde bir araya getirilmiştir.
-- Bağlayıcı mimari değişmezler [ADR-0006](docs/decisions/ADR-0006-development-stage-governance-and-core-invariants.md), zaman ve aksiyon kararları ise [ADR-0005](docs/decisions/ADR-0005-world-time-and-action-time.md) içinde tutulur.
+- Zaman çekirdeğinin kanonik mimari kaydı [docs/foundation dalındaki Birleşik Dünya Zamanı Çekirdeği Belgesi](https://github.com/trippes/eldoria_c-/blob/docs/foundation/docs/architecture/world-time-core-complete.md) içindedir.
+- Bağlayıcı mimari değişmezler [ADR-0006](https://github.com/trippes/eldoria_c-/blob/docs/foundation/docs/decisions/ADR-0006-development-stage-governance-and-core-invariants.md), zaman ve aksiyon kararları ise [ADR-0005](https://github.com/trippes/eldoria_c-/blob/docs/foundation/docs/decisions/ADR-0005-world-time-and-action-time.md) içinde tutulur.
 
 ## Tamamlanan zaman çekirdeği
 
@@ -66,18 +66,18 @@ Bu depo, Eldoria oyununun C++ uygulamasını içerir. Oyunun dünya simülasyonu
 
 ## Doğrulama ve CI
 
-Güncel `feature/world-time-core` dalındaki 3 Aralık 2026 tarihli Aşama 3 kod commit'i `e654c82` için zorunlu dört CI yapılandırmasının tamamı başarılıdır:
+Aşama 4'ün son kod ve dokümantasyon commit'i `ece9ed4` üzerinde GitHub Actions çalışması başarılıdır. Dört zorunlu platform/yapılandırma kombinasyonunun tamamında derleme ve CTest başarılı olmuş, her birinde 212/212 test geçmiştir.
 
 | Platform | Yapılandırma | Sonuç |
 |---|---|---|
-| Ubuntu Linux | Debug | Başarılı |
-| Ubuntu Linux | Release | Başarılı |
-| Windows (MSYS2 UCRT64) | Debug | Başarılı |
-| Windows (MSYS2 UCRT64) | Release | Başarılı |
+| Ubuntu Linux | Debug | Başarılı — 212/212 |
+| Ubuntu Linux | Release | Başarılı — 212/212 |
+| Windows (MSYS2 UCRT64) | Debug | Başarılı — 212/212 |
+| Windows (MSYS2 UCRT64) | Release | Başarılı — 212/212 |
 
-[GitHub Actions — Aşama 3 son C++ CI çalışması](https://github.com/trippes/eldoria_c-/actions/runs/47084973766)
+[GitHub Actions — Aşama 4 dört yapılandırma doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47118837374)
 
-CI, CMake yapılandırma, derleme ve CTest adımlarını kapsar. Aşamaların ayrıntılı test listeleri, tarihsel kabul kayıtları ve kapsam sınırları için [birleşik teknik belgeye](docs/architecture/world-time-core-complete.md) bakın.
+Generation'a ait yedi Catch2 test senaryosu; mevcut Core, World ve zaman çekirdeği testleriyle birlikte çalıştırılmıştır. Ayrıntılı kapsam ve teknik sınırlar [Aşama 4 uygulama kaydında](docs/architecture/procedural-generation-core-implementation.md) açıklanır.
 
 ## Uygulama hedefi
 
