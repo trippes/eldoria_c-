@@ -123,7 +123,7 @@ The Catch2 generation test target includes:
 - independent RNG-domain behavior,
 - multi-seed land-fraction corpus.
 
-Three separate CTest benchmark processes exercise 128×64, 512×256 and 2048×1024. Each process records wall time, peak process RSS/working set (including temporary buffers), canonical artifact bytes, in-memory sample bytes, and content/metadata hashes to a report file. The existing CI workflow uploads those reports for each platform/configuration. The final benchmark values and runner context must be copied into the Stage 5 acceptance report; a successful build alone is not a performance result.
+Three separate CTest benchmark processes exercise 128×64, 512×256 and 2048×1024. Each process records wall time, peak process RSS/working set (including temporary buffers), canonical artifact bytes, in-memory sample bytes, and content/metadata hashes to a report file. The runner enforces a 256 MiB peak-process-memory ceiling. The initial baseline on the previous integrated CI revision measured 139–149 MB for the large profile; final-revision measurements must be recorded again. The existing CI workflow uploads reports for each platform/configuration. Wall-clock time is reported but has no hard gate yet because runner variance has not been characterized.
 
 All four CI configurations must pass on the final commit: Ubuntu Debug/Release and Windows MSYS2 UCRT64 Debug/Release. Ruff remains out of scope if the repository contains no Python sources or Ruff configuration; that scope must be checked again at closure.
 
