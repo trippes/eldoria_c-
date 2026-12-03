@@ -102,7 +102,7 @@ int main(int argc, char** argv) {
     std::uint64_t peak_bytes{0U};
     const bool peak_available = peak_memory_bytes(peak_bytes);
     constexpr std::uint64_t canonical_header_bytes = 66U;
-    constexpr std::uint64_t canonical_continent_bytes = 40U;
+    constexpr std::uint64_t canonical_continent_bytes = 48U;
     constexpr std::uint64_t canonical_sample_bytes = 36U;
     const auto canonical_bytes = canonical_header_bytes
         + static_cast<std::uint64_t>(result.value().continents.size()) * canonical_continent_bytes
@@ -135,8 +135,8 @@ int main(int argc, char** argv) {
            << "canonical_artifact_bytes=" << canonical_bytes << '\n'
            << "in_memory_sample_bytes="
            << result.value().samples.size() * sizeof(eldoria::generation::MacroGeographySample) << '\n'
-           << "in_memory_continent_record_bytes="
-           << result.value().continents.size() * sizeof(eldoria::world::ContinentRecord) << '\n'
+           << "in_memory_continent_summary_bytes="
+           << result.value().continents.size() * sizeof(eldoria::generation::MacroContinentSummary) << '\n'
            << "content_hash=" << result.value().content_hash() << '\n'
            << "metadata_hash=" << result.value().metadata_hash(generation, configuration) << '\n';
     report.close();
