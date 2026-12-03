@@ -32,7 +32,7 @@ sample(i) = [minimum + boundary(i), minimum + boundary(i + 1))
 
 The first `r` intervals receive one additional grid address. All arithmetic for extents and signed-coordinate reconstruction is checked or performed in unsigned arithmetic before conversion. The representative coordinate is the lower integer midpoint: `start + (length - 1) / 2`. Empty partitions and sample counts larger than an axis extent are rejected.
 
-The initial safety ceiling is 4,194,304 samples. Configuration admission uses a conservative 64-byte-per-sample working-set estimate and checks it against the configured memory budget before allocation. This is an admission estimate, not a measured peak-RSS result; benchmark measurements remain a closure requirement.
+The initial safety ceiling is 4,194,304 samples. Configuration admission uses a conservative 72-byte-per-sample working-set estimate plus the maximum configured `ContinentRecord` storage and checks it against the configured memory budget before allocation. This is an admission estimate, not a measured peak-RSS result; benchmark measurements remain a closure requirement.
 
 ## 3. Configuration and artifact
 
@@ -48,7 +48,7 @@ The initial safety ceiling is 4,194,304 samples. Configuration admission uses a 
 - working-memory budget,
 - finite-edge outlet enablement.
 
-`MacroGeography` is the single authoritative result. It carries WorldId, WorldBounds, sample dimensions, schema version, seed and row-major samples. Each sample carries landmass ID/kind, mountain-belt ID, signed integer elevation, land/sea and mountain flags, downstream index, drainage terminal and basin ID.
+`MacroGeography` is the single authoritative result. It carries WorldId, WorldBounds, sample dimensions, schema version, seed and row-major samples. Each sample carries an artifact-local landmass ID/kind, a Stage 3 `ContinentId` for major landmasses, mountain-belt ID, signed integer elevation, land/sea and mountain flags, downstream index, drainage terminal and basin ID. The artifact also contains one existing `ContinentRecord` per major landmass; its bounds are the half-open axis-aligned envelope of that continent's macro samples.
 
 Stage-local artifacts share one private build state through typed GenerationContext outputs; large sample arrays are not copied between stages. The final assembly moves the completed sample field into the public artifact.
 
@@ -81,7 +81,7 @@ Random domains:
 
 Landmass classification and drainage are deterministic transforms and consume no RNG.
 
-Land/sea and broad relief/mountain signals use fixed 9×5 coarse random lattices with integer bilinear interpolation. Land/sea scores are sorted descending, with row-major index as tie-breaker, and the rounded target count is assigned as land. This provides an exact target count and avoids independent per-sample white-noise fragmentation. Connected land components use four-neighbour adjacency. Components are sorted by descending area and then minimum row-major index; IDs begin at one. A generated major-component count outside the requested range is an explicit failure.
+Land/sea and broad relief/mountain signals use fixed 9×5 coarse random lattices with integer bilinear interpolation. Land/sea scores are sorted descending, with row-major index as tie-breaker, and the rounded target count is assigned as land. This provides an exact target count and avoids independent per-sample white-noise fragmentation. Connected land components use four-neighbour adjacency. Components are sorted by descending area and then minimum row-major index; artifact-local landmass IDs begin at one. Major components also receive the existing `ContinentId` strong type in that same stable order and produce WorldId-parented `ContinentRecord` bounds. Islands and fragments do not claim a `ContinentId`. A generated major-component count outside the requested range is an explicit failure.
 
 Elevation uses signed 32-bit integer macro-elevation units with zero fractional bits (one integer step per abstract macro-elevation unit); no metre/kilometre conversion is implied. Land samples are at or above sea level; sea samples are below sea level. No floating-point operations participate in generation or hashing.
 
@@ -104,12 +104,13 @@ This is deliberately the local-descent algorithm version recorded in ADR-0008. I
 
 The content hash is FNV-1a 64-bit under identifier `eldoria-macro-geography-fnv1a64-v1`. The implementation feeds canonical fields directly to the hash in explicit order; it never hashes object memory, padding, pointers, or `sizeof(struct)`.
 
-Canonical order (62-byte fixed header before sample records):
+Canonical order (66-byte fixed header before continent/sample records):
 1. Eight-byte magic `ELDMGEO1`.
 2. Artifact format version (u16), then artifact schema version (u32).
 3. WorldBounds min.x, min.y, max.x, max.y (signed i64, little-endian).
-4. Columns and rows (u32), sample count (u64).
-5. For each row-major sample: land flag (u8), landmass ID (u32), mountain belt ID (u32), landmass kind (u8), elevation (i32), mountain flag (u8), downstream index (u64), drainage terminal (u8), basin ID (u32).
+4. Columns and rows (u32), continent record count (u32), sample count (u64).
+5. For each continent record in ascending ContinentId: ID (u64), bounds min.x, min.y, max.x, max.y (signed i64). The parent WorldId is metadata and is not repeated in content bytes.
+6. For each row-major sample: land flag (u8), artifact-local landmass ID (u32), ContinentId value (u64), mountain belt ID (u32), landmass kind (u8), elevation (i32), mountain flag (u8), downstream index (u64), drainage terminal (u8), basin ID (u32).
 
 WorldId is intentionally excluded from content hash and included in the separate generation metadata hash. Metadata also includes seed, seed derivation version, generator ID/version, generation configuration schema and every macro configuration field. FNV-1a is a regression/integrity fingerprint, not a cryptographic authenticity mechanism.
 
