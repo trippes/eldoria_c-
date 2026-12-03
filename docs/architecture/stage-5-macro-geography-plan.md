@@ -204,3 +204,91 @@ Aşağıdaki kararlar bu planın bilinçli olarak kodda varsaymadığı noktalar
 - Hedef bellek/çalışma zamanı bütçeleri için ölçüm cihazı ve CI eşiği.
 
 Bu kararlar mimari review sırasında ADR/config ile kapatılmalı; implementasyon sırasında gelişigüzel, örtük sabitler olarak seçilmemelidir.
+
+
+## 14. Mimari denetim bulguları ve uygulama öncesi karar önerileri
+
+Bu bölüm, planın mimari incelemesinde belirlenen belirsizlikleri ve uygulamaya geçmeden önce izlenecek karar yolunu kaydeder. Buradaki öneriler, ilgili ADR/config kararı kabul edilene kadar bağlayıcı uygulama ayrıntısı değildir. Stage 5 kodlaması başlamadan önce bu maddelerin karar kayıtlarıyla kapatılması gerekir.
+
+### 14.1 Makro çözünürlük ve fiziksel ölçek
+
+**Bulgu:** Makro örnekleme çözünürlüğünün chunk dimensions ile aynı olmak zorunda olmadığı doğru biçimde belirtilmiştir; ancak örnekleme ızgarasının WorldBounds ile nasıl eşleneceği, çözünürlüğün hangi katmanda sahiplenileceği ve örneklerin chunk/world adreslerine nasıl aktarılacağı henüz kesin değildir.
+
+**Önerilen karar:**
+- Makro örnekleme çözünürlüğü, World Definition'ın adresleme sınırlarını değiştirmeyen, sürümlü Generation Configuration alanı olarak tanımlansın.
+- WorldBounds ile makro örnekleme alanı arasında açık ve deterministik bir dönüşüm sözleşmesi kurulsun. Örnekleme boyutları, hücre merkezi/kenarı kuralı, kapsama ve yuvarlama davranışı belgelenip test edilsin.
+- Grid birimlerinin metre/kilometre karşılığı bu aşamada zorunlu tutulmasın. Fiziksel ölçek gerektiren sonraki sistemler için açık bir world-scale parametresi gerekirse ayrı karar alınsın.
+- Makro örnekleme çözünürlüğü ile chunk boyutu birbirinden bağımsız kalsın; chunk aktarımı yalnızca tanımlı örnekleme/indeksleme politikasıyla yapılsın.
+- Aşırı büyük boyutlar, integer taşması ve bellek tahsisi sınırları config doğrulamasında reddedilsin.
+
+**Kapatma kanıtı:** ADR veya mimari karar kaydı; örnekleme eşleme şeması; sınır/yuvarlama testleri; küçük, orta ve büyük dünya için bellek hesabı.
+
+### 14.2 Kıta hedefleri, bağlı bileşenler ve küçük kara parçaları
+
+**Bulgu:** Bağlı bileşen sınıflandırması tek başına istenen kıta sayısını veya kıta boyutu dağılımını garanti etmez. LandSeaField'in rastlantısal çıktısı çok sayıda küçük ada, dar boğaz veya istenmeyen parçalı kara üretebilir.
+
+**Önerilen karar:**
+- Önce kara/deniz alanı üretiminin hedef kara oranı ve dünya profiliyle ilişkisi tanımlansın; kıta sayısı garantisi ile yalnızca hedef/aralık yaklaşımı birbirinden açıkça ayrılsın.
+- Bağlı bileşen tanımı için komşuluk kuralı (4-komşu/8-komşu veya seçilen grid topolojisinin eşdeğeri) sabitlensin ve sürümlensin.
+- Minimum kara kütlesi eşiği, küçük ada/fragment sınıfları ve kıta adaylarının seçimi açık config semantiğine bağlansın.
+- Bileşenleri birleştirme, silme veya yeniden sınıflandırma gerekiyorsa bu işlem ayrı, deterministik ve ölçülebilir bir aşama olsun; sessiz ve keyfî düzeltme yapılmasın.
+- Kıta kimlikleri bileşen alanı ve kararlı geometrik sıralama gibi açık bir kanonik kuralla verilsin; hash-map/unordered-container dolaşım sırası kullanılmasın.
+- İmkânsız profiller (ör. dünya alanına sığmayan minimum kıta alanları) açık validation Diagnostic üretmeli.
+
+**Kapatma kanıtı:** Kıta/ada semantiğini tanımlayan karar kaydı; komşuluk ve etiketleme testleri; farklı seed'lerden oluşan corpus üzerinde kıta sayısı, alan dağılımı ve fragment metrikleri.
+
+### 14.3 Drenaj, akış yönü ve havza kuralları
+
+**Bulgu:** Cycle kontrolü gerekli olmakla birlikte tek başına yeterli değildir. Düz yükselti alanları, eşit yükseklikli komşular, kapalı havzalar ve world boundary outlet davranışı deterministik bir akış modeli olmadan belirsiz kalır.
+
+**Önerilen karar:**
+- Drenaj algoritması seçilmeden önce Stage 5'in üreteceği veri sözleşmesi tanımlansın: her kara örneği için akış yönü mü, downstream bağlantısı mı, yoksa yalnızca havza üyeliği mi tutulacağı açık olsun.
+- Flat terrain ve eşit yükselti durumlarında cycle üretmeyen deterministik tie-break/flat-resolution kuralı belirlensin.
+- Kapalı havzalar geçerli terminal durum olarak desteklenecek mi, yoksa her havza bir outlet'e bağlanacak mı karara bağlansın. İki davranış aynı sürümde örtük biçimde karıştırılmasın.
+- WorldBounds kenarındaki akışın outlet sayılıp sayılmayacağı ve deniz hücresine ulaşmanın terminal koşulu olup olmadığı tanımlansın.
+- Akış grafiğinin acyclic olması, geçerli downstream hedefleri, terminal node semantiği ve her havzanın tutarlı outlet/closed-basin durumuna sahip olması otomatik invariant olsun.
+- Bu aşamada debi, yağış, erozyon veya fiziksel hidrodinamik hesaplanmasın.
+
+**Kapatma kanıtı:** Drenaj semantiği ve algoritma kararı; düz alan, çukur, eşit yükseklik, sınır ve kapalı havza testleri; cycle-free graph doğrulaması.
+
+### 14.4 Canonical artifact ve platformlar arası deterministik hash
+
+**Bulgu:** Aynı girdide aynı artifact/hash beklentisi belirtilmiştir; fakat canonical serialization henüz tanımlı değildir. Bellek içi nesne temsili veya ham struct byte'ları taşınabilir hash sözleşmesi olamaz.
+
+**Önerilen karar:**
+- Hash, bellek içi struct belleği üzerinden değil, açıkça tanımlanmış canonical artifact temsili üzerinden hesaplansın.
+- Alan sırası, integer genişliği ve işaretliliği, byte order, enum kodlaması, optional alanların temsili ve sürüm başlığı belgelenip sabitlensin.
+- Hash girdisi WorldId, generator/schema sürümleri, config ve seed'i kapsayacaksa bunun kapsamı açıkça belirtilecek; içerik hash'i ile üretim kimliği/metadata hash'i gerekirse ayrılacak.
+- Kayan nokta değerleri mümkün olduğunca canonical integer/fixed-point temsille veya açık IEEE-754 normalizasyon kurallarıyla ele alınsın; NaN, -0 ve farklı gösterimler için davranış belirlensin.
+- Hash algoritması ve canonical format sürümlensin. Hash değişimi format/algoritma değişikliğiyle açıklanabilir olmalı.
+- Serialization/persistence bu aşamanın kapsamına alınmıyorsa bile testlerde kullanılacak canonical byte encoding veya canonical field traversal tanımlansın.
+
+**Kapatma kanıtı:** Canonical format/Hash ADR'si; aynı fixture için Ubuntu ve Windows'ta eşit hash testleri; alan sırası ve sürüm değişikliği regresyon testleri.
+
+### 14.5 Performans ve bellek kabul bütçeleri
+
+**Bulgu:** Benchmark zorunluluğu vardır; ancak hedef dünya boyutları, tepe bellek bütçesi ve CI eşikleri henüz belirlenmemiştir. Ölçüm yapılmadan keyfî eşik koymak da, yalnızca ölçüm raporlayıp regresyonu engellememek de yeterli değildir.
+
+**Önerilen karar:**
+- Önce küçük/orta/büyük benchmark profillerinin örnekleme boyutları ve beklenen kullanım senaryoları tanımlansın.
+- Her aşama için çalışma süresi, peak resident memory veya platformlar arası karşılaştırılabilir bellek metriği, artifact boyutu ve örnek başına maliyet kaydedilsin.
+- İlk uygulama baseline'ı ölçüldükten sonra hedef donanım ve CI runner özelliklerine göre toleranslı regresyon eşikleri belirlensin.
+- CI'da donanım gürültüsüne duyarlı kesin süre eşikleri yerine, mümkün olduğunda geniş toleranslı regresyon kontrolü veya ayrı benchmark raporu kullanılsın.
+- 4 GB RAM hedef profili için toplam bellek bütçesi ve geçici buffer tepe noktası açıkça raporlansın; yalnızca son artifact boyutu yeterli ölçüt sayılmasın.
+- Streaming/parallel execution bu aşamada zorunlu değildir; ancak benchmark sonuçları ileride tiled üretime geçiş ihtiyacını gösterecek şekilde kaydedilsin.
+
+**Kapatma kanıtı:** Tekrarlanabilir benchmark profilleri, baseline raporu, bellek tepe noktası ve gerekçelendirilmiş regresyon eşikleri.
+
+### 14.6 Uygulama öncesi karar kapısı
+
+Stage 5 kodlamasına başlanmadan önce aşağıdaki kararlar yazılı olarak kapatılmalıdır:
+
+1. Makro çözünürlük sahibi, WorldBounds eşleme ve örnekleme indeksleme kuralı.
+2. Kara/deniz üretim parametreleri, bağlı bileşen komşuluğu, kıta/ada sınıflandırma semantiği.
+3. Drenaj veri modeli, flat-terrain çözümü, outlet ve closed-basin politikası.
+4. Canonical artifact/hash kapsamı ve platformlar arası eşitlik kuralı.
+5. Benchmark profilleri ve ilk bellek/performans ölçüm yöntemi.
+
+Bu kararların her biri mevcut Stage 3/4 sözleşmelerini değiştirmeyi gerektirirse, değişiklik Stage 5 içinde örtük biçimde yapılmamalı; etkisi analiz edilerek ayrı ve açık mimari karar olarak ele alınmalıdır.
+
+**Denetim sonucu:** Mevcut Stage 5 planı mimari yön bakımından uygundur; bu bölümdeki karar kapısı kapatılmadan algoritma ve veri modeli implementasyonuna başlanmamalıdır. Bu denetim kaydı Stage 5'in başladığı veya tamamlandığı anlamına gelmez; roadmap durumu PLANLANDI olarak kalır.
