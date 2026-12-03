@@ -4,17 +4,17 @@
 - Depo: `trippes/eldoria_c-`
 - Dal: `feature/world-time-core`
 - Birleştirme tarihi: 2026-12-02
-- Kapsam: Dünya zamanı çekirdeğinin ortak mimarisi ve ZÇ-01–8'e ait plan, tasarım, teknik inceleme ve kabul kayıtları
-- Durum: **ZÇ-01–8 tamamlandı; zaman çekirdeği mevcut kapsamıyla kapalıdır. Yeni bir zaman çekirdeği aşaması tanımlanmamıştır.**
+- Kapsam: Dünya zamanı çekirdeğinin ortak mimarisi ve ZÇ-01–ZÇ-08'e ait plan, tasarım, teknik inceleme ve kabul kayıtları
+- Durum: **ZÇ-01–ZÇ-08 tamamlandı; zaman çekirdeği mevcut kapsamıyla kapalıdır. Yeni bir zaman çekirdeği aşaması tanımlanmamıştır.**
 
 ## 1. Bu belgenin otoritesi
 
 
-> **Adlandırma notu:** Bu belgedeki ZÇ-01–8 numaraları yalnızca **Zaman Çekirdeği Tarihsel Aşamaları (ZÇ-01–ZÇ-08)** anlamına gelir. Bunlar `development-roadmap.md` içindeki **Genel Yol Haritası (GY)** aşamaları değildir. Örneğin ZÇ-05 Dünya Takvimi, GY-05 Kıtalar ve Büyük Ölçekli Coğrafya'dan tamamen farklı bir çalışmadır. Aşağıdaki özgün kaynak başlıkları tarihsel kayıt bütünlüğü için korunmuştur.
+> **Adlandırma notu:** Bu belgedeki ZÇ-01–ZÇ-08 numaraları yalnızca **Zaman Çekirdeği Tarihsel Aşamaları (ZÇ-01–ZÇ-08)** anlamına gelir. Bunlar `development-roadmap.md` içindeki **Genel Yol Haritası (GY)** aşamaları değildir. Örneğin ZÇ-05 Dünya Takvimi, GY-05 Kıtalar ve Büyük Ölçekli Coğrafya'dan tamamen farklı bir çalışmadır. Kaynak belgelerin teknik içerikleri ve kabul kanıtları korunmuş; tarihsel aşama numaraları bu belgede ZÇ önekiyle açıkça ayrıştırılmıştır.
 
 Bu dosya, Eldoria C++ dünya zamanı çekirdeği için tek kanonik mimari başvuru noktasıdır. Zaman çekirdeğiyle ilgili yeni geliştirme, hata düzeltmesi, entegrasyon veya inceleme çalışmalarında öncelikle bu belge kullanılmalıdır.
 
-Aşağıdaki bölümlerde eski belgelerin içerikleri tarihsel kayıtları ve teknik ayrıntıları korunarak bir araya getirilmiştir. İçeriklerin özgün aşama başlıkları, commit kimlikleri, test sonuçları, kapsam sınırları ve o tarihteki kabul durumları değiştirilmemiştir. Birleştirme işlemi, eski belgelerde yazan tarihsel durumları geriye dönük olarak değiştirmez.
+Aşağıdaki bölümlerde eski belgelerin tarihsel kayıtları ve teknik ayrıntıları bir araya getirilmiştir. Commit kimlikleri, test sonuçları, kapsam sınırları ve o tarihteki kabul durumları korunmuştur. Aşama numaraları yalnızca ZÇ önekiyle netleştirilmiş; tarihsel durumlar geriye dönük olarak değiştirilmemiştir.
 
 ### 1.1. Aşama durumu
 
