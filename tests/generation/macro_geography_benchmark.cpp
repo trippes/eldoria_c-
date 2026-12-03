@@ -131,7 +131,7 @@ int main(int argc, char** argv) {
            << "peak_process_memory_bytes=" << peak_bytes << '\n'
            << "memory_budget_bytes=" << configuration.memory_budget_bytes << '\n'
            << "memory_budget_passed=true" << '\n'
-           << "continent_record_count=" << result.value().continents.size() << '\n'
+           << "continent_summary_count=" << result.value().continents.size() << '\n'
            << "canonical_artifact_bytes=" << canonical_bytes << '\n'
            << "in_memory_sample_bytes="
            << result.value().samples.size() * sizeof(eldoria::generation::MacroGeographySample) << '\n'
