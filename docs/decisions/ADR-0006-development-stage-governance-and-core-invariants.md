@@ -5,7 +5,7 @@
 - Depo: trippes/eldoria_c-
 - Uygulama dalı: feature/world-time-core
 
-> **Güncel uygulama durumu (2026-12-02):** Bu ADR'de sıralanan Dünya Zamanı Çekirdeği Aşama 1–8 tamamlanmış ve mevcut kapsamıyla kapatılmıştır. Aşama sırası ve kabul kapıları genel geliştirme yönetişimi kuralı olarak geçerlidir; aşağıdaki Aşama 5 bölümü ise çekirdek geliştirilirken kullanılan tarihsel aşama kapsamı/kabul kapısı kaydıdır. Tamamlanma ve doğrulama kanıtları [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md) belgesinde tutulur.
+> **Güncel uygulama durumu (2026-12-02):** Bu ADR'de sıralanan Dünya Zamanı Çekirdeği tarihsel ZÇ-01–ZÇ-08 tamamlanmış ve mevcut kapsamıyla kapatılmıştır. Aşama sırası ve kabul kapıları genel geliştirme yönetişimi kuralı olarak geçerlidir; aşağıdaki ZÇ-05 bölümü ise çekirdek geliştirilirken kullanılan tarihsel aşama kapsamı/kabul kapısı kaydıdır. Tamamlanma ve doğrulama kanıtları [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md) belgesinde tutulur.
 - İlgili karar: [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](ADR-0005-world-time-and-action-time.md)
 - İlgili teknik tasarım: [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md)
 
@@ -17,15 +17,17 @@ Bu belge, ADR-0005 ve dünya zamanı teknik tasarımındaki kararları değişti
 
 ## 2. Aşama yürütme ve kabul kuralı
 
+> Bu ADR'deki 1–8 numaralı sıra, **Zaman Çekirdeği Tarihsel Aşamaları (ZÇ)**dır. Genel geliştirme yol haritasındaki aşamalar **GY** önekiyle adlandırılır; örneğin GY-05 makro coğrafyadır ve ZÇ-05 dünya takvimidir. Bu iki numaralandırma birbirinin yerine kullanılamaz.
+
 1. Onaylanmış aşama sırası aynen korunur:
-   - Aşama 1 — Tick pipeline ve Runtime yürütme sözleşmesi
-   - Aşama 2 — Taşma ve zaman güvenliği
-   - Aşama 3 — Deterministik yürütme
-   - Aşama 4 — Zamanlanmış olay sistemi
-   - Aşama 5 — Dünya takvimi
-   - Aşama 6 — Olay tabanlı zaman atlaması
-   - Aşama 7 — Aksiyon zaman altyapısı
-   - Aşama 8 — Kayıt/yükleme entegrasyonu
+   - ZÇ-01 — Tick pipeline ve Runtime yürütme sözleşmesi
+   - ZÇ-02 — Taşma ve zaman güvenliği
+   - ZÇ-03 — Deterministik yürütme
+   - ZÇ-04 — Zamanlanmış olay sistemi
+   - ZÇ-05 — Dünya takvimi
+   - ZÇ-06 — Olay tabanlı zaman atlaması
+   - ZÇ-07 — Aksiyon zaman altyapısı
+   - ZÇ-08 — Kayıt/yükleme entegrasyonu
 2. Bir aşamanın tanımlı kapsamı ve kabul kriterlerinin tamamı karşılanmadan sonraki aşamaya başlanamaz.
 3. Her aşama, kendi kapsamındaki işi tek ve bütünlüklü bir geliştirme çalışmasında tamamlamayı hedefler.
 4. Aşamalar, kapsamı küçültüp erken kabul elde etmek amacıyla alt aşamalara bölünmez.
@@ -80,16 +82,16 @@ Aşağıdaki kararlar, yeni bir mimari karar kaydıyla açıkça değiştirilmed
 - Aşama kabul kaydı; dalı, commit'i, test sonuçlarını, CI çalıştırmalarını, kapsam dışı maddeleri ve varsa açık denetim notlarını belirtir.
 - Çalışmalar onaylanmış özellik dalında yürütülür; main dalı doğrudan geliştirme hedefi değildir.
 
-## 5. Aşama 5'e etkisi (TARİHSEL AŞAMA KAYDI — TAMAMLANDI)
+## 5. ZÇ-05'e etkisi (TARİHSEL AŞAMA KAYDI — TAMAMLANDI)
 
-Aşama 5 — Dünya Takvimi, geliştirme sırasında bu kararların tamamına uygun olarak uygulanmış ve kabul edilmiştir. Aşağıdaki maddeler o aşamanın bağlayıcı tasarım/kabul koşullarını tarihsel kayıt olarak korur; Aşama 5'in hâlen beklediği veya yeniden başlatılması gerektiği anlamına gelmez.
+ZÇ-05 — Dünya Takvimi, geliştirme sırasında bu kararların tamamına uygun olarak uygulanmış ve kabul edilmiştir. Aşağıdaki maddeler o aşamanın bağlayıcı tasarım/kabul koşullarını tarihsel kayıt olarak korur; ZÇ-05'in hâlen beklediği veya yeniden başlatılması gerektiği anlamına gelmez.
 
 - WorldCalendar, WorldTick değerini takvim alanlarına dönüştürür; WorldClock'u ilerletmez.
 - Takvim hesaplamaları C++20 zaman çekirdeğinde, SDL3'ten bağımsız ve deterministik olmalıdır.
 - Takvim yapılandırması World Definition/World Instance sahiplik sınırlarını korumalıdır.
 - Takvim dönüşümleri ve sınır davranışları Windows ve Linux üzerinde test edilmelidir.
-- Aşama 5'in kendi kabul kriterleri tamamen karşılanmadan Aşama 6'ya geçilemez.
+- ZÇ-05'in kendi kabul kriterleri tamamen karşılanmadan ZÇ-06'ya geçilemez.
 
 ## 6. Öncelik
 
-Bu belge geliştirme süreci ve burada listelenen değişmezler için bağlayıcıdır. Takvim kurallarının ayrıntıları, epoch, takvim alanları ve dönüşüm semantiği Aşama 5 tasarımında belirlenir; bu ayrıntılar mevcut değişmezleri ihlal edemez.
+Bu belge geliştirme süreci ve burada listelenen değişmezler için bağlayıcıdır. Takvim kurallarının ayrıntıları, epoch, takvim alanları ve dönüşüm semantiği ZÇ-05 tasarımında belirlenir; bu ayrıntılar mevcut değişmezleri ihlal edemez.
