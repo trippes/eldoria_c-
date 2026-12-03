@@ -1,0 +1,234 @@
+#include "eldoria/generation/macro_geography.hpp"
+#include "eldoria/generation/generation_context.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <cstdint>
+#include <limits>
+#include <string>
+#include <vector>
+
+using namespace eldoria::generation;
+
+namespace {
+GenerationConfiguration generation_configuration(std::uint64_t seed = 0x123456789ABCDEF0ULL) {
+    return {GenerationSeed{seed},
+        {eldoria::world::WorldId{7U},
+         {{-128, -64}, {128, 64}},
+         {16, 8}},
+        current_configuration_schema_version, "eldoria.stage5.tests", {1, 0, 0}};
+}
+
+MacroGeographyConfiguration macro_configuration() {
+    MacroGeographyConfiguration config{};
+    config.columns = 64U;
+    config.rows = 32U;
+    config.target_land_fraction_ppm = 400000U;
+    config.minimum_major_landmasses = 1U;
+    config.maximum_major_landmasses = 32U;
+    config.minimum_major_landmass_samples = 128U;
+    config.minimum_island_samples = 4U;
+    config.elevation_amplitude = 10000U;
+    config.mountain_threshold_ppm = 700000U;
+    config.memory_budget_bytes = 16U * 1024U * 1024U;
+    return config;
+}
+}
+
+TEST_CASE("Macro sample partitions cover signed half-open WorldBounds exactly") {
+    auto generation = generation_configuration();
+    generation.world_definition.bounds = {{-128, -64}, {128, 64}};
+    generation.world_definition.chunk_dimensions = {1, 1};
+    auto config = macro_configuration();
+    config.columns = 63U;
+    config.rows = 31U;
+    config.minimum_major_landmass_samples = 4U;
+
+    const auto generated = generate_macro_geography(generation, config);
+    REQUIRE(generated);
+    const auto& geography = generated.value();
+    const auto first = geography.sample_bounds(0U, 0U);
+    const auto last = geography.sample_bounds(62U, 30U);
+    REQUIRE(first);
+    REQUIRE(last);
+    REQUIRE(first.value().min == generation.world_definition.bounds.min);
+    REQUIRE(last.value().max == generation.world_definition.bounds.max);
+    REQUIRE_FALSE(geography.sample_bounds(63U, 0U));
+    REQUIRE_FALSE(geography.sample_bounds(0U, 31U));
+
+    for (std::uint32_t y = 0; y < geography.rows; ++y) {
+        const auto left = geography.sample_bounds(0U, y);
+        const auto right = geography.sample_bounds(geography.columns - 1U, y);
+        REQUIRE(left);
+        REQUIRE(right);
+        REQUIRE(left.value().min.x == geography.world_bounds.min.x);
+        REQUIRE(right.value().max.x == geography.world_bounds.max.x);
+    }
+    const auto center = geography.sample_center(17U, 9U);
+    const auto cell = geography.sample_bounds(17U, 9U);
+    REQUIRE(center);
+    REQUIRE(cell);
+    REQUIRE(cell.value().contains_point(center.value()));
+}
+
+TEST_CASE("Macro geography rejects invalid dimensions, empty partitions, and unsafe budgets") {
+    const auto world = generation_configuration().world_definition;
+    auto config = macro_configuration();
+    config.columns = 0U;
+    REQUIRE_FALSE(validate_macro_geography_configuration(world, config));
+
+    config = macro_configuration();
+    config.columns = 257U;
+    REQUIRE_FALSE(validate_macro_geography_configuration(world, config));
+
+    config = macro_configuration();
+    config.memory_budget_bytes = 1U;
+    REQUIRE_FALSE(validate_macro_geography_configuration(world, config));
+
+    config = macro_configuration();
+    config.target_land_fraction_ppm = 1000000U;
+    REQUIRE_FALSE(validate_macro_geography_configuration(world, config));
+
+    config = macro_configuration();
+    config.minimum_major_landmasses = 0U;
+    REQUIRE_FALSE(validate_macro_geography_configuration(world, config));
+
+    config = macro_configuration();
+    config.minimum_major_landmass_samples = config.minimum_island_samples - 1U;
+    REQUIRE_FALSE(validate_macro_geography_configuration(world, config));
+}
+
+TEST_CASE("Macro geography generation is deterministic and hashes canonical fields") {
+    const auto generation = generation_configuration();
+    const auto config = macro_configuration();
+    const auto first = generate_macro_geography(generation, config);
+    const auto second = generate_macro_geography(generation, config);
+    REQUIRE(first);
+    REQUIRE(second);
+    REQUIRE(first.value().validate());
+    REQUIRE(second.value().validate());
+    REQUIRE(first.value().content_hash() == second.value().content_hash());
+    REQUIRE(first.value().metadata_hash(generation, config)
+        == second.value().metadata_hash(generation, config));
+
+    const auto different_seed = generate_macro_geography(
+        generation_configuration(generation.seed.value() + 1U), config);
+    REQUIRE(different_seed);
+    REQUIRE(first.value().content_hash() != different_seed.value().content_hash());
+}
+
+TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain fields") {
+    const auto generated = generate_macro_geography(
+        generation_configuration(), macro_configuration());
+    REQUIRE(generated);
+    const auto& samples = generated.value().samples;
+    std::uint64_t land_count{0U};
+    std::uint64_t mountain_count{0U};
+    std::uint32_t maximum_landmass_id{0U};
+    for (const auto& sample : samples) {
+        if (sample.is_land) {
+            ++land_count;
+            if (sample.is_mountain) ++mountain_count;
+            REQUIRE(sample.landmass_id > 0U);
+            REQUIRE(sample.elevation >= 0);
+            REQUIRE(sample.landmass_kind == LandmassKind::major
+                || sample.landmass_kind == LandmassKind::island
+                || sample.landmass_kind == LandmassKind::fragment);
+            maximum_landmass_id = std::max(maximum_landmass_id, sample.landmass_id);
+        } else {
+            REQUIRE(sample.landmass_id == 0U);
+            REQUIRE_FALSE(sample.is_mountain);
+            REQUIRE(sample.elevation < 0);
+        }
+    }
+    REQUIRE(land_count > 0U);
+    REQUIRE(land_count < samples.size());
+    REQUIRE(maximum_landmass_id > 0U);
+    REQUIRE(mountain_count > 0U);
+}
+
+TEST_CASE("Drainage edges remain in bounds and strictly decrease a deterministic ordering") {
+    const auto generated = generate_macro_geography(
+        generation_configuration(), macro_configuration());
+    REQUIRE(generated);
+    const auto& samples = generated.value().samples;
+    for (std::size_t index = 0; index < samples.size(); ++index) {
+        const auto& sample = samples[index];
+        if (!sample.is_land) {
+            REQUIRE(sample.downstream_sample_index == no_downstream_sample);
+            continue;
+        }
+        if (sample.downstream_sample_index == no_downstream_sample) {
+            REQUIRE(sample.drainage_terminal == DrainageTerminal::boundary_outlet
+                || sample.drainage_terminal == DrainageTerminal::closed_basin);
+            REQUIRE(sample.basin_id > 0U);
+            continue;
+        }
+        REQUIRE(sample.downstream_sample_index < samples.size());
+        const auto& target = samples[static_cast<std::size_t>(sample.downstream_sample_index)];
+        if (target.is_land) {
+            REQUIRE(target.elevation < sample.elevation
+                || (target.elevation == sample.elevation
+                    && sample.downstream_sample_index < index));
+            REQUIRE(target.basin_id == sample.basin_id);
+        } else {
+            REQUIRE(sample.drainage_terminal == DrainageTerminal::ocean_outlet);
+            REQUIRE(sample.basin_id == 0U);
+        }
+    }
+}
+
+TEST_CASE("Independent generation domains do not consume one another's random streams") {
+    const auto generation = generation_configuration();
+    GenerationContext context{generation};
+    auto relief = context.create_rng("stage5.macro-relief.v1");
+    auto mountains_before = context.create_rng("stage5.mountain-belts.v1");
+    REQUIRE(relief);
+    REQUIRE(mountains_before);
+    auto relief_rng = relief.value();
+    for (int i = 0; i < 1000; ++i) static_cast<void>(relief_rng.next_u32());
+    auto mountains_after = context.create_rng("stage5.mountain-belts.v1");
+    REQUIRE(mountains_after);
+    auto before = mountains_before.value();
+    auto after = mountains_after.value();
+    REQUIRE(before.next_u64() == after.next_u64());
+}
+
+TEST_CASE("Seed corpus preserves land fraction and structural invariants") {
+    const auto config = macro_configuration();
+    for (const std::uint64_t seed : {1ULL, 2ULL, 3ULL, 17ULL, 42ULL, 99ULL, 1234567ULL}) {
+        const auto generated = generate_macro_geography(generation_configuration(seed), config);
+        REQUIRE(generated);
+        REQUIRE(generated.value().validate());
+        std::uint64_t land_count{0U};
+        for (const auto& sample : generated.value().samples)
+            if (sample.is_land) ++land_count;
+        const auto total = static_cast<std::uint64_t>(generated.value().samples.size());
+        const auto observed_ppm = land_count * 1000000U / total;
+        REQUIRE(observed_ppm >= 399000U);
+        REQUIRE(observed_ppm <= 401000U);
+    }
+}
+
+TEST_CASE("Macro geography benchmark profiles complete within the configured memory budget") {
+    const auto generation = generation_configuration();
+    const std::vector<std::pair<std::uint32_t, std::uint32_t>> profiles{
+        {128U, 64U}, {512U, 256U}, {2048U, 1024U}};
+    for (const auto [columns, rows] : profiles) {
+        auto config = macro_configuration();
+        config.columns = columns;
+        config.rows = rows;
+        config.minimum_major_landmass_samples = std::max<std::uint64_t>(128U,
+            static_cast<std::uint64_t>(columns) * rows / 1000U);
+        config.minimum_major_landmasses = 1U;
+        config.maximum_major_landmasses = 128U;
+        config.memory_budget_bytes = 256U * 1024U * 1024U;
+        const auto generated = generate_macro_geography(generation, config);
+        REQUIRE(generated);
+        REQUIRE(generated.value().validate());
+        REQUIRE(generated.value().samples.size()
+            == static_cast<std::size_t>(columns) * rows);
+        REQUIRE(generated.value().content_hash() != 0U);
+    }
+}
