@@ -1,9 +1,9 @@
 # Eldoria — Geliştirme Yol Haritası
 
-- Durum: Genel yol haritası; Core Foundation (Aşama 2), Dünya Zamanı ve Takvim Temeli (Aşama 2B), Bölgesel Dünya Koordinatları ve Adresleme (Aşama 3), Prosedürel Üretim Çekirdeği (Aşama 4) ve Kıtalar ve Büyük Ölçekli Coğrafya (Aşama 5) tamamlandı.
+- Durum: Genel yol haritası; Core Foundation (GY-02), Dünya Zamanı ve Takvim Temeli (GY-02B), Bölgesel Dünya Koordinatları ve Adresleme (GY-03), Prosedürel Üretim Çekirdeği (GY-04) ve Kıtalar ve Büyük Ölçekli Coğrafya (GY-05) tamamlandı.
 - Sürüm: 0.2
 
-> **Güncel durum notu (2026-12-03):** Aşama 2B, Aşama 3, Aşama 4 ve Aşama 5 tamamlanmış ve kapatılmıştır. Aşama 2B'nin kanonik mimari kaydı [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md); Aşama 3'ün adresleme sözleşmesi [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md) ve [ADR-0007](../decisions/ADR-0007-world-grid-addressing.md); Aşama 4'ün uygulama kapsamı, kabul kanıtları ve sınırları [Prosedürel Üretim Çekirdeği Uygulama Kaydı](../architecture/procedural-generation-core-implementation.md) içindedir. Aşağıdaki tamamlanmış aşamaların kapsam ve kabul maddeleri tarihsel kayıt niteliğindedir; açık iş listesi değildir.
+> **Güncel durum notu (2026-12-03):** GY-02B, GY-03, GY-04 ve GY-05 tamamlanmış ve kapatılmıştır. GY-02B'nin kanonik mimari kaydı [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md); GY-03'ün adresleme sözleşmesi [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md) ve [ADR-0007](../decisions/ADR-0007-world-grid-addressing.md); GY-04'ün uygulama kapsamı, kabul kanıtları ve sınırları [Prosedürel Üretim Çekirdeği Uygulama Kaydı](../architecture/procedural-generation-core-implementation.md) içindedir. Aşağıdaki tamamlanmış aşamaların kapsam ve kabul maddeleri tarihsel kayıt niteliğindedir; açık iş listesi değildir.
 
 ## Geliştirme ilkeleri
 
@@ -14,7 +14,7 @@
 - Python tabanlı önceki Eldoria çalışmaları tasarım ve davranış referansıdır; yeni C++ projesine doğrudan kod veya mimari kopyalanmaz.
 - Eldoria Engine ayrı bir projedir; bu depo onunla karıştırılmaz.
 
-## Aşama 0 — Mimari ve teknik standartlar
+## GY-00 — Mimari ve teknik standartlar
 
 Çıktılar:
 - mimari tasarım belgesi,
@@ -38,7 +38,7 @@ Aynı dünya altyapısı üç başlangıç biçimini destekleyecektir:
 
 Bu destek, ilk dünya üretim prototipinde World Definition ile World Instance/Save Game ayrımının doğrulanmasını gerektirir. Çok oyunculu ortak canlı dünya bu kapsamda değildir.
 
-## Aşama 1 — Proje iskeleti ve geliştirme altyapısı (TAMAMLANDI — 2026-12-03)
+## GY-01 — Proje iskeleti ve geliştirme altyapısı (TAMAMLANDI — 2026-12-03)
 
 **Durum: TAMAMLANDI.** Minimal `eldoria_app` hedefi, `.clang-format` ve `.clang-tidy` yapılandırmaları eklendi; README kullanım notları güncellendi. GitHub Actions üzerinde Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release yapılandırmalarının configure, build ve CTest adımları başarılıdır. [CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47071052924).
 
@@ -57,7 +57,7 @@ Kabul:
 - Debug ve Release yapılandırmaları doğrulanmalı,
 - CI aynı temel kontrolleri çalıştırmalıdır.
 
-## Aşama 2 — Core temeli (TAMAMLANDI — 2026-12-03)
+## GY-02 — Core temeli (TAMAMLANDI — 2026-12-03)
 
 **Durum: TAMAMLANDI.** Kod ve mimari belgelendirme tamamlandı. Son kod commit'i `3ce2277` üzerinde Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release CI yapılandırmalarının tamamı başarılı oldu. CMake yapılandırma, derleme ve otomatik test adımları dört işte de geçti. [Son CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47077238101).
 
@@ -80,7 +80,7 @@ Kabul:
 
 Ayrıntılı sözleşmeler: [Core Foundation mimari belgesi](../architecture/core-foundation.md).
 
-## Aşama 2B — Dünya zamanı ve takvim temeli (TAMAMLANDI — 2026-12-02)
+## GY-02B — Dünya zamanı ve takvim temeli (TAMAMLANDI — 2026-12-02)
 
 **Durum: TAMAMLANDI.** Bu aşama Core zaman türlerinden sonra, dünya üretimi ve canlı simülasyon sistemlerinden önce yürütülmüştür. Aşağıdaki kapsam ve kabul maddeleri tamamlanan çalışmanın tarihsel kapsam kaydıdır.
 
@@ -105,11 +105,11 @@ Kabul:
 - aksiyonlar dünya saatini değiştirmeden ilerlemeli,
 - olay ve aksiyonlar kayıt/yükleme testleriyle doğrulanmalıdır.
 
-Aşama 2B kapatılmıştır. Ekonomi, ekoloji, NPC faaliyetleri ve uzun süreli dünya simülasyonları kendi zaman mekanizmalarını geliştirmemeli; ortak WorldClock ve zaman sözleşmelerini kullanmalıdır.
+GY-02B kapatılmıştır. Ekonomi, ekoloji, NPC faaliyetleri ve uzun süreli dünya simülasyonları kendi zaman mekanizmalarını geliştirmemeli; ortak WorldClock ve zaman sözleşmelerini kullanmalıdır.
 
-## Aşama 3 — Bölgesel dünya koordinatları ve adresleme (TAMAMLANDI — 2026-12-03)
+## GY-03 — Bölgesel dünya koordinatları ve adresleme (TAMAMLANDI — 2026-12-03)
 
-**Durum: TAMAMLANDI.** Aşama, tek ve bütünleşik geliştirme çalışması olarak tamamlandı. Önce Core kimlik ve matematik altyapısı denetlendi; çalışan Core API'leri gerekçesiz değiştirilmeden adresleme sistemi bu altyapının üzerine kuruldu. Coğrafi kimlikler, ebeveyn-çocuk sahipliği, sonlu dünya sınırları ve chunk adresleme sözleşmeleri uygulandı. Son kod commit'i `e654c82c5ae975d36848ad17a67fbfc5abc64b62` üzerinde Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release olmak üzere dört zorunlu CI işi başarılıdır. [Aşama 3 son CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47084973766).
+**Durum: TAMAMLANDI.** Aşama, tek ve bütünleşik geliştirme çalışması olarak tamamlandı. Önce Core kimlik ve matematik altyapısı denetlendi; çalışan Core API'leri gerekçesiz değiştirilmeden adresleme sistemi bu altyapının üzerine kuruldu. Coğrafi kimlikler, ebeveyn-çocuk sahipliği, sonlu dünya sınırları ve chunk adresleme sözleşmeleri uygulandı. Son kod commit'i `e654c82c5ae975d36848ad17a67fbfc5abc64b62` üzerinde Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release olmak üzere dört zorunlu CI işi başarılıdır. [GY-03 son CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47084973766).
 
 Kapsam ve uygulama:
 - World, Continent, GeographicRegion, LocalArea ve Chunk için ayrı güçlü kimlikler.
@@ -135,9 +135,9 @@ Kabul:
 
 Tasarım kararı: [ADR-0007 — Dünya Yerel Grid Adresleme](../decisions/ADR-0007-world-grid-addressing.md). Teknik sözleşme: [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md).
 
-## Aşama 4 — Prosedürel üretim çekirdeği (TAMAMLANDI — 2026-12-03)
+## GY-04 — Prosedürel üretim çekirdeği (TAMAMLANDI — 2026-12-03)
 
-**Durum: TAMAMLANDI.** Aşama 4, `feature/procedural-generation-core` dalında tek ve bütünleşik çalışma olarak tamamlandı. Seed/alt akış türetme politikası, Generation Configuration ve sürümleme, üretim aşaması/context/output sözleşmeleri, deterministik üretim grafiği ve World Instance metadata zarfı uygulandı. Mevcut Core, World ve zaman çekirdeği altyapısı korunarak bağımsız `eldoria::generation` CMake hedefi ve Catch2 testleri eklendi.
+**Durum: TAMAMLANDI.** GY-04, `feature/procedural-generation-core` dalında tek ve bütünleşik çalışma olarak tamamlandı. Seed/alt akış türetme politikası, Generation Configuration ve sürümleme, üretim aşaması/context/output sözleşmeleri, deterministik üretim grafiği ve World Instance metadata zarfı uygulandı. Mevcut Core, World ve zaman çekirdeği altyapısı korunarak bağımsız `eldoria::generation` CMake hedefi ve Catch2 testleri eklendi.
 
 Kapsam ve uygulama:
 - `eldoria-fnv1a64-splitmix64-v1` sürümlü seed/stream türetme; alan akışlarının yürütme sırası ve RNG tüketiminden bağımsızlığı.
@@ -152,25 +152,25 @@ Kabul ve doğrulama:
 - Generation aşamaları bağımsız test edilebilir; graph hataları bağlamlı Diagnostic ile raporlanır.
 - Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release CI işlerinin tamamı başarılı; her yapılandırmada 212/212 CTest geçti.
 - Doğrulanan commit: `ece9ed4d4fe3738bc536f162a260b69d46f3ad69`.
-- [Aşama 4 dört yapılandırma CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47118837374).
+- [GY-04 dört yapılandırma CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47118837374).
 - Ayrıntılı uygulama kaydı: [Prosedürel Üretim Çekirdeği](../architecture/procedural-generation-core-implementation.md).
 
 Bilinen sınırlar: Bu aşama kıta/dağ/deniz şekli, iklim, biyom, ekoloji, yerleşim veya canlı dünya içeriği üretmez. Paralel graph yürütümü, streaming ve cache de kapsam dışıdır; bunlar sonraki tasarım ve performans gereksinimlerine göre ele alınacaktır.
 
-## Aşama 5 — Kıtalar ve büyük ölçekli coğrafya (TAMAMLANDI — 2026-12-03)
+## GY-05 — Kıtalar ve büyük ölçekli coğrafya (TAMAMLANDI — 2026-12-03)
 
-**Durum: TAMAMLANDI ve kabul edildi.** Aşama 5, `feature/procedural-generation-core` dalında mevcut Aşama 4 GenerationGraph ve deterministik RNG altyapısı üzerine entegre edildi. Dokuz aşamalı üretim DAG'i; makro alan bölümlendirme, kara/deniz alanı, kara kütlesi sınıflandırması, makro yükselti, dağ kuşakları, drenaj/havzalar, doğrulama ve artifact birleştirmeyi kapsar. Önceki Core, adresleme, GenerationGraph ve WorldClock sözleşmeleri değiştirilmedi.
+**Durum: TAMAMLANDI ve kabul edildi.** GY-05, `feature/procedural-generation-core` dalında mevcut GY-04 GenerationGraph ve deterministik RNG altyapısı üzerine entegre edildi. Dokuz aşamalı üretim DAG'i; makro alan bölümlendirme, kara/deniz alanı, kara kütlesi sınıflandırması, makro yükselti, dağ kuşakları, drenaj/havzalar, doğrulama ve artifact birleştirmeyi kapsar. Önceki Core, adresleme, GenerationGraph ve WorldClock sözleşmeleri değiştirilmedi.
 
 **Doğrulama:** Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release olmak üzere dört CI yapılandırmasının her birinde 226/226 CTest başarılıdır. Üç benchmark profili için çapraz-platform canonical content/metadata hash fixture'ları doğrulandı; yedi seed'lik regresyon korpusu ve 256 MiB bellek sınırı geçti. Kullanıcının fiziksel 4 GiB sisteminde doğrudan benchmark henüz yapılmamıştır.
 
-- [Aşama 5 kabul kaydı](../architecture/stage-5-macro-geography-acceptance.md)
-- [Aşama 5 kapanış raporu](../architecture/stage-5-macro-geography-closure-report.md)
+- [GY-05 kabul kaydı](../architecture/stage-5-macro-geography-acceptance.md)
+- [GY-05 kapanış raporu](../architecture/stage-5-macro-geography-closure-report.md)
 - [ADR-0008 — Makro coğrafya sözleşmeleri](../decisions/ADR-0008-macro-geography-contracts.md)
 - [Dört yapılandırma CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47139170997)
 
 Kapsam sınırları: kıta AABB zarfları kesin poligon değildir; iklim, biyom, ekoloji, kaynaklar, yerleşimler, hidrodinamik, streaming ve paralel üretim bu aşamada uygulanmamıştır.
 
-## Aşama 6 — İklim ve biyomlar
+## GY-06 — İklim ve biyomlar
 
 Kapsam:
 - sıcaklık ve yağış girdileri,
@@ -182,7 +182,7 @@ Kabul:
 - biyom dağılımı girdilerle tutarlı olmalı,
 - iklim ve coğrafya arasındaki kurallar test edilebilmelidir.
 
-## Aşama 7 — Ekoloji ve canlı sistemlerinin temeli
+## GY-07 — Ekoloji ve canlı sistemlerinin temeli
 
 Kapsam:
 - bitki toplulukları,
@@ -194,7 +194,7 @@ Kabul:
 - popülasyonlar zaman adımlarıyla değişebilmeli,
 - temel ekolojik sınırlar ve geçişler test edilmelidir.
 
-## Aşama 8 — Kaynaklar ve doğal döngüler
+## GY-08 — Kaynaklar ve doğal döngüler
 
 Kapsam:
 - doğal kaynak stokları,
@@ -206,7 +206,7 @@ Kabul:
 - kaynak miktarları kurallara göre değişmeli,
 - tüketim ve yenilenme dengeleri izlenebilmelidir.
 
-## Aşama 9 — Hibrit simülasyon altyapısı
+## GY-09 — Hibrit simülasyon altyapısı
 
 Kapsam:
 - simülasyon ayrıntı seviyeleri,
@@ -220,7 +220,7 @@ Kabul:
 - uzak zaman ilerlemesi tanımlı kurallarla hesaplanmalı,
 - önemli olaylar uzak bölgelerde de korunmalıdır.
 
-## Aşama 10 — Yerleşimler ve toplumlar
+## GY-10 — Yerleşimler ve toplumlar
 
 Kapsam:
 - yerleşim koşulları,
@@ -233,7 +233,7 @@ Kabul:
 - yerleşimler dünya koşullarına bağlı biçimde var olabilmeli,
 - nüfus ve kaynak değişimleri izlenebilmelidir.
 
-## Aşama 11 — NPC ve canlı faaliyetleri
+## GY-11 — NPC ve canlı faaliyetleri
 
 Kapsam:
 - bireysel varlık modeli,
@@ -245,7 +245,7 @@ Kapsam:
 Kabul:
 - bireysel ve toplulaştırılmış davranışlar arasında tutarlı geçiş sağlanmalıdır.
 
-## Aşama 12 — Kalıcılık ve dünya devamlılığı
+## GY-12 — Kalıcılık ve dünya devamlılığı
 
 Kapsam:
 - dünya kaydetme/yükleme,
@@ -260,7 +260,7 @@ Kabul:
 
 ## Görsel altyapı — Paralel teknik hat
 
-Bu hat Aşama 1'den itibaren kontrollü biçimde ilerler:
+Bu hat GY-01'den itibaren kontrollü biçimde ilerler:
 
 1. SDL3 ile pencere ve giriş doğrulaması,
 2. basit debug çizim altyapısı,
