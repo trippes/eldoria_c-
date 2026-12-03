@@ -22,7 +22,7 @@ namespace {
 
 constexpr std::uint64_t fnv_offset = 14695981039346656037ULL;
 constexpr std::uint64_t fnv_prime = 1099511628211ULL;
-constexpr std::uint64_t estimated_bytes_per_sample = 72ULL;
+constexpr std::uint64_t estimated_bytes_per_sample = 88ULL;
 constexpr std::uint64_t maximum_sample_count = 4'194'304ULL;
 
 void hash_byte(std::uint64_t& hash, std::uint8_t value) noexcept {
