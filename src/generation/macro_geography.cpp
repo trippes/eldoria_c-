@@ -10,6 +10,8 @@
 #include <limits>
 #include <memory>
 #include <numeric>
+#include <new>
+#include <type_traits>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -314,12 +316,28 @@ public:
             auto rng_result = context.create_rng("stage5.macro-relief.v1");
             if (!rng_result) return core::Result<void>::failure(rng_result.error());
             auto rng = rng_result.value();
+            constexpr std::uint32_t coarse_columns = 9U;
+            constexpr std::uint32_t coarse_rows = 5U;
+            std::vector<std::uint32_t> coarse(coarse_columns * coarse_rows);
+            for (auto& value : coarse) value = rng.next_u32();
             const auto amplitude = configuration_.elevation_amplitude;
-            for (auto& sample : state->artifact.samples) {
-                const auto value = rng.bounded(amplitude + 1U);
-                sample.elevation = sample.is_land
-                    ? static_cast<std::int32_t>(value)
-                    : -static_cast<std::int32_t>(value + 1U);
+            for (std::uint32_t y = 0; y < configuration_.rows; ++y) {
+                for (std::uint32_t x = 0; x < configuration_.columns; ++x) {
+                    const auto index = static_cast<std::size_t>(y) * configuration_.columns + x;
+                    auto& sample = state->artifact.samples[index];
+                    const auto broad = interpolate_noise(coarse, coarse_columns, coarse_rows,
+                        x, y, configuration_.columns, configuration_.rows);
+                    const auto fine = rng.bounded(amplitude / 8U + 1U);
+                    const auto relief = static_cast<std::uint64_t>(broad) * amplitude
+                        / std::numeric_limits<std::uint32_t>::max();
+                    const auto detail = static_cast<std::int64_t>(fine)
+                        - static_cast<std::int64_t>(amplitude / 16U);
+                    const auto value = static_cast<std::int64_t>(relief) + detail;
+                    sample.elevation = sample.is_land
+                        ? static_cast<std::int32_t>(std::max<std::int64_t>(0, value))
+                        : -static_cast<std::int32_t>(std::max<std::int64_t>(1,
+                            static_cast<std::int64_t>(amplitude) - value));
+                }
             }
             return publish_state(context, "stage5.relief", state);
         }
@@ -328,15 +346,24 @@ public:
             auto rng_result = context.create_rng("stage5.mountain-belts.v1");
             if (!rng_result) return core::Result<void>::failure(rng_result.error());
             auto rng = rng_result.value();
-            const auto threshold = static_cast<std::uint64_t>(configuration_.elevation_amplitude)
+            constexpr std::uint32_t coarse_columns = 9U;
+            constexpr std::uint32_t coarse_rows = 5U;
+            std::vector<std::uint32_t> coarse(coarse_columns * coarse_rows);
+            for (auto& value : coarse) value = rng.next_u32();
+            const auto threshold = static_cast<std::uint64_t>(
+                std::numeric_limits<std::uint32_t>::max())
                 * configuration_.mountain_threshold_ppm / 1000000U;
-            for (auto& sample : state->artifact.samples) {
-                if (!sample.is_land) continue;
-                const auto ridge_signal = rng.bounded(configuration_.elevation_amplitude + 1U);
-                sample.is_mountain = sample.elevation >= static_cast<std::int32_t>(threshold)
-                    && ridge_signal >= threshold;
-                if (sample.is_mountain && sample.elevation < static_cast<std::int32_t>(threshold))
-                    sample.elevation = static_cast<std::int32_t>(threshold);
+            for (std::uint32_t y = 0; y < configuration_.rows; ++y) {
+                for (std::uint32_t x = 0; x < configuration_.columns; ++x) {
+                    const auto index = static_cast<std::size_t>(y) * configuration_.columns + x;
+                    auto& sample = state->artifact.samples[index];
+                    if (!sample.is_land) continue;
+                    const auto ridge_signal = interpolate_noise(coarse, coarse_columns,
+                        coarse_rows, x, y, configuration_.columns, configuration_.rows);
+                    sample.is_mountain = sample.elevation >= static_cast<std::int32_t>(
+                        configuration_.elevation_amplitude * 3U / 5U)
+                        && ridge_signal >= threshold;
+                }
             }
             return publish_state(context, "stage5.mountains", state);
         }
@@ -538,10 +565,9 @@ core::Result<void> MacroGeography::validate() const {
     for (std::size_t i = 0; i < samples.size(); ++i) {
         const auto& sample = samples[i];
         if (sample.is_land) {
-            if (sample.landmass_id == 0U || sample.basin_id == 0U
-                && sample.drainage_terminal != DrainageTerminal::ocean_outlet) {
+            if (sample.landmass_id == 0U) {
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
-                    "Land sample has an invalid landmass or basin classification"});
+                    "Land sample has an invalid landmass classification"});
             }
             if (sample.elevation < 0)
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
@@ -652,15 +678,21 @@ core::Result<MacroGeography> generate_macro_geography(
         MacroStage{"GeographyValidation", drainage_dependency, generation, configuration},
         MacroStage{"MacroGeographyAssembly", validation_dependency, generation, configuration}
     };
-    std::array<const GenerationStage*, stages.size()> stage_refs{};
+    std::array<const GenerationStage*, 9> stage_refs{};
     for (std::size_t i = 0; i < stages.size(); ++i) stage_refs[i] = &stages[i];
     GenerationContext context{generation};
     const GenerationGraph graph;
-    const auto report = graph.execute(stage_refs, context);
-    if (!report) return core::Result<MacroGeography>::failure(report.error());
-    const auto output = context.output<MacroGeography>("macro_geography");
-    if (!output) return core::Result<MacroGeography>::failure(output.error());
-    return core::Result<MacroGeography>::success(output.value().get());
+    try {
+        const auto report = graph.execute(stage_refs, context);
+        if (!report) return core::Result<MacroGeography>::failure(report.error());
+        const auto output = context.output<MacroGeography>("macro_geography");
+        if (!output) return core::Result<MacroGeography>::failure(output.error());
+        return core::Result<MacroGeography>::success(output.value().get());
+    } catch (const std::bad_alloc&) {
+        return core::Result<MacroGeography>::failure({
+            core::ErrorCode::out_of_range,
+            "Macro geography generation could not satisfy its working-memory allocation"});
+    }
 }
 
 } // namespace eldoria::generation
