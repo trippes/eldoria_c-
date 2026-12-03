@@ -7,7 +7,7 @@ Bu depo, Eldoria oyununun C++ uygulamasını içerir. Oyunun dünya simülasyonu
 ## Mevcut geliştirme durumu
 
 - **Dünya Zamanı Çekirdeği: Aşama 1–8 tamamlandı.**
-- **Core Foundation (Aşama 2):** Uygulama ve bağımsız Core testleri eklendi; son commit için dört platform/yapılandırma CI doğrulaması bekleniyor.
+- **Core Foundation (Aşama 2): TAMAMLANDI.** Uygulama, bağımsız Core testleri ve dört zorunlu CI yapılandırmasının doğrulaması başarılıdır.
 - Çekirdek, mevcut onaylanmış kapsamıyla kapatılmıştır; yeni bir zaman çekirdeği aşaması tanımlanmamıştır.
 - Aşamaların plan, teknik tasarım, uygulama/kabul ve tarihsel doğrulama kayıtları [Birleşik Dünya Zamanı Çekirdeği Belgesi](docs/architecture/world-time-core-complete.md) içinde bir araya getirilmiştir.
 - Bağlayıcı mimari değişmezler [ADR-0006](docs/decisions/ADR-0006-development-stage-governance-and-core-invariants.md), zaman ve aksiyon kararları ise [ADR-0005](docs/decisions/ADR-0005-world-time-and-action-time.md) içinde tutulur.
@@ -64,7 +64,7 @@ Bu depo, Eldoria oyununun C++ uygulamasını içerir. Oyunun dünya simülasyonu
 
 ## Doğrulama ve CI
 
-Güncel `feature/world-time-core` dalındaki 2 Aralık 2026 tarihli C++ CI çalışması başarılıdır. Zorunlu dört yapılandırma da başarılı sonuçlanmıştır:
+Güncel `feature/world-time-core` dalındaki 3 Aralık 2026 tarihli C++ CI çalışması başarılıdır. Aşama 2'nin son kod commit'i için zorunlu dört yapılandırmanın tamamı başarılı sonuçlanmıştır:
 
 | Platform | Yapılandırma | Sonuç |
 |---|---|---|
@@ -73,7 +73,7 @@ Güncel `feature/world-time-core` dalındaki 2 Aralık 2026 tarihli C++ CI çal�
 | Windows (MSYS2 UCRT64) | Debug | Başarılı |
 | Windows (MSYS2 UCRT64) | Release | Başarılı |
 
-[GitHub Actions — C++ CI çalışması](https://github.com/trippes/eldoria_c-/actions/runs/46884602348)
+[GitHub Actions — C++ CI çalışması](https://github.com/trippes/eldoria_c-/actions/runs/47077238101)
 
 CI, CMake yapılandırma, derleme ve CTest adımlarını kapsar. Aşamaların ayrıntılı test listeleri, tarihsel kabul kayıtları ve kapsam sınırları için [birleşik teknik belgeye](docs/architecture/world-time-core-complete.md) bakın.
 
