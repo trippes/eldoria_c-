@@ -1,13 +1,13 @@
 # ADR-0008: Macro Geography Sampling, Landmasses, Drainage, Canonical Artifacts, and Budgets
 
-- Status: Accepted for GY-05 implementation
+- Status: Accepted, implemented, and verified — GY-05 complete
 - Date: 2026-12-03
 - Scope: GY-05 — Continents and Macro Geography
 - Compatibility: Preserves GY-03 WorldBounds/grid contracts and GY-04 generation/RNG contracts
 
 ## Context
 
-The GY-05 macro-geography plan leaves five implementation decisions open in §14. The following decisions close that gate before geography algorithms or public artifact types are implemented. They do not redefine world addressing, chunk dimensions, the generation graph, or the seed derivation algorithm.
+The GY-05 macro-geography plan identified five implementation decision areas in §14. This ADR records the decisions accepted before implementation; they were applied and verified as part of the completed GY-05 work. They do not redefine world addressing, chunk dimensions, the generation graph, or the seed derivation algorithm.
 
 ## Decisions
 
@@ -72,7 +72,7 @@ The benchmark profiles are fixed sample dimensions, independent of world chunk d
 - Canonical hashes are stable across ABI, compiler, and host byte order when the canonical serializer is followed.
 - Benchmark acceptance begins with measured baselines; unsupported performance claims are prohibited.
 
-## Verification required during implementation
+## Implementation verification — completed
 
 - Checked extent/partition/index calculations and allocation-size overflow tests.
 - Boundary, negative-coordinate, non-divisible partition, and sample-centre tests.
