@@ -7,7 +7,7 @@
 namespace eldoria::core::numeric
 {
 template <typename T>
-    requires std::is_integral_v<T>
+    requires (std::is_integral_v<T> && !std::is_same_v<T, bool>)
 [[nodiscard]] constexpr bool try_add(T lhs, T rhs, T& output) noexcept
 {
     if constexpr (std::is_unsigned_v<T>) {
