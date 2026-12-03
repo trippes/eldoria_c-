@@ -197,6 +197,7 @@ TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain
         if (sample.is_land) {
             ++land_count;
             if (sample.is_mountain) ++mountain_count;
+            maximum_mountain_belt_id = std::max(maximum_mountain_belt_id, sample.mountain_belt_id);
             REQUIRE(sample.landmass_id > 0U);
             REQUIRE((sample.is_mountain ? sample.mountain_belt_id > 0U : sample.mountain_belt_id == 0U));
             REQUIRE(sample.elevation >= 0);
@@ -285,6 +286,7 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
         std::int32_t minimum_elevation = std::numeric_limits<std::int32_t>::max();
         std::int32_t maximum_elevation = std::numeric_limits<std::int32_t>::min();
         std::uint32_t maximum_landmass_id{0U};
+        std::uint32_t maximum_mountain_belt_id{0U};
         for (const auto& sample : generated.value().samples) {
             if (!sample.is_land) continue;
             ++land_count;
@@ -323,6 +325,14 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
         REQUIRE(major_components <= config.maximum_major_landmasses);
         REQUIRE(island_components > 0U);
         REQUIRE(mountain_count > 0U);
+        REQUIRE(maximum_mountain_belt_id > 0U);
+        std::vector<std::uint64_t> belt_areas(maximum_mountain_belt_id + 1U, 0U);
+        for (const auto& sample : generated.value().samples)
+            if (sample.is_mountain) ++belt_areas[sample.mountain_belt_id];
+        for (std::uint32_t id = 1U; id <= maximum_mountain_belt_id; ++id) {
+            REQUIRE(belt_areas[id] > 0U);
+            if (id > 1U) REQUIRE(belt_areas[id - 1U] >= belt_areas[id]);
+        }
         REQUIRE(minimum_elevation >= 0);
         REQUIRE(maximum_elevation <= static_cast<std::int32_t>(
             config.elevation_amplitude + config.elevation_amplitude / 16U));
@@ -330,7 +340,9 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
         report << seed << ',' << observed_ppm << ',' << maximum_landmass_id << ','
                << major_components << ',' << island_components << ',' << fragment_components << ','
                << component_areas[1U] << ',' << component_areas[maximum_landmass_id] << ','
-               << mountain_count << ',' << minimum_elevation << ',' << maximum_elevation << ','
+               << maximum_mountain_belt_id << ',' << belt_areas[1U] << ','
+               << belt_areas[maximum_mountain_belt_id] << ',' << mountain_count << ','
+               << minimum_elevation << ',' << maximum_elevation << ','
                << ocean_outlets << ',' << boundary_outlets << ',' << closed_basins << '\n';
     }
     report.close();
