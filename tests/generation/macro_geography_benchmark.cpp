@@ -1,5 +1,6 @@
 #include "eldoria/generation/macro_geography.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <fstream>
