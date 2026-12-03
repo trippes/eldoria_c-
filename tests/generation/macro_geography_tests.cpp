@@ -8,6 +8,7 @@
 #include <limits>
 #include <string>
 #include <vector>
+#include <utility>
 
 using namespace eldoria::generation;
 
@@ -132,9 +133,9 @@ TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain
             if (sample.is_mountain) ++mountain_count;
             REQUIRE(sample.landmass_id > 0U);
             REQUIRE(sample.elevation >= 0);
-            REQUIRE(sample.landmass_kind == LandmassKind::major
+            REQUIRE((sample.landmass_kind == LandmassKind::major
                 || sample.landmass_kind == LandmassKind::island
-                || sample.landmass_kind == LandmassKind::fragment);
+                || sample.landmass_kind == LandmassKind::fragment));
             maximum_landmass_id = std::max(maximum_landmass_id, sample.landmass_id);
         } else {
             REQUIRE(sample.landmass_id == 0U);
@@ -160,17 +161,17 @@ TEST_CASE("Drainage edges remain in bounds and strictly decrease a deterministic
             continue;
         }
         if (sample.downstream_sample_index == no_downstream_sample) {
-            REQUIRE(sample.drainage_terminal == DrainageTerminal::boundary_outlet
-                || sample.drainage_terminal == DrainageTerminal::closed_basin);
+            REQUIRE((sample.drainage_terminal == DrainageTerminal::boundary_outlet
+                || sample.drainage_terminal == DrainageTerminal::closed_basin));
             REQUIRE(sample.basin_id > 0U);
             continue;
         }
         REQUIRE(sample.downstream_sample_index < samples.size());
         const auto& target = samples[static_cast<std::size_t>(sample.downstream_sample_index)];
         if (target.is_land) {
-            REQUIRE(target.elevation < sample.elevation
+            REQUIRE((target.elevation < sample.elevation
                 || (target.elevation == sample.elevation
-                    && sample.downstream_sample_index < index));
+                    && sample.downstream_sample_index < index)));
             REQUIRE(target.basin_id == sample.basin_id);
         } else {
             REQUIRE(sample.drainage_terminal == DrainageTerminal::ocean_outlet);
