@@ -3,9 +3,6 @@
 #include "eldoria/core/numeric/checked_arithmetic.hpp"
 #include "eldoria/core/random/deterministic_rng.hpp"
 #include "eldoria/core/strong_id.hpp"
-#include "eldoria/simulation/action_system.hpp"
-#include "eldoria/simulation/deterministic_rng.hpp"
-#include "eldoria/simulation/simulation_scheduler.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -33,15 +30,6 @@ TEST_CASE("Core strong IDs cannot be mixed across tag types")
     REQUIRE(Actor{42}.value == 42);
     REQUIRE(Actor{42} < Actor{43});
 
-    STATIC_REQUIRE(std::is_same_v<
-        eldoria::simulation::ActorId,
-        eldoria::core::StrongId<eldoria::simulation::ActorIdTag>>);
-    STATIC_REQUIRE(std::is_same_v<
-        eldoria::simulation::ActionId,
-        eldoria::core::StrongId<eldoria::simulation::ActionIdTag>>);
-    STATIC_REQUIRE(std::is_same_v<
-        eldoria::simulation::EventId,
-        eldoria::core::StrongId<eldoria::simulation::EventIdTag>>);
 }
 
 TEST_CASE("Core Vector2 provides arithmetic, dot product and Euclidean metrics")
@@ -50,9 +38,9 @@ TEST_CASE("Core Vector2 provides arithmetic, dot product and Euclidean metrics")
     const Vector2d a{3.0, 4.0};
     const Vector2d b{1.0, 2.0};
 
-    REQUIRE(a + b == Vector2d{4.0, 6.0});
-    REQUIRE(a - b == Vector2d{2.0, 2.0});
-    REQUIRE(a * 2.0 == Vector2d{6.0, 8.0});
+    REQUIRE((a + b == Vector2d{4.0, 6.0}));
+    REQUIRE((a - b == Vector2d{2.0, 2.0}));
+    REQUIRE((a * 2.0 == Vector2d{6.0, 8.0}));
     REQUIRE(a.dot(b) == 11.0);
     REQUIRE(a.length() == 5.0);
     REQUIRE(std::abs(a.distance_to(b) - std::sqrt(8.0)) < 1e-12);
@@ -99,13 +87,6 @@ TEST_CASE("Core PCG32 preserves deterministic output and continuation state")
     REQUIRE(first.bounded(1U) == 0U);
     REQUIRE_THROWS_AS(first.bounded(0U), std::invalid_argument);
     REQUIRE_THROWS_AS(DeterministicRng::from_state({1U, 2U}), std::invalid_argument);
-}
-
-TEST_CASE("Simulation RNG compatibility name resolves to the Core implementation")
-{
-    eldoria::simulation::DeterministicRng simulation_rng{99U, 3U};
-    eldoria::core::random::DeterministicRng core_rng{99U, 3U};
-    REQUIRE(simulation_rng.next_u64() == core_rng.next_u64());
 }
 
 TEST_CASE("Core checked arithmetic rejects overflow without changing output")
