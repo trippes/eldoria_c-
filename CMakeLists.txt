@@ -13,7 +13,10 @@ add_library(eldoria_world INTERFACE)
 add_library(eldoria::world ALIAS eldoria_world)
 target_link_libraries(eldoria_world INTERFACE eldoria::core)
 
-add_library(eldoria_generation\n    src/generation/generation_graph.cpp\n    src/generation/macro_geography.cpp\n)
+add_library(eldoria_generation
+    src/generation/generation_graph.cpp
+    src/generation/macro_geography.cpp
+)
 add_library(eldoria::generation ALIAS eldoria_generation)
 target_link_libraries(eldoria_generation PUBLIC eldoria::world)
 target_compile_features(eldoria_generation PUBLIC cxx_std_20)
