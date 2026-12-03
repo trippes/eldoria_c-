@@ -24,7 +24,10 @@ TEST_CASE("Default climate configuration validates") {
     REQUIRE(configuration.schema_version == climate_configuration_schema_version);
     REQUIRE(configuration.algorithm_version == climate_generator_algorithm_version);
     REQUIRE(configuration.seasons[0].prevailing_wind == WindDirection::west);
-    REQUIRE(configuration.seasons[3].temperature_offset_milli == -10000);
+    REQUIRE(configuration.seasons[1].northern_temperature_offset_milli == 10000);
+    REQUIRE(configuration.seasons[1].southern_temperature_offset_milli == -10000);
+    REQUIRE(configuration.seasons[3].northern_temperature_offset_milli == -10000);
+    REQUIRE(configuration.seasons[3].southern_temperature_offset_milli == 10000);
 }
 TEST_CASE("Climate configuration rejects unsupported versions and invalid coefficients") {
     auto configuration = ClimateConfig{};
