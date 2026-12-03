@@ -103,9 +103,9 @@ This is deliberately the local-descent algorithm version recorded in ADR-0008. I
 
 The content hash is FNV-1a 64-bit under identifier `eldoria-macro-geography-fnv1a64-v1`. The implementation feeds canonical fields directly to the hash in explicit order; it never hashes object memory, padding, pointers, or `sizeof(struct)`.
 
-Canonical order:
+Canonical order (62-byte fixed header before sample records):
 1. Eight-byte magic `ELDMGEO1`.
-2. Artifact schema version (u32).
+2. Artifact format version (u16), then artifact schema version (u32).
 3. WorldBounds min.x, min.y, max.x, max.y (signed i64, little-endian).
 4. Columns and rows (u32), sample count (u64).
 5. For each row-major sample: land flag (u8), landmass ID (u32), mountain belt ID (u32), landmass kind (u8), elevation (i32), mountain flag (u8), downstream index (u64), drainage terminal (u8), basin ID (u32).
