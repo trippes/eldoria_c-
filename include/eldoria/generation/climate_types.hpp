@@ -7,7 +7,10 @@ inline constexpr std::int32_t climate_fixed_scale = 1000;
 inline constexpr std::int32_t minimum_temperature_milli = -100000;
 inline constexpr std::int32_t maximum_temperature_milli = 100000;
 inline constexpr std::uint32_t maximum_precipitation_milli = 100000U;
+inline constexpr std::uint32_t maximum_annual_precipitation_milli =
+    maximum_precipitation_milli * static_cast<std::uint32_t>(climate_season_count);
 inline constexpr std::uint32_t maximum_aridity_ppm = 1000000U;
+inline constexpr std::uint32_t maximum_climate_coefficient = 1000000U;
 inline constexpr std::size_t climate_season_count = 4U;
 enum class ClimateSeason : std::uint8_t { spring = 0U, summer = 1U, autumn = 2U, winter = 3U };
 enum class WindDirection : std::uint8_t {
