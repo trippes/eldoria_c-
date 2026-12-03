@@ -24,6 +24,8 @@ struct Profile final {
     std::string_view name;
     std::uint32_t columns;
     std::uint32_t rows;
+    std::uint64_t expected_content_hash;
+    std::uint64_t expected_metadata_hash;
 };
 
 [[nodiscard]] bool peak_memory_bytes(std::uint64_t& output) noexcept {
@@ -47,9 +49,9 @@ struct Profile final {
 
 [[nodiscard]] const Profile* find_profile(std::string_view name) noexcept {
     static constexpr Profile profiles[] = {
-        {"small", 128U, 64U},
-        {"medium", 512U, 256U},
-        {"large", 2048U, 1024U}
+        {"small", 128U, 64U, 8012015083033248816ULL, 1008415760837724474ULL},
+        {"medium", 512U, 256U, 15277443469925490286ULL, 2224479128646402ULL},
+        {"large", 2048U, 1024U, 3039205577542590012ULL, 719834451366165133ULL}
     };
     for (const auto& profile : profiles)
         if (profile.name == name) return &profile;
@@ -99,6 +101,14 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    const auto content_hash = result.value().content_hash();
+    const auto metadata_hash = result.value().metadata_hash(generation, configuration);
+    if (content_hash != profile->expected_content_hash
+        || metadata_hash != profile->expected_metadata_hash) {
+        std::cerr << "Macro geography benchmark hashes differ from the cross-platform golden profile\\n";
+        return 1;
+    }
+
     std::uint64_t peak_bytes{0U};
     const bool peak_available = peak_memory_bytes(peak_bytes);
     constexpr std::uint64_t canonical_header_bytes = 66U;
@@ -137,8 +147,8 @@ int main(int argc, char** argv) {
            << result.value().samples.size() * sizeof(eldoria::generation::MacroGeographySample) << '\n'
            << "in_memory_continent_summary_bytes="
            << result.value().continents.size() * sizeof(eldoria::generation::MacroContinentSummary) << '\n'
-           << "content_hash=" << result.value().content_hash() << '\n'
-           << "metadata_hash=" << result.value().metadata_hash(generation, configuration) << '\n';
+           << "content_hash=" << content_hash << '\n'
+           << "metadata_hash=" << metadata_hash << '\n';
     report.close();
     if (!report) {
         std::cerr << "Failed while writing macro geography benchmark report\n";
