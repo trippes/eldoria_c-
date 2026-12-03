@@ -37,6 +37,12 @@ TEST_CASE("Climate configuration rejects unsupported versions and invalid coeffi
     configuration.wind_moisture_transport_ppm = maximum_aridity_ppm + 1U;
     REQUIRE_FALSE(configuration.validate());
     configuration = ClimateConfig{};
+    configuration.elevation_lapse_numerator = maximum_climate_coefficient + 1U;
+    REQUIRE_FALSE(configuration.validate());
+    configuration = ClimateConfig{};
+    configuration.maximum_precipitation_milli = 100U;
+    REQUIRE_FALSE(configuration.validate());
+    configuration = ClimateConfig{};
     configuration.seasons[1].prevailing_wind = static_cast<WindDirection>(255U);
     REQUIRE_FALSE(configuration.validate());
 }
@@ -57,6 +63,7 @@ TEST_CASE("Climate artifact validates grid, fixed-point ranges, and land sea sep
     artifact.columns = 2U;
     artifact.rows = 2U;
     artifact.macro_geography_schema_version = 1U;
+    artifact.macro_geography_configuration_schema_version = 1U;
     artifact.samples.resize(4U);
     artifact.samples[0].is_land = true;
     artifact.samples[0].biome = Biome::tropical_rainforest;
@@ -72,4 +79,10 @@ TEST_CASE("Climate artifact validates grid, fixed-point ranges, and land sea sep
     auto invalid_temperature = artifact;
     invalid_temperature.samples[0].seasons[0].temperature_milli = maximum_temperature_milli + 1;
     REQUIRE_FALSE(invalid_temperature.validate());
+    auto invalid_generator = artifact;
+    invalid_generator.generator_id.clear();
+    REQUIRE_FALSE(invalid_generator.validate());
+    auto invalid_seed_version = artifact;
+    invalid_seed_version.seed_derivation_version = "unknown";
+    REQUIRE_FALSE(invalid_seed_version.validate());
 }

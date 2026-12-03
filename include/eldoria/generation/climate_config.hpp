@@ -68,7 +68,7 @@ struct ClimateConfig final {
         if (elevation_lapse_denominator == 0U || orographic_lift_denominator == 0U
             || elevation_lapse_numerator > maximum_climate_coefficient
             || orographic_lift_numerator > maximum_climate_coefficient)
-            return fail(core::ErrorCode::invalid_argument, "Climate coefficient denominator must be non-zero");
+            return fail(core::ErrorCode::out_of_range, "Climate coefficient is outside its supported range");
         if (temperature_variation_amplitude_milli > 200000U
             || precipitation_variation_amplitude_milli > maximum_precipitation_milli
             || precipitation_variation_amplitude_milli > this->maximum_precipitation_milli)

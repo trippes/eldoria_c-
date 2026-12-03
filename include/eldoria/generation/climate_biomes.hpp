@@ -2,9 +2,12 @@
 #include "eldoria/core/error.hpp"
 #include "eldoria/core/numeric/checked_arithmetic.hpp"
 #include "eldoria/generation/climate_config.hpp"
+#include "eldoria/generation/generation_config.hpp"
+#include "eldoria/generation/generation_seed.hpp"
 #include "eldoria/world/geography_records.hpp"
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 namespace eldoria::generation {
 inline constexpr std::uint16_t climate_biomes_format_version = 1U;
@@ -23,7 +26,12 @@ struct ClimateBiomes final {
     std::uint32_t schema_version{climate_biomes_schema_version};
     std::uint32_t climate_configuration_schema_version{::eldoria::generation::climate_configuration_schema_version};
     std::uint32_t climate_algorithm_version{climate_generator_algorithm_version};
+    std::uint32_t generation_configuration_schema_version{current_configuration_schema_version};
+    std::string generator_id{"eldoria.climate-biomes"};
+    GenerationVersion generator_version{};
+    std::string seed_derivation_version{GenerationSeed::derivation_version};
     std::uint32_t macro_geography_schema_version{0U};
+    std::uint32_t macro_geography_configuration_schema_version{0U};
     std::uint64_t seed{0U};
     std::uint64_t macro_geography_content_hash{0U};
     std::uint64_t macro_geography_metadata_hash{0U};
@@ -35,9 +43,17 @@ struct ClimateBiomes final {
         if (schema_version != climate_biomes_schema_version
             || climate_configuration_schema_version != ::eldoria::generation::climate_configuration_schema_version
             || climate_algorithm_version != climate_generator_algorithm_version
-            || macro_geography_schema_version == 0U)
+            || generation_configuration_schema_version != current_configuration_schema_version
+            || macro_geography_schema_version == 0U
+            || macro_geography_configuration_schema_version == 0U)
             return core::Result<void>::failure({core::ErrorCode::unsupported,
                 "Climate artifact contains an unsupported schema version"});
+        if (generator_id.empty() || !generator_version.valid())
+            return core::Result<void>::failure({core::ErrorCode::invalid_argument,
+                "Climate artifact generator identity is invalid"});
+        if (seed_derivation_version != GenerationSeed::derivation_version)
+            return core::Result<void>::failure({core::ErrorCode::unsupported,
+                "Climate artifact uses an unsupported seed derivation version"});
         std::size_t expected_count{0U};
         if (!core::numeric::try_multiply(static_cast<std::size_t>(columns),
                 static_cast<std::size_t>(rows), expected_count))
