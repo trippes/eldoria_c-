@@ -1,6 +1,7 @@
 #pragma once
 
 #include "eldoria/core/time/world_tick.hpp"
+#include "eldoria/core/strong_id.hpp"
 #include "eldoria/simulation/simulation_pipeline.hpp"
 #include "eldoria/simulation/world_instance.hpp"
 
@@ -25,19 +26,10 @@ namespace eldoria::simulation
 
 class ActionSystemPipeline;
 
-struct ActorId final
-{
-    std::uint64_t value{0};
-    [[nodiscard]] explicit constexpr operator bool() const noexcept { return value != 0; }
-    [[nodiscard]] friend constexpr auto operator<=>(const ActorId&, const ActorId&) noexcept = default;
-};
-
-struct ActionId final
-{
-    std::uint64_t value{0};
-    [[nodiscard]] explicit constexpr operator bool() const noexcept { return value != 0; }
-    [[nodiscard]] friend constexpr auto operator<=>(const ActionId&, const ActionId&) noexcept = default;
-};
+struct ActorIdTag final {};
+struct ActionIdTag final {};
+using ActorId = core::StrongId<ActorIdTag>;
+using ActionId = core::StrongId<ActionIdTag>;
 
 enum class ActionLifecycle : std::uint8_t
 {
