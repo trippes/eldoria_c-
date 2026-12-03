@@ -13,6 +13,7 @@ namespace eldoria::generation {
 
 inline constexpr std::uint16_t macro_geography_format_version = 1U;
 inline constexpr std::uint32_t macro_geography_schema_version = 1U;
+inline constexpr std::uint32_t macro_geography_configuration_schema_version = 1U;
 inline constexpr std::uint64_t no_downstream_sample = std::numeric_limits<std::uint64_t>::max();
 
 enum class LandmassKind : std::uint8_t { major = 1, island = 2, fragment = 3 };
@@ -21,6 +22,7 @@ enum class DrainageTerminal : std::uint8_t {
 };
 
 struct MacroGeographyConfiguration final {
+    std::uint32_t schema_version{macro_geography_configuration_schema_version};
     std::uint32_t columns{128U};
     std::uint32_t rows{64U};
     std::uint32_t target_land_fraction_ppm{350000U};
@@ -53,7 +55,8 @@ struct MacroGeography final {
     std::uint32_t rows{0U};
     std::uint32_t schema_version{macro_geography_schema_version};
     std::uint64_t seed{0U};
-    std::uint32_t configuration_schema_version{current_configuration_schema_version};
+    std::uint32_t generation_configuration_schema_version{current_configuration_schema_version};
+    std::uint32_t macro_configuration_schema_version{macro_geography_configuration_schema_version};
     std::vector<MacroGeographySample> samples;
 
     [[nodiscard]] std::uint64_t content_hash() const noexcept;
