@@ -6,6 +6,9 @@ using namespace eldoria::generation;
 TEST_CASE("Climate fixed-point units and enum codes are stable") {
     REQUIRE(climate_fixed_scale == 1000);
     REQUIRE(climate_season_count == 4U);
+    REQUIRE(climate_fixed_scale == 1000);
+    REQUIRE(static_cast<std::uint8_t>(climate_rounding) == 0U);
+    REQUIRE(static_cast<std::uint8_t>(climate_overflow) == 0U);
     REQUIRE(static_cast<std::uint8_t>(ClimateSeason::spring) == 0U);
     REQUIRE(static_cast<std::uint8_t>(ClimateSeason::summer) == 1U);
     REQUIRE(static_cast<std::uint8_t>(ClimateSeason::autumn) == 2U);
