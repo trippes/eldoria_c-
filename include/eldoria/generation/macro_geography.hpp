@@ -35,6 +35,7 @@ struct MacroGeographyConfiguration final {
 
 struct MacroGeographySample final {
     std::uint32_t landmass_id{0U};
+    std::uint32_t mountain_belt_id{0U};
     std::uint32_t basin_id{0U};
     std::int32_t elevation{0};
     std::uint64_t downstream_sample_index{no_downstream_sample};
