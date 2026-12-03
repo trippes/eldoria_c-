@@ -67,7 +67,7 @@ The benchmark profiles are fixed sample dimensions, independent of world chunk d
 ## Consequences
 
 - Stage 5 samples are independent of the Stage 3 chunk grid while remaining bounded by the same WorldBounds.
-- ContinentId remains owned by the World Foundation identity layer; Stage 5 component labels do not counterfeit or allocate those IDs.
+- Stage 5 major landmasses reuse the existing World Foundation `ContinentId` and `ContinentRecord` contracts; island/fragment labels remain local to the macro artifact.
 - Drainage is a deterministic acyclic local-descent graph with explicit ocean, boundary, and closed-basin terminals; it is not a priority-flood depression-filling solver or hydrological simulation.
 - Canonical hashes are stable across ABI, compiler, and host byte order when the canonical serializer is followed.
 - Benchmark acceptance begins with measured baselines; unsupported performance claims are prohibited.
