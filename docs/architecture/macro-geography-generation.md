@@ -1,6 +1,6 @@
 # Stage 5 — Macro Geography Implementation Contract
 
-- Status: IN_PROGRESS — implementation and acceptance verification are not closed
+- Status: ACCEPTED — Stage 5 implementation and four-way CI acceptance verified
 - Branch: `feature/procedural-generation-core`
 - Architecture reference: `docs/foundation:docs/architecture/stage-5-macro-geography-plan.md`
 - Decision record: `docs/decisions/ADR-0008-macro-geography-contracts.md`
@@ -129,9 +129,41 @@ Three separate CTest benchmark processes exercise 128×64, 512×256 and 2048×10
 
 All four CI configurations must pass on the final commit: Ubuntu Debug/Release and Windows MSYS2 UCRT64 Debug/Release. Ruff remains out of scope if the repository contains no Python sources or Ruff configuration; that scope must be checked again at closure.
 
-## 9. Current limitations and non-acceptance
+## 9. Measured benchmark and regression results
 
-- The implementation is under active validation and this document is not an acceptance record.
-- No Stage 5 benchmark baseline or measured peak-memory claim is asserted here.
-- No cross-platform equality result is claimed until the same final commit passes Ubuntu and Windows golden-hash tests.
-- No roadmap status change is authorized until every Stage 5 acceptance criterion is evidenced.
+Final four-way CI run: [C++ CI — 47139170997](https://github.com/trippes/eldoria_c-/actions/runs/47139170997). All four configurations completed CMake configure, build, 226 CTest cases and benchmark report upload successfully.
+
+| Profile | Samples | Canonical bytes | Elapsed range across four runners | Peak process memory range |
+|---|---:|---:|---:|---:|
+| Small (128×64) | 8,192 | 295,122 | 1–8 ms | 3.90–5.60 MB |
+| Medium (512×256) | 131,072 | 4,718,898 | 17–136 ms | 11.20–12.99 MB |
+| Large (2048×1024) | 2,097,152 | 75,497,730 | 401–2,733 ms | 129.2–131.0 MB |
+
+All four benchmark runners remained below the enforced 256 MiB peak-process-memory ceiling. Peak RSS/working set includes temporary allocations. The large profile's in-memory sample array was 100,663,296 bytes; its four macro-continent summaries used 192 bytes. The 4 GiB target is therefore comfortably above the measured CI working set, although the user's physical target machine was not directly benchmarked.
+
+The canonical content and generation metadata hashes were identical in Ubuntu Debug, Ubuntu Release, Windows MSYS2 UCRT64 Debug and Windows MSYS2 UCRT64 Release:
+
+| Profile | Content hash | Metadata hash |
+|---|---:|---:|
+| Small | 8012015083033248816 | 1008415760837724474 |
+| Medium | 15277443469925490286 | 2224479128646402 |
+| Large | 3039205577542590012 | 719834451366165133 |
+
+The seven-seed regression corpus reported a stable 399,902 ppm land fraction in every seed. It produced 3–8 total landmasses, 2–5 major continents, 1–3 islands, 0–1 fragments, 2–6 mountain belts, and 2–74 mountain samples. Elevation ranged from 0 to 10,341 integer macro-elevation units. Per-seed drainage terminal counts ranged from 165–214 ocean outlets, 51–62 boundary outlets and 61–90 closed basins. The corpus also observed 0–1 overlapping continent-envelope pairs per seed, confirming that MacroContinentSummary envelopes are not hierarchy sibling bounds.
+
+The regression CSV and all twelve benchmark reports are uploaded as CI artifacts. The runner also enforces golden content and metadata hashes for all three benchmark profiles.
+
+## 10. Ruff scope
+
+The final working-branch tree contains no Python .py or .pyi files, no pyproject.toml, and no Ruff configuration. No Python helper or tooling file was added. Ruff was therefore not run; C++ sources were not passed to Ruff.
+
+## 11. Acceptance status
+
+Stage 5 acceptance criteria are met on the working branch. The canonical roadmap and architecture reference documents on docs/foundation were read as references and were not modified; all implementation and acceptance documentation changes remain on feature/procedural-generation-core.
+
+## 12. Scope boundaries and remaining caveats
+
+- No direct benchmark was run on the user's 4 GiB target hardware; the 256 MiB ceiling and CI measurements are the verified proxy.
+- Wall-clock benchmark values are reported but are not hard-gated because CI runner timing variance has not been characterized.
+- Macro-continent summaries are sample AABB envelopes and may overlap; they are not exact polygon geometry or World Foundation hierarchy records.
+- Climate, biome, ecology, resources, settlements, hydrodynamics, persistence, rendering, streaming and parallel generation remain explicitly out of scope.
