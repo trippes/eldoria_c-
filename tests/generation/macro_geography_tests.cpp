@@ -308,7 +308,7 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
     REQUIRE(report.good());
     report << "seed,land_fraction_ppm,landmass_count,major_count,island_count,fragment_count,"
               "largest_component_samples,smallest_component_samples,mountain_belt_count,largest_belt_samples,smallest_belt_samples,mountain_samples,"
-              "minimum_elevation,maximum_elevation,ocean_outlets,boundary_outlets,closed_basins\n";
+              "minimum_elevation,maximum_elevation,ocean_outlets,boundary_outlets,closed_basins,overlapping_continent_envelopes\n";
     for (const std::uint64_t seed : {1ULL, 2ULL, 3ULL, 17ULL, 42ULL, 99ULL, 1234567ULL}) {
         const auto generated = generate_macro_geography(generation_configuration(seed), config);
         if (!generated) FAIL(generated.error().message);
@@ -360,6 +360,7 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
         REQUIRE(major_components >= config.minimum_major_landmasses);
         REQUIRE(major_components <= config.maximum_major_landmasses);
         REQUIRE(generated.value().continents.size() == major_components);
+        std::uint64_t overlapping_envelopes{0U};
         for (std::size_t continent_index = 0;
              continent_index < generated.value().continents.size(); ++continent_index) {
             const auto& continent = generated.value().continents[continent_index];
@@ -367,7 +368,17 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
             REQUIRE(continent.sample_count > 0U);
             REQUIRE(continent.bounds.valid());
             REQUIRE(generated.value().world_bounds.contains_bounds(continent.bounds));
+            for (std::size_t other = continent_index + 1U;
+                 other < generated.value().continents.size(); ++other) {
+                const auto& candidate = generated.value().continents[other];
+                const bool overlaps = continent.bounds.min.x < candidate.bounds.max.x
+                    && candidate.bounds.min.x < continent.bounds.max.x
+                    && continent.bounds.min.y < candidate.bounds.max.y
+                    && candidate.bounds.min.y < continent.bounds.max.y;
+                if (overlaps) ++overlapping_envelopes;
+            }
         }
+        overlapping_envelope_pairs_total += overlapping_envelopes;
         REQUIRE(island_components > 0U);
         REQUIRE(mountain_count > 0U);
         REQUIRE(maximum_mountain_belt_id > 0U);
@@ -388,10 +399,12 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
                << maximum_mountain_belt_id << ',' << belt_areas[1U] << ','
                << belt_areas[maximum_mountain_belt_id] << ',' << mountain_count << ','
                << minimum_elevation << ',' << maximum_elevation << ','
-               << ocean_outlets << ',' << boundary_outlets << ',' << closed_basins << '\n';
+               << ocean_outlets << ',' << boundary_outlets << ',' << closed_basins << ','
+               << overlapping_envelopes << '\n';
     }
     report.close();
     REQUIRE(report.good());
+    REQUIRE(overlapping_envelope_pairs_total > 0U);
 }
 
 TEST_CASE("Flat and equal-height drainage remains acyclic with deterministic row-major tie breaks") {
