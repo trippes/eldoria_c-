@@ -111,6 +111,8 @@ TEST_CASE("Seasonal temperature fields apply latitude, hemisphere season and ele
         geography, configuration, geographic_fields.value(), context);
     REQUIRE(temperatures);
 
+    // The lower-latitude northern row is warmer than the higher-latitude row.
+    REQUIRE(temperatures.value()[9U][0U] > temperatures.value()[1U][0U]);
     // Same northern latitude: summer is warmer than spring by the configured offset.
     REQUIRE(temperatures.value()[1U][1U] - temperatures.value()[1U][0U] == 10000);
     // Equal absolute latitude in opposite hemispheres has equal spring temperature.
