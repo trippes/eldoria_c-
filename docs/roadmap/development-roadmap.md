@@ -177,6 +177,7 @@ Kapsam sınırları: kıta AABB zarfları kesin poligon değildir; iklim, biyom,
 **Durum: Mimari kararlar kaydedildi; kod uygulaması henüz başlamadı.** GY-06, tamamlanmış GY-05 Makro Coğrafya artifact'ini girdi olarak kullanır. İklim üretimi deterministik sabit nokta matematiği ve bağımsız sıcaklık/yağış RNG domain'leriyle yürütülür; dört mevsimin ayrı sıcaklık ve yağış alanları üretilir. Yağış modeli deniz nem kaynağı, denize uzaklık, yükselti, mevsimsel hâkim rüzgâr ve yağmur gölgesini kapsar. İlk biyom kataloğu 12 temel kara biyomudur.
 
 - [GY-06 Mimari Planı](../architecture/stage-6-climate-biomes-plan.md)
+- [GY-06 Uygulama Talimatları](../architecture/stage-6-climate-biomes-implementation-guide.md)
 - [ADR-0009 — İklim ve Biyom Üretim Sözleşmesi](../decisions/ADR-0009-climate-biome-generation.md)
 
 Kabul:
