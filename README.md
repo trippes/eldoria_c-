@@ -8,7 +8,7 @@ Bu depo, Eldoria oyununun C++ uygulamasını içerir. Oyunun dünya simülasyonu
 
 - **Dünya Zamanı Çekirdeği: Aşama 1–8 tamamlandı.**
 - **Core Foundation (Aşama 2): TAMAMLANDI.** Uygulama, bağımsız Core testleri ve dört zorunlu CI yapılandırmasının doğrulaması başarılıdır.
-- **Bölgesel dünya koordinatları ve adresleme (Aşama 3): DEVAM EDİYOR.** Core denetimi tamamlandı; dünya kimlikleri, grid koordinatları, chunk adresleme ve sınır sözleşmeleri uygulanıyor.
+- **Bölgesel dünya koordinatları ve adresleme (Aşama 3): TAMAMLANDI.** Coğrafi güçlü kimlikler, ebeveyn-çocuk kayıtları, sonlu dünya sınırları, grid/chunk adresleme ve komşuluk sözleşmeleri uygulandı; dört zorunlu CI yapılandırması başarılı oldu.
 - Çekirdek, mevcut onaylanmış kapsamıyla kapatılmıştır; yeni bir zaman çekirdeği aşaması tanımlanmamıştır.
 - Aşamaların plan, teknik tasarım, uygulama/kabul ve tarihsel doğrulama kayıtları [Birleşik Dünya Zamanı Çekirdeği Belgesi](docs/architecture/world-time-core-complete.md) içinde bir araya getirilmiştir.
 - Bağlayıcı mimari değişmezler [ADR-0006](docs/decisions/ADR-0006-development-stage-governance-and-core-invariants.md), zaman ve aksiyon kararları ise [ADR-0005](docs/decisions/ADR-0005-world-time-and-action-time.md) içinde tutulur.
@@ -65,7 +65,7 @@ Bu depo, Eldoria oyununun C++ uygulamasını içerir. Oyunun dünya simülasyonu
 
 ## Doğrulama ve CI
 
-Güncel `feature/world-time-core` dalındaki 3 Aralık 2026 tarihli C++ CI çalışması başarılıdır. Aşama 2'nin son kod commit'i için zorunlu dört yapılandırmanın tamamı başarılı sonuçlanmıştır:
+Güncel `feature/world-time-core` dalındaki 3 Aralık 2026 tarihli Aşama 3 kod commit'i `e654c82` için zorunlu dört CI yapılandırmasının tamamı başarılıdır:
 
 | Platform | Yapılandırma | Sonuç |
 |---|---|---|
@@ -74,7 +74,7 @@ Güncel `feature/world-time-core` dalındaki 3 Aralık 2026 tarihli C++ CI çal�
 | Windows (MSYS2 UCRT64) | Debug | Başarılı |
 | Windows (MSYS2 UCRT64) | Release | Başarılı |
 
-[GitHub Actions — C++ CI çalışması](https://github.com/trippes/eldoria_c-/actions/runs/47077238101)
+[GitHub Actions — Aşama 3 son C++ CI çalışması](https://github.com/trippes/eldoria_c-/actions/runs/47084973766)
 
 CI, CMake yapılandırma, derleme ve CTest adımlarını kapsar. Aşamaların ayrıntılı test listeleri, tarihsel kabul kayıtları ve kapsam sınırları için [birleşik teknik belgeye](docs/architecture/world-time-core-complete.md) bakın.
 
@@ -118,7 +118,8 @@ ctest --preset release
 ## Mimari belgeler
 
 - [Core Foundation](docs/architecture/core-foundation.md): genel türler, kimlikler, temel matematik, deterministik RNG, hata/tanı sözleşmeleri ve Core bağımlılık sınırı.
-- [Bölgesel Dünya Koordinatları ve Adresleme](docs/architecture/regional-world-addressing.md): coğrafi kimlikler, grid/chunk dönüşümleri, komşuluk ve sınır sözleşmeleri.
+- [Bölgesel Dünya Koordinatları ve Adresleme](docs/architecture/regional-world-addressing.md): coğrafi kimlikler, ebeveyn-çocuk sahipliği, grid/chunk dönüşümleri, komşuluk ve sınır sözleşmeleri.
+- [ADR-0007 — Dünya Yerel Grid Adresleme](docs/decisions/ADR-0007-world-grid-addressing.md): Aşama 3'ün bağlayıcı adresleme ve coğrafi sahiplik kararları.
 
 - [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Belgesi](docs/architecture/world-time-core-complete.md): Aşama 1–8'in tek kanonik teknik başvuru noktası.
 - [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](docs/decisions/ADR-0005-world-time-and-action-time.md): Zaman ve aksiyonlarla ilgili temel mimari kararlar.
