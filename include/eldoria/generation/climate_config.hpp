@@ -12,7 +12,9 @@ enum class LatitudeRowOrientation : std::uint8_t {
     row_zero_is_northern_hemisphere = 0U, row_zero_is_southern_hemisphere = 1U
 };
 struct ClimateSeasonConfig final {
-    std::int32_t temperature_offset_milli{0};
+    // Hemisphere-specific phases are explicit; no implicit seasonal inversion.
+    std::int32_t northern_temperature_offset_milli{0};
+    std::int32_t southern_temperature_offset_milli{0};
     WindDirection prevailing_wind{WindDirection::calm};
 };
 /// Array position is the stable Biome code minus one; first matching rule wins.
@@ -46,8 +48,8 @@ struct ClimateConfig final {
     std::uint32_t precipitation_variation_amplitude_milli{5000U};
     std::uint32_t maximum_precipitation_milli{::eldoria::generation::maximum_precipitation_milli};
     std::array<ClimateSeasonConfig, climate_season_count> seasons{{
-        {0, WindDirection::west}, {10000, WindDirection::west},
-        {0, WindDirection::west}, {-10000, WindDirection::west}
+        {0, 0, WindDirection::west}, {10000, -10000, WindDirection::west},
+        {0, 0, WindDirection::west}, {-10000, 10000, WindDirection::west}
     }};
     std::array<BiomeThresholds, biome_catalog_size> biome_thresholds{};
     [[nodiscard]] core::Result<void> validate() const {
@@ -82,8 +84,10 @@ struct ClimateConfig final {
             return fail(core::ErrorCode::out_of_range, "Moisture ratios must be in parts per million");
         for (const auto& season : seasons) {
             if (!is_valid_wind_direction(season.prevailing_wind)
-                || season.temperature_offset_milli < minimum_temperature_milli
-                || season.temperature_offset_milli > maximum_temperature_milli)
+                || season.northern_temperature_offset_milli < minimum_temperature_milli
+                || season.northern_temperature_offset_milli > maximum_temperature_milli
+                || season.southern_temperature_offset_milli < minimum_temperature_milli
+                || season.southern_temperature_offset_milli > maximum_temperature_milli)
                 return fail(core::ErrorCode::invalid_argument, "Invalid seasonal climate configuration");
         }
         for (const auto& rule : biome_thresholds) {
