@@ -316,6 +316,7 @@ public:
                 std::uint32_t min_row{std::numeric_limits<std::uint32_t>::max()};
                 std::uint32_t max_column{0U};
                 std::uint32_t max_row{0U};
+                std::uint64_t sample_count{0U};
                 bool found{false};
             };
             std::vector<ContinentExtent> extents(static_cast<std::size_t>(major_count) + 1U);
@@ -336,11 +337,12 @@ public:
                 extent.min_row = std::min(extent.min_row, row);
                 extent.max_column = std::max(extent.max_column, column);
                 extent.max_row = std::max(extent.max_row, row);
+                ++extent.sample_count;
                 extent.found = true;
             }
-            auto& continent_records = state->artifact.continents;
-            continent_records.clear();
-            continent_records.reserve(major_count);
+            auto& continent_summaries = state->artifact.continents;
+            continent_summaries.clear();
+            continent_summaries.reserve(major_count);
             for (std::uint32_t id = 1U; id <= major_count; ++id) {
                 const auto& extent = extents[id];
                 if (!extent.found)
@@ -354,8 +356,8 @@ public:
                     extent.max_column, extent.max_row);
                 if (!first_cell) return core::Result<void>::failure(first_cell.error());
                 if (!last_cell) return core::Result<void>::failure(last_cell.error());
-                continent_records.push_back({
-                    world::ContinentId{id}, state->artifact.world_id,
+                continent_summaries.push_back({
+                    world::ContinentId{id}, extent.sample_count,
                     {first_cell.value().min, last_cell.value().max}});
             }
             return publish_state(context, "stage5.landmasses", state);
@@ -597,7 +599,7 @@ core::Result<void> validate_macro_geography_configuration(
             "Macro sample count exceeds the configured safety ceiling"});
     const auto sample_working_bytes = count * estimated_bytes_per_sample;
     const auto continent_record_bytes = static_cast<std::uint64_t>(
-        configuration.maximum_major_landmasses) * sizeof(world::ContinentRecord);
+        configuration.maximum_major_landmasses) * sizeof(MacroContinentSummary);
     if (sample_working_bytes > std::numeric_limits<std::uint64_t>::max()
             - continent_record_bytes
         || sample_working_bytes + continent_record_bytes > configuration.memory_budget_bytes)
@@ -685,7 +687,7 @@ core::Result<void> MacroGeography::validate() const {
             "Macro geography must contain at least one major ContinentRecord"});
     for (std::size_t i = 0; i < continents.size(); ++i) {
         const auto& continent = continents[i];
-        if (continent.id.value != i + 1U || continent.parent_id != world_id
+        if (continent.id.value != i + 1U || continent.sample_count == 0U
             || !continent.bounds.valid() || !world_bounds.contains_bounds(continent.bounds)) {
             return core::Result<void>::failure({core::ErrorCode::invalid_state,
                 "ContinentRecord identity, parent, or bounds are invalid"});
@@ -784,9 +786,11 @@ core::Result<void> MacroGeography::validate() const {
         }
     }
     for (std::size_t id = 1; id < continent_sample_counts.size(); ++id) {
-        if (continent_sample_counts[id] == 0U)
+        if (continent_sample_counts[id] == 0U
+            || continent_sample_counts[id] != continents[id - 1U].sample_count) {
             return core::Result<void>::failure({core::ErrorCode::invalid_state,
-                "ContinentRecord has no corresponding major land samples"});
+                "Macro continent summary sample count does not match its major landmass"});
+        }
     }
     return core::Result<void>::success();
 }
