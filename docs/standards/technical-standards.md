@@ -276,3 +276,47 @@ proje standardında sabitlenmiş kabul edilir.
 - CMake Presets: https://cmake.org/cmake/help/latest/guide/tutorial/Configuration%20and%20Cache%20Variables.html
 - CMake minimum version: https://cmake.org/cmake/help/latest/command/cmake_minimum_required.html
 - Catch2 CMake integration: https://github.com/catchorg/Catch2/blob/devel/docs/cmake-integration.md
+
+
+## 15. Dünya zamanı çekirdeği — uygulama kapısı
+
+Dünya zamanı çekirdeğinin ayrıntılı yürütme, hata/commit, deterministik sıralama, olay, zaman atlaması, kayıt/yükleme ve aşamalı kabul sözleşmesi [Dünya Zamanı Çekirdeği — Teknik Tasarım](../architecture/world-time-core-design.md) belgesinde tanımlanır. Bu tasarım ADR-0005'i ayrıntılandırır; çelişki halinde ADR'nin kabul edilmiş temel kararları (60 Hz, carry, critical, tek WorldClock, SDL3 bağımsız çekirdek) korunur.
+
+İlk uygulama aşaması tick pipeline ve Runtime/WorldClock commit sınırıyla sınırlıdır. Diğer oyun sistemleri, bu aşamanın otomatik testleri ve Windows/Linux CI kabul kapısı geçilmeden başlatılmaz.
+
+
+## 16. Deterministik simülasyon uygulama standardı
+
+- Deterministik sistem sırası (phase ordinal, signed priority, stable ASCII ID) ile belirlenir. Sistem kimliği pipeline genelinde benzersizdir; kayıt sırası ve bellek adresi sıralama girdisi değildir.
+- Tick çalışırken sistem kayıt listesi değiştirilemez; ilk simülasyon sürümü tek iş parçacıklıdır.
+- Zamanlanmış olay sıralama değeri (scheduled_tick:uint64, priority:int32, stable_sequence:uint64) şeklindedir. Tam anahtar çakışmaları reddedilir; sequence uint64 sarılmasına izin verilmez.
+- Simülasyon rastgeleliği algoritma ve sürüm adıyla sabitlenmiş, açık durum taşıyan deterministik akışlardan gelir. std::random_device, sistem saati ve platforma göre değişebilen standart dağılım uygulamaları simülasyon sonucu üretmek için kullanılmaz.
+- Platformlar arası tekrar üretilebilir RNG, sabit genişlikli unsigned tamsayı aritmetiği ve açıkça tanımlanmış seed/stream kuralları kullanır.
+- Durum özetleri alan alan kanonik biçimde oluşturulur. Nesne belleği, padding, pointer, native byte sırası ve sırasız koleksiyon iterasyonuna güvenilmez. Tamsayı byte sırası algoritma sözleşmesinde belirtilir.
+- Hash özeti kalıcı kimlik veya kriptografik güvenlik aracı değildir; yalnızca açıkça kapsama alınmış simülasyon alanlarının karşılaştırmasıdır.
+- Tekrar oynatma testleri iki bağımsız yürütmeyi karşılaştırmalı; sabit seed, kontrollü tick ve girdiler kullanmalı, sleep veya duvar saatine dayanmamalıdır.
+- Deterministik algoritmaların sürümü ve test vektörleri değişiklik yönetimine tabidir. Algoritma sürümünü değiştirmek tekrar oynatma uyumluluğunu etkileyen mimari değişikliktir.
+
+### 16.1 Zamanlanmış olay sistemi (Aşama 4)
+
+- Olay kimliği (EventId) ve kararlı sıralama numarası (stable_sequence) ayrı alanlardır.
+- Olay sırası yalnızca (scheduled_tick, priority, stable_sequence) ile belirlenir.
+- EventId ve sequence üreticileri uint64_t taşmasında açık hata verir; wraparound yasaktır.
+- Olay payload'ı şema sürümü taşır. Bu aşamada payload serialization/persistence kapsam dışıdır.
+- Olay yaşam döngüsü Pending → Claimed → Completed'tır. İptal yalnızca Pending için, tamamlanma yalnızca Claimed için mümkündür.
+- Aynı tick'te Due-events fazında veya Due-events tamamlandıktan sonra Post-simulation events başlamadan önce oluşturulan olaylar Post-simulation events fazına ayrılır. Post fazında aynı tick'e yeni olay reddedilir.
+- Geçmiş tick'e planlama reddedilir; gelecek tick'e planlama kabul edilir.
+- Handler tür kimlikleri kararlı ASCII tanımlayıcılarıdır; duplicate handler kayıtları hata verir.
+- Handler sırası olay sıralı listesi üzerinden yürütülür; unordered container iterasyonu yürütme sırası olamaz.
+- pending_events() yalnızca Pending kayıtların değer kopyasını kanonik olay sırasıyla sunar; deterministik state hash/replay karşılaştırması bekleyen gelecek olayları da kapsamalıdır.
+- Tick transaction'ı scheduler ve dünya değişikliklerinin checkpoint/rollback sınırını birlikte tanımlamalıdır. Commit hatası fail-stop davranışını korur.
+- Scheduler ilk sürümde tek iş parçacıklıdır; eşzamanlı schedule/cancel/dispatch desteklenmez.
+
+
+### 16.2 Pipeline and event transaction boundary
+
+- Scheduled events execute through the existing fixed seven-phase SimulationPipeline; they do not create a parallel tick loop.
+- The pipeline invokes a rollback hook for phase/system evaluation failures. A transactional event pipeline restores its scheduler checkpoint through a no-throw swap.
+- Events are not marked Completed until the world commit callback succeeds.
+- Commit failure is fail-stop and does not auto-retry. The failed pipeline retains a pre-tick scheduler checkpoint for explicit recovery after world-state reconciliation.
+- Event handlers and simulation systems must stage mutations; the scheduler checkpoint cannot reverse arbitrary external side effects.

@@ -4,6 +4,8 @@
 - Tarih: 2026-11-29
 - Karar alanı: WorldClock, simülasyon zamanlaması, aksiyon süreleri, zaman atlaması ve dünya takvimi
 
+> **Uygulama durumu (2026-12-02):** Bu ADR'de tanımlanan Dünya Zamanı Çekirdeği Aşama 1–8 kapsamı tamamlanmış ve mevcut kapsamıyla kapatılmıştır. Uygulama ve kabul kanıtlarının güncel, birleştirilmiş kaydı [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md) belgesidir. Bu ADR mimari karar kaydı olarak yürürlüktedir; aşağıdaki tarihsel aşama planı güncel yapılacak işler listesi değildir.
+
 ## Bağlam
 
 Eldoria; oyuncudan bağımsız ilerleyen NPC'ler, topluluklar, ekonomi, ekoloji, fraksiyonlar ve uzak bölgeleri içeren yaşayan bir dünya simülasyonu hedefler. Bu sistemlerin aynı zaman çizelgesini kullanması gerekir. Aksiyonların kendi saatlerini oluşturması veya dünya zamanını tüketmesi, sistemler arasında zaman çakışmalarına ve oyuncu/NPC davranışlarının farklılaşmasına yol açar.
@@ -167,3 +169,20 @@ Dikkat edilmesi gerekenler:
 - Hareketin 30 tick adım ritmiyle mesafe ve animasyon ilişkisi.
 
 Bu ayrıntılar ana mimari kararları değiştirmeden ilgili teknik aşamalarda prototip ve testlerle karara bağlanacaktır.
+
+
+## 10. Tick yürütme sözleşmesi — 2026-11-29 tasarım güncellemesi
+
+Önceki kararların uygulama sözleşmesini netleştirmek üzere ayrıntılı teknik tasarım [Dünya Zamanı Çekirdeği — Teknik Tasarım](../architecture/world-time-core-design.md) belgesine taşınmıştır. Bu güncelleme 60 Hz, carry, critical, tek WorldClock ve SDL3 bağımsızlığı kararlarını değiştirmez.
+
+Bağlayıcı ek kararlar:
+
+1. `SimulationRuntime` bir tick'i doğrudan WorldClock'a eklemek yerine `SimulationPipeline` üzerinden yürütür.
+2. Tick'in olay, dünya geçişi, aktör/sürekli simülasyon, aksiyon ve doğrulama fazları sabit ve belgelenmiş sırayla çalışır.
+3. WorldClock yalnızca bütün tick fazları başarılı olup commit edildikten sonra hedef tick'e ilerler. Pending tick de yalnızca bu başarıdan sonra tüketilir.
+4. Pipeline hatasında saat ve pending tick değişmez. Sistemlerin kısmi yan etkilerini önlemek için prepare/evaluate ve validate/commit ayrımı uygulanır. Güvenli biçimde geri alınamayan commit hatası otomatik tekrar edilmez; runtime fail-stop duruma geçer.
+5. Deterministik sıra; sabit sistem kayıt sırası, olaylarda `(scheduled_tick, priority, stable_sequence)` anahtarı ve deterministik RNG akışlarıyla sağlanır. İlk çekirdek sürümünde simülasyon pipeline'ı tek iş parçacıklıdır.
+6. Zaman atlaması hedef tick'e doğrudan yazamaz. Olay ve sistem sınırlarında segmentlenir; toplu ilerleme yalnızca normal tick yürütmesiyle eşdeğer sonuç verdiği sözleşmeyle kanıtlanabilen sistemlere açıktır.
+7. Save/load; WorldTick yanında bekleyen olay kimliklerini/sıralarını, aksiyon devam durumlarını, RNG durumlarını ve sürüm referanslarını korur. Monoton sayaç örneği oturumlar arasında taşınmaz.
+
+**Tarihsel uygulama planı — ilk kod aşaması:** İlk kod aşamasının kapsamı yalnızca tick pipeline, Runtime entegrasyonu, WorldClock commit sınırı ve bunların kontrollü testleriydi. Olay sistemi, takvim, zaman atlaması, aksiyon ve persistence sonraki aşamalarda tamamlandı. Bu paragraf başlangıçtaki aşamalı geliştirme sırasını korur; güncel aşama durumu için yukarıdaki uygulama durumu notu ve birleşik tamamlanma belgesi esas alınmalıdır.
