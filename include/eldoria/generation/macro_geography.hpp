@@ -11,6 +11,7 @@
 
 namespace eldoria::generation {
 
+inline constexpr std::uint16_t macro_geography_format_version = 1U;
 inline constexpr std::uint32_t macro_geography_schema_version = 1U;
 inline constexpr std::uint64_t no_downstream_sample = std::numeric_limits<std::uint64_t>::max();
 
