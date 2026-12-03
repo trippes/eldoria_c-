@@ -117,14 +117,13 @@ WorldId is intentionally excluded from content hash and included in the separate
 The Catch2 generation test target includes:
 - signed and non-divisible WorldBounds partition coverage,
 - invalid configuration and memory-admission checks,
-- deterministic output and canonical hash fixture,
+- deterministic output and canonical hash golden fixture,
 - land/sea, landmass, relief and mountain-belt invariants,
 - downstream bounds and strictly decreasing drainage ordering,
 - independent RNG-domain behavior,
-- multi-seed land-fraction corpus,
-- small, medium and large generation smoke profiles.
+- multi-seed land-fraction corpus.
 
-The smoke profiles are 128×64, 512×256 and 2048×1024. The current tests do not yet provide a measured per-profile peak RSS/time report. A benchmark report with wall time, peak process memory including temporary buffers and artifact bytes is still required.
+Three separate CTest benchmark processes exercise 128×64, 512×256 and 2048×1024. Each process records wall time, peak process RSS/working set (including temporary buffers), canonical artifact bytes, in-memory sample bytes, and content/metadata hashes to a report file. The existing CI workflow uploads those reports for each platform/configuration. The final benchmark values and runner context must be copied into the Stage 5 acceptance report; a successful build alone is not a performance result.
 
 All four CI configurations must pass on the final commit: Ubuntu Debug/Release and Windows MSYS2 UCRT64 Debug/Release. Ruff remains out of scope if the repository contains no Python sources or Ruff configuration; that scope must be checked again at closure.
 
