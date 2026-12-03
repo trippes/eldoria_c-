@@ -152,7 +152,7 @@ TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain
             ++land_count;
             if (sample.is_mountain) ++mountain_count;
             REQUIRE(sample.landmass_id > 0U);
-            REQUIRE(sample.is_mountain ? sample.mountain_belt_id > 0U : sample.mountain_belt_id == 0U);
+            REQUIRE((sample.is_mountain ? sample.mountain_belt_id > 0U : sample.mountain_belt_id == 0U));
             REQUIRE(sample.elevation >= 0);
             REQUIRE((sample.landmass_kind == LandmassKind::major
                 || sample.landmass_kind == LandmassKind::island
