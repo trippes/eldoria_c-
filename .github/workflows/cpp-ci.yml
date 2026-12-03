@@ -4,10 +4,12 @@ on:
     branches:
       - feature/world-time-core
       - feature/procedural-generation-core
+      - feature/climate-biomes
   pull_request:
     branches:
       - feature/world-time-core
       - feature/procedural-generation-core
+      - feature/climate-biomes
   workflow_dispatch:
 permissions:
   contents: read
