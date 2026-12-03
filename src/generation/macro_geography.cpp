@@ -561,6 +561,14 @@ core::Result<void> validate_macro_geography_configuration(
         || configuration.minimum_major_landmass_samples > count)
         return core::Result<void>::failure({core::ErrorCode::invalid_argument,
             "Landmass area thresholds are inconsistent"});
+    const auto target_land_count = (count * configuration.target_land_fraction_ppm
+        + 500000U) / 1000000U;
+    const auto minimum_major_area = configuration.minimum_major_landmasses
+        * configuration.minimum_major_landmass_samples;
+    if (target_land_count == 0U || target_land_count >= count
+        || minimum_major_area > target_land_count)
+        return core::Result<void>::failure({core::ErrorCode::invalid_argument,
+            "Target land fraction cannot satisfy the requested major landmass count and minimum area"});
     if (configuration.elevation_amplitude == 0U
         || configuration.elevation_amplitude > 1000000000U)
         return core::Result<void>::failure({core::ErrorCode::invalid_argument,
