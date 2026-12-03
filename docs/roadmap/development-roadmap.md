@@ -119,7 +119,11 @@ Kapsam:
 - dünya-yerel işaretli grid koordinatları ve chunk/local adres dönüşümleri,
 - negatif koordinatların matematiksel floor bölmesiyle deterministik adreslenmesi,
 - sekiz yönlü chunk komşuluğu ve taşma güvenliği,
-- yarı açık geometrik sınırlar, kapsama ve ortak kenar sözleşmeleri,
+- sonlu WorldBounds ve dünya sınırında wrap yapmayan komşuluk kontrolü,
+- açık ebeveyn kimliği taşıyan coğrafi kayıt türleri,
+- ebeveyn kimliği ve çocuk sınır kapsaması doğrulaması,
+- aynı ebeveyne bağlı kardeş alanların örtüşmeme kuralı,
+- LocalArea ve dünya sınırlarının chunk ölçülerine hizalanması; chunk'ın tek LocalArea'ya ait olması,
 - bağımsız otomatik testler ve dört zorunlu CI yapılandırması.
 
 Kabul:
@@ -127,7 +131,10 @@ Kabul:
 - coğrafi kimlik türleri birbirine karışmamalı,
 - pozitif/negatif ve int64 sınır koordinatları doğru dönüşmeli,
 - chunk komşuluğu deterministik olmalı ve taşmada hata vermeli,
-- ebeveyn/çocuk sınır kapsaması ve komşu alan sınırları tutarlı olmalı,
+- her çocuk kayıt doğrudan ve doğru ebeveyn kimliğini taşımalı,
+- çocuk sınırları ebeveyn içinde kalmalı; sibling bounds örtüşmemeli,
+- dünya dışı komşuluk sorguları `out_of_range` ile reddedilmeli,
+- ChunkId ve ChunkAddress ayrı kavramlar olarak korunmalı,
 - Core ve zaman çekirdeği regresyon testleri geçmeli,
 - Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release CI başarılı olmalıdır.
 
