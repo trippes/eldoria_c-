@@ -77,6 +77,8 @@ struct ClimateConfig final {
             return fail(core::ErrorCode::out_of_range, "Climate variation amplitude is outside supported bounds");
         if (ocean_moisture_milli > maximum_precipitation_milli
             || distance_moisture_loss_milli > maximum_precipitation_milli
+            || ocean_moisture_milli > this->maximum_precipitation_milli
+            || distance_moisture_loss_milli > this->maximum_precipitation_milli
             || maximum_precipitation_milli > ::eldoria::generation::maximum_precipitation_milli)
             return fail(core::ErrorCode::out_of_range, "Precipitation configuration is outside supported bounds");
         if (wind_moisture_transport_ppm > maximum_aridity_ppm
