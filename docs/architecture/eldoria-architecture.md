@@ -1,10 +1,12 @@
 # Eldoria — Mimari Tasarım Belgesi
 
-- Durum: Taslak / Aşama 0
-- Sürüm: 0.1
+- Durum: Tarihsel başlangıç mimarisi — güncel teknik sözleşmeler için kanonik belge değildir
+- Sürüm: 0.2
 - Ana dil: C++20
 - Proje: `trippes/eldoria_c-`
 - Kapsam: Eldoria RPG'nin bağımsız oyun kod tabanı ve kendi geliştirilecek oyun altyapısı
+
+> **Belge durumu:** Bu belge projenin başlangıç vizyonunu ve ilk mimari taslağını korur. Aşama 0 güncel bir bekleyen iş değildir. Uygulanmış sistemlerin bağlayıcı teknik ayrıntıları ilgili kanonik mimari belgelerde, kabul durumu ise `docs/roadmap/development-roadmap.md` içinde tutulur. Bu taslak, daha yeni teknik sözleşmelerin yerine geçmez.
 
 ## 1. Vizyon ve mimari hedef
 
