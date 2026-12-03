@@ -1,9 +1,9 @@
 # Eldoria — Geliştirme Yol Haritası
 
-- Durum: Genel yol haritası; Core Foundation (Aşama 2), Dünya Zamanı ve Takvim Temeli (Aşama 2B), Bölgesel Dünya Koordinatları ve Adresleme (Aşama 3) ve Prosedürel Üretim Çekirdeği (Aşama 4) tamamlandı.
+- Durum: Genel yol haritası; Core Foundation (Aşama 2), Dünya Zamanı ve Takvim Temeli (Aşama 2B), Bölgesel Dünya Koordinatları ve Adresleme (Aşama 3), Prosedürel Üretim Çekirdeği (Aşama 4) ve Kıtalar ve Büyük Ölçekli Coğrafya (Aşama 5) tamamlandı.
 - Sürüm: 0.2
 
-> **Güncel durum notu (2026-12-03):** Aşama 2B, Aşama 3 ve Aşama 4 tamamlanmış ve kapatılmıştır. Aşama 2B'nin kanonik mimari kaydı [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md); Aşama 3'ün adresleme sözleşmesi [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md) ve [ADR-0007](../decisions/ADR-0007-world-grid-addressing.md); Aşama 4'ün uygulama kapsamı, kabul kanıtları ve sınırları [Prosedürel Üretim Çekirdeği Uygulama Kaydı](../architecture/procedural-generation-core-implementation.md) içindedir. Aşağıdaki tamamlanmış aşamaların kapsam ve kabul maddeleri tarihsel kayıt niteliğindedir; açık iş listesi değildir.
+> **Güncel durum notu (2026-12-03):** Aşama 2B, Aşama 3, Aşama 4 ve Aşama 5 tamamlanmış ve kapatılmıştır. Aşama 2B'nin kanonik mimari kaydı [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md); Aşama 3'ün adresleme sözleşmesi [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md) ve [ADR-0007](../decisions/ADR-0007-world-grid-addressing.md); Aşama 4'ün uygulama kapsamı, kabul kanıtları ve sınırları [Prosedürel Üretim Çekirdeği Uygulama Kaydı](../architecture/procedural-generation-core-implementation.md) içindedir. Aşağıdaki tamamlanmış aşamaların kapsam ve kabul maddeleri tarihsel kayıt niteliğindedir; açık iş listesi değildir.
 
 ## Geliştirme ilkeleri
 
@@ -157,19 +157,18 @@ Kabul ve doğrulama:
 
 Bilinen sınırlar: Bu aşama kıta/dağ/deniz şekli, iklim, biyom, ekoloji, yerleşim veya canlı dünya içeriği üretmez. Paralel graph yürütümü, streaming ve cache de kapsam dışıdır; bunlar sonraki tasarım ve performans gereksinimlerine göre ele alınacaktır.
 
-## Aşama 5 — Kıtalar ve büyük ölçekli coğrafya
+## Aşama 5 — Kıtalar ve büyük ölçekli coğrafya (TAMAMLANDI — 2026-12-03)
 
-Kapsam:
-- kıta yerleşimi,
-- büyük ölçekli arazi biçimleri,
-- dağ sıraları ve havzalar,
-- deniz ve kara dağılımı,
-- nehir havzaları için temel veri.
+**Durum: TAMAMLANDI ve kabul edildi.** Aşama 5, `feature/procedural-generation-core` dalında mevcut Aşama 4 GenerationGraph ve deterministik RNG altyapısı üzerine entegre edildi. Dokuz aşamalı üretim DAG'i; makro alan bölümlendirme, kara/deniz alanı, kara kütlesi sınıflandırması, makro yükselti, dağ kuşakları, drenaj/havzalar, doğrulama ve artifact birleştirmeyi kapsar. Önceki Core, adresleme, GenerationGraph ve WorldClock sözleşmeleri değiştirilmedi.
 
-Kabul:
-- birden fazla kıta üretilebilmeli,
-- coğrafi veriler tutarlı olmalı,
-- sınır ve komşuluk testleri geçmelidir.
+**Doğrulama:** Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release olmak üzere dört CI yapılandırmasının her birinde 226/226 CTest başarılıdır. Üç benchmark profili için çapraz-platform canonical content/metadata hash fixture'ları doğrulandı; yedi seed'lik regresyon korpusu ve 256 MiB bellek sınırı geçti. Kullanıcının fiziksel 4 GiB sisteminde doğrudan benchmark henüz yapılmamıştır.
+
+- [Aşama 5 kabul kaydı](../architecture/stage-5-macro-geography-acceptance.md)
+- [Aşama 5 kapanış raporu](../architecture/stage-5-macro-geography-closure-report.md)
+- [ADR-0008 — Makro coğrafya sözleşmeleri](../decisions/ADR-0008-macro-geography-contracts.md)
+- [Dört yapılandırma CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47139170997)
+
+Kapsam sınırları: kıta AABB zarfları kesin poligon değildir; iklim, biyom, ekoloji, kaynaklar, yerleşimler, hidrodinamik, streaming ve paralel üretim bu aşamada uygulanmamıştır.
 
 ## Aşama 6 — İklim ve biyomlar
 
