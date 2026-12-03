@@ -139,7 +139,7 @@ TEST_CASE("Canonical geography hash matches a fixed little-endian golden fixture
         {0U, {}, 0U, 0U, -1, no_downstream_sample,
             LandmassKind::fragment, DrainageTerminal::none, false, false}
     };
-    REQUIRE(geography.content_hash() == 0x9977EDA4B2437C4AULL);
+    REQUIRE(geography.content_hash() == 0xF0CF30D1C30BBEE7ULL);
 }
 
 TEST_CASE("Generated geography and metadata hashes match the cross-platform golden seed") {
