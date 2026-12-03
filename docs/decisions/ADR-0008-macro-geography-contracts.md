@@ -34,9 +34,9 @@ The Stage 5 macro-geography plan leaves five implementation decisions open in §
 
 1. Each land sample stores one of: downstream_sample_index, ocean_outlet, or closed_basin_terminal. Sea samples are not drainage sources and have no downstream edge.
 2. Downstream indices are row-major indices into the same sample lattice. A downstream edge must target an in-bounds land sample or a sea sample explicitly marked as an outlet. No coordinate wrapping is permitted.
-3. The drainage solver uses deterministic priority-flood ordering. Priority ties are resolved by (filled elevation, row-major sample index). The parent selected during flood expansion is recorded as the downstream candidate; this strictly decreases the flood rank, so cycles cannot form even across equal original elevations.
-4. A land sample connected to sea or the finite WorldBounds edge may drain to an outlet. Reaching a sea sample is an ocean outlet. Reaching the finite world edge is a boundary outlet; it does not imply wrap-around.
-5. Interior depressions not connected to any outlet are valid closed basins. The canonical terminal is the lowest (elevation, row-major index) sample in that depression. Every other sample in that basin drains along the acyclic parent tree toward that terminal.
+3. The initial implementation uses deterministic four-neighbour local descent. Candidate land neighbours are ordered by (elevation, row-major sample index); a sample may point only to a strictly lower tuple. Equal-height flats therefore drain toward a lower row-major index, and a local minimum becomes a closed-basin terminal. This strict potential function proves that cycles cannot occur.
+4. A land sample adjacent to sea selects the lowest-index adjacent sea sample as an ocean outlet. Otherwise, when boundary outlets are enabled, a land sample on the finite WorldBounds edge is a boundary outlet. These rules are evaluated before local descent and never wrap to the opposite edge.
+5. Interior local minima not adjacent to an outlet are valid closed-basin terminals. Basin IDs are assigned by ascending (elevation, row-major index) order: downstream land targets are already assigned, ocean-connected drainage uses basin ID zero, and each closed/boundary terminal receives a stable non-zero ID. This is a deterministic local drainage graph, not a priority-flood depression-filling solver; priority flood remains a possible later algorithm version.
 6. No rainfall, discharge, erosion, hydrodynamics, river width, or seasonal flow is calculated in Stage 5.
 
 ### 4. Canonical artifact and hashes
@@ -68,7 +68,7 @@ The benchmark profiles are fixed sample dimensions, independent of world chunk d
 
 - Stage 5 samples are independent of the Stage 3 chunk grid while remaining bounded by the same WorldBounds.
 - ContinentId remains owned by the World Foundation identity layer; Stage 5 component labels do not counterfeit or allocate those IDs.
-- Drainage is a deterministic acyclic topographic graph with explicit outlet and closed-basin terminals, not a hydrological simulation.
+- Drainage is a deterministic acyclic local-descent graph with explicit ocean, boundary, and closed-basin terminals; it is not a priority-flood depression-filling solver or hydrological simulation.
 - Canonical hashes are stable across ABI, compiler, and host byte order when the canonical serializer is followed.
 - Benchmark acceptance begins with measured baselines; unsupported performance claims are prohibited.
 
