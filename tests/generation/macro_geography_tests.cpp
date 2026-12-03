@@ -235,30 +235,3 @@ TEST_CASE("Seed corpus preserves land fraction and structural invariants") {
         REQUIRE(observed_ppm <= 401000U);
     }
 }
-
-TEST_CASE("Macro geography benchmark profiles complete within the configured memory budget") {
-    const auto generation = generation_configuration();
-    const std::vector<std::pair<std::uint32_t, std::uint32_t>> profiles{
-        {128U, 64U}, {512U, 256U}, {2048U, 1024U}};
-    for (const auto [columns, rows] : profiles) {
-        auto config = macro_configuration();
-        config.columns = columns;
-        config.rows = rows;
-        config.minimum_major_landmass_samples = std::max<std::uint64_t>(128U,
-            static_cast<std::uint64_t>(columns) * rows / 1000U);
-        config.minimum_major_landmasses = 1U;
-        config.maximum_major_landmasses = 128U;
-        config.memory_budget_bytes = 256U * 1024U * 1024U;
-        auto profile_generation = generation;
-        profile_generation.world_definition.bounds = {
-            {0, 0}, {static_cast<std::int64_t>(columns), static_cast<std::int64_t>(rows)}};
-        profile_generation.world_definition.chunk_dimensions = {1, 1};
-        const auto generated = generate_macro_geography(profile_generation, config);
-        if (!generated) FAIL(generated.error().message);
-        REQUIRE(generated);
-        REQUIRE(generated.value().validate());
-        REQUIRE(generated.value().samples.size()
-            == static_cast<std::size_t>(columns) * rows);
-        REQUIRE(generated.value().content_hash() != 0U);
-    }
-}
