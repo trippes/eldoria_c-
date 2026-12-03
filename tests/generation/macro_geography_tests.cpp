@@ -337,6 +337,7 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
             if (!sample.is_land) continue;
             ++land_count;
             if (sample.is_mountain) ++mountain_count;
+            maximum_mountain_belt_id = std::max(maximum_mountain_belt_id, sample.mountain_belt_id);
             minimum_elevation = std::min(minimum_elevation, sample.elevation);
             maximum_elevation = std::max(maximum_elevation, sample.elevation);
             maximum_landmass_id = std::max(maximum_landmass_id, sample.landmass_id);
