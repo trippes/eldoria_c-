@@ -598,11 +598,11 @@ core::Result<void> validate_macro_geography_configuration(
         return core::Result<void>::failure({core::ErrorCode::out_of_range,
             "Macro sample count exceeds the configured safety ceiling"});
     const auto sample_working_bytes = count * estimated_bytes_per_sample;
-    const auto continent_record_bytes = static_cast<std::uint64_t>(
+    const auto continent_summary_bytes = static_cast<std::uint64_t>(
         configuration.maximum_major_landmasses) * sizeof(MacroContinentSummary);
     if (sample_working_bytes > std::numeric_limits<std::uint64_t>::max()
-            - continent_record_bytes
-        || sample_working_bytes + continent_record_bytes > configuration.memory_budget_bytes)
+            - continent_summary_bytes
+        || sample_working_bytes + continent_summary_bytes > configuration.memory_budget_bytes)
         return core::Result<void>::failure({core::ErrorCode::out_of_range,
             "Macro geography estimated working set exceeds its memory budget"});
     if (configuration.target_land_fraction_ppm == 0U
