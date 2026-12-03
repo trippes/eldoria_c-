@@ -38,6 +38,7 @@ struct MacroGeographyConfiguration final {
 
 struct MacroGeographySample final {
     std::uint32_t landmass_id{0U};
+    world::ContinentId continent_id{};
     std::uint32_t mountain_belt_id{0U};
     std::uint32_t basin_id{0U};
     std::int32_t elevation{0};
@@ -57,6 +58,7 @@ struct MacroGeography final {
     std::uint64_t seed{0U};
     std::uint32_t generation_configuration_schema_version{current_configuration_schema_version};
     std::uint32_t macro_configuration_schema_version{macro_geography_configuration_schema_version};
+    std::vector<world::ContinentRecord> continents;
     std::vector<MacroGeographySample> samples;
 
     [[nodiscard]] std::uint64_t content_hash() const noexcept;
