@@ -4,7 +4,7 @@ Bu dizin, Eldoria C++ projesinin mimari sözleşmelerini, karar kayıtlarını, 
 
 ## Başlangıç ve genel mimari
 
-- [Eldoria mimarisi](architecture/eldoria-architecture.md)
+- [Eldoria mimarisi — tarihsel başlangıç taslağı](architecture/eldoria-architecture.md)
 - [Core Foundation](architecture/core-foundation.md)
 - [Teknik standartlar](standards/technical-standards.md)
 - [Geliştirme yol haritası](roadmap/development-roadmap.md)
