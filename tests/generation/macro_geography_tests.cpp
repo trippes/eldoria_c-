@@ -117,6 +117,30 @@ TEST_CASE("Canonical geography hash matches a fixed little-endian golden fixture
     REQUIRE(geography.content_hash() == 0x394043786AC0A73CULL);
 }
 
+TEST_CASE("Generated geography and metadata hashes match the cross-platform golden seed") {
+    GenerationConfiguration generation{
+        GenerationSeed{0x123456789ABCDEF0ULL},
+        {eldoria::world::WorldId{1U}, {{0, 0}, {128, 64}}, {1, 1}},
+        current_configuration_schema_version, "eldoria.stage5.benchmark", {1, 0, 0}
+    };
+    MacroGeographyConfiguration config{};
+    config.columns = 128U;
+    config.rows = 64U;
+    config.target_land_fraction_ppm = 400000U;
+    config.minimum_major_landmasses = 2U;
+    config.maximum_major_landmasses = 128U;
+    config.minimum_major_landmass_samples = 128U;
+    config.minimum_island_samples = 4U;
+    config.elevation_amplitude = 100000U;
+    config.mountain_threshold_ppm = 700000U;
+    config.memory_budget_bytes = 256U * 1024U * 1024U;
+    const auto generated = generate_macro_geography(generation, config);
+    if (!generated) FAIL(generated.error().message);
+    REQUIRE(generated);
+    REQUIRE(generated.value().content_hash() == 8590324950806049088ULL);
+    REQUIRE(generated.value().metadata_hash(generation, config) == 9855933475058195225ULL);
+}
+
 TEST_CASE("Macro geography generation is deterministic and hashes canonical fields") {
     const auto generation = generation_configuration();
     const auto config = macro_configuration();
