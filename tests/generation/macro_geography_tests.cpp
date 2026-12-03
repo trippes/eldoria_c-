@@ -194,6 +194,7 @@ TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain
     std::uint64_t land_count{0U};
     std::uint64_t mountain_count{0U};
     std::uint32_t maximum_landmass_id{0U};
+    std::uint32_t maximum_mountain_belt_id{0U};
     for (const auto& sample : samples) {
         if (sample.is_land) {
             ++land_count;
