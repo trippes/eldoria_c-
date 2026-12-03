@@ -1,5 +1,6 @@
 #pragma once
 #include "eldoria/core/time/world_tick.hpp"
+#include "eldoria/core/strong_id.hpp"
 #include "eldoria/simulation/deterministic_event_order.hpp"
 #include "eldoria/simulation/simulation_pipeline.hpp"
 #include <algorithm>
@@ -17,10 +18,8 @@
 #include <vector>
 
 namespace eldoria::simulation {
-struct EventId final {
-    std::uint64_t value{0};
-    [[nodiscard]] friend constexpr auto operator<=>(EventId, EventId) noexcept = default;
-};
+struct EventIdTag final {};
+using EventId = core::StrongId<EventIdTag>;
 struct EventPayload final {
     std::uint32_t schema_version{1};
     std::vector<std::byte> bytes;
