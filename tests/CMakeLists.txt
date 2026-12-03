@@ -21,6 +21,14 @@ set_target_properties(eldoria_core_tests PROPERTIES CXX_EXTENSIONS OFF)
 include(Catch)
 catch_discover_tests(eldoria_core_tests)
 
+add_executable(eldoria_world_tests
+    world/geography_tests.cpp
+)
+target_link_libraries(eldoria_world_tests PRIVATE eldoria::world Catch2::Catch2WithMain)
+target_compile_features(eldoria_world_tests PRIVATE cxx_std_20)
+set_target_properties(eldoria_world_tests PROPERTIES CXX_EXTENSIONS OFF)
+catch_discover_tests(eldoria_world_tests)
+
 add_executable(eldoria_time_tests
     simulation/world_clock_tests.cpp
     simulation/simulation_runtime_tests.cpp

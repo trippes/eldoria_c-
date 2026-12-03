@@ -11,6 +11,10 @@ option(ELDORIA_BUILD_TESTS "Build Eldoria automated tests" ON)
 add_library(eldoria_core INTERFACE)
 add_library(eldoria::core ALIAS eldoria_core)
 
+add_library(eldoria_world INTERFACE)
+add_library(eldoria::world ALIAS eldoria_world)
+target_link_libraries(eldoria_world INTERFACE eldoria::core)
+
 target_compile_features(eldoria_core INTERFACE cxx_std_20)
 target_include_directories(eldoria_core
     INTERFACE

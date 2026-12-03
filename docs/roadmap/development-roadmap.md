@@ -110,19 +110,28 @@ Kabul:
 
 Aşama 2B kapatılmıştır. Ekonomi, ekoloji, NPC faaliyetleri ve uzun süreli dünya simülasyonları kendi zaman mekanizmalarını geliştirmemeli; ortak WorldClock ve zaman sözleşmelerini kullanmalıdır.
 
-## Aşama 3 — Bölgesel dünya koordinatları ve adresleme
+## Aşama 3 — Bölgesel dünya koordinatları ve adresleme (DEVAM EDİYOR — 2026-12-03)
+
+Kapsam tek ve bütünleşik bir geliştirme çalışmasıdır; alt aşamalara bölünmez. Önce Core kimlik ve matematik altyapısı denetlenir, ardından mevcut sözleşmeler korunarak World Foundation adresleme altyapısı kurulur.
 
 Kapsam:
-- World kimliği,
-- kıta ve bölge kimlikleri,
-- bölge/yerel alan adresleme,
-- komşuluk ve sınır sözleşmeleri,
-- chunk adresleme için ilk tasarım.
+- World, Continent, GeographicRegion, LocalArea ve Chunk için ayrı güçlü kimlikler,
+- dünya-yerel işaretli grid koordinatları ve chunk/local adres dönüşümleri,
+- negatif koordinatların matematiksel floor bölmesiyle deterministik adreslenmesi,
+- sekiz yönlü chunk komşuluğu ve taşma güvenliği,
+- yarı açık geometrik sınırlar, kapsama ve ortak kenar sözleşmeleri,
+- bağımsız otomatik testler ve dört zorunlu CI yapılandırması.
 
 Kabul:
-- dünya alanları çakışmasız adreslenebilmeli,
-- komşu bölgelerin sınırları tutarlı olmalı,
-- koordinat dönüşümleri test edilmelidir.
+- mevcut Core kimlik ve matematik API'leri gerekçesiz değiştirilmemeli,
+- coğrafi kimlik türleri birbirine karışmamalı,
+- pozitif/negatif ve int64 sınır koordinatları doğru dönüşmeli,
+- chunk komşuluğu deterministik olmalı ve taşmada hata vermeli,
+- ebeveyn/çocuk sınır kapsaması ve komşu alan sınırları tutarlı olmalı,
+- Core ve zaman çekirdeği regresyon testleri geçmeli,
+- Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release CI başarılı olmalıdır.
+
+Tasarım kararı: [ADR-0007 — Dünya Yerel Grid Adresleme](../decisions/ADR-0007-world-grid-addressing.md). Teknik sözleşme: [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md).
 
 ## Aşama 4 — Prosedürel üretim çekirdeği
 
