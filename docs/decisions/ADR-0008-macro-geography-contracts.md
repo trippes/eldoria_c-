@@ -60,7 +60,7 @@ The benchmark profiles are fixed sample dimensions, independent of world chunk d
 | Large | 2048 × 1024 | 2,097,152 |
 
 1. Benchmarks record wall-clock duration, peak process memory where the platform provides a reliable measurement, final canonical artifact bytes, and sample count. Peak memory includes temporary buffers, not only the final artifact.
-2. The initial benchmark run establishes the baseline. No narrow hard wall-clock threshold is imposed before observing CI runner variance. A memory ceiling and a generous regression tolerance may be set only after baseline data is recorded.
+2. The initial CI baseline measured approximately 139–149 MB peak process memory for the 2048 × 1024 profile across the four runner/configuration combinations. The benchmark now enforces a 256 MiB peak-process-memory ceiling. No narrow hard wall-clock threshold is imposed because CI runner timing variance is not yet characterized; elapsed time is recorded for future regression analysis.
 3. The large profile must be exercised on a documented low-memory configuration or a controlled memory-budget test. The 4 GiB target is a design constraint, not a claim that CI runners reproduce the user's hardware.
 4. The implementation is single-threaded and must avoid full-size duplicate field copies. Streaming, tiled execution, and parallel execution remain out of scope, but no public artifact contract may require chunk-sized macro cells or global mutable RNG state.
 
