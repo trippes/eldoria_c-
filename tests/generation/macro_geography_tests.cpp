@@ -249,9 +249,13 @@ TEST_CASE("Macro geography benchmark profiles complete within the configured mem
         config.minimum_major_landmasses = 1U;
         config.maximum_major_landmasses = 128U;
         config.memory_budget_bytes = 256U * 1024U * 1024U;
-        const auto generated = generate_macro_geography(generation, config);
+        auto profile_generation = generation;
+        profile_generation.world_definition.bounds = {
+            {0, 0}, {static_cast<std::int64_t>(columns), static_cast<std::int64_t>(rows)}};
+        profile_generation.world_definition.chunk_dimensions = {1, 1};
+        const auto generated = generate_macro_geography(profile_generation, config);
         if (!generated) FAIL(generated.error().message);
-    REQUIRE(generated);
+        REQUIRE(generated);
         REQUIRE(generated.value().validate());
         REQUIRE(generated.value().samples.size()
             == static_cast<std::size_t>(columns) * rows);
