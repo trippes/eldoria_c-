@@ -299,7 +299,7 @@ GY-03/4 sözleşmelerine ilişkin koruma ilkesi uygulamada da sürdürüldü; me
 
 - [GY-05 uygulama kabul kaydı](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/stage-5-macro-geography-acceptance.md)
 - [Makro coğrafya teknik sözleşmesi](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/macro-geography-generation.md)
-- [ADR-0008 — Makro coğrafya sözleşmeleri](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/decisions/ADR-0008-macro-geography-contracts.md)
+- [ADR-0008 — Makro coğrafya sözleşmeleri](https://github.com/trippes/eldoria_c-/blob/docs/foundation/docs/decisions/ADR-0008-macro-geography-contracts.md)
 - [Kapanış raporu](stage-5-macro-geography-closure-report.md)
 - [CI kanıtı](https://github.com/trippes/eldoria_c-/actions/runs/47139170997)
 
