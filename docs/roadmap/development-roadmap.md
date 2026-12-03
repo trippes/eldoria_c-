@@ -18,17 +18,17 @@
 
 > GY-00, projenin ilk mimari yönünü ve belge setini oluşturmak için kullanılan başlangıç kaydıdır; güncel yol haritasında bekleyen veya ayrıca yürütülecek bir uygulama aşaması değildir. Bu bölümdeki çıktılar ve kabul maddeleri, proje yönetişiminin tarihsel başlangıç bağlamını korumak amacıyla tutulur.
 
-Çıktılar:
+Tarihsel çıktılar:
 - mimari tasarım belgesi,
 - teknik standartlar,
 - mimari karar kayıtları,
 - modül bağımlılık kuralları,
 - aşamalı yol haritası.
 
-Kabul:
-- temel kararlar kayıt altına alınmış,
-- açık kararlar listelenmiş,
-- ilk uygulama aşamasının sınırları tanımlanmış olmalıdır.
+Tarihsel kabul ölçütleri:
+- temel kararların kayıt altına alınması,
+- açık kararların listelenmesi,
+- ilk uygulama aşamasının sınırlarının tanımlanması.
 
 ## Dünya oturumu ve senaryo kapsamı
 
