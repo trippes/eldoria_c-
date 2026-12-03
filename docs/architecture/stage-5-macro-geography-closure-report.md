@@ -1,4 +1,4 @@
-# Aşama 5 — Kıtalar ve Büyük Ölçekli Coğrafya Kapanış Raporu
+# GY-05 — Kıtalar ve Büyük Ölçekli Coğrafya Kapanış Raporu
 
 - **Durum:** KAPATILDI — kabul ölçütleri karşılandı
 - **Tamamlanma tarihi:** 2026-12-03
@@ -6,22 +6,22 @@
 - **Uygulama dalı:** `feature/procedural-generation-core`
 - **Kapanış raporunun bulunduğu dal:** `docs/foundation`
 - **Son uygulama commit'i:** `238a72fce10b6cd8ebf6048c2be25b53d3f3ccb7`
-- **Mimari plan:** [Aşama 5 — Makro Coğrafya Planı](stage-5-macro-geography-plan.md)
+- **Mimari plan:** [GY-05 — Makro Coğrafya Planı](stage-5-macro-geography-plan.md)
 - **Uygulama sözleşmesi:** [Makro Coğrafya Üretimi](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/macro-geography-generation.md)
 - **Teknik karar kaydı:** [ADR-0008 — Makro Coğrafya Sözleşmeleri](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/decisions/ADR-0008-macro-geography-contracts.md)
-- **Ayrıntılı kabul kaydı:** [Aşama 5 Kabul Kaydı](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/stage-5-macro-geography-acceptance.md)
+- **Ayrıntılı kabul kaydı:** [GY-05 Kabul Kaydı](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/stage-5-macro-geography-acceptance.md)
 
 ## 1. Yönetici özeti
 
-Aşama 5, mevcut Aşama 4 prosedürel üretim çekirdeğinin üzerine entegre edilen deterministik makro coğrafya üretim katmanı olarak tamamlandı. Sistem; sonlu dünya sınırlarından örnekleme ızgarası oluşturur, kara/deniz dağılımını belirler, bağlantılı kara kütlelerini sınıflandırır, büyük ölçekli yükselti ve dağ kuşaklarını üretir, drenaj yönlerini ve havza kimliklerini hesaplar.
+GY-05, mevcut GY-04 prosedürel üretim çekirdeğinin üzerine entegre edilen deterministik makro coğrafya üretim katmanı olarak tamamlandı. Sistem; sonlu dünya sınırlarından örnekleme ızgarası oluşturur, kara/deniz dağılımını belirler, bağlantılı kara kütlelerini sınıflandırır, büyük ölçekli yükselti ve dağ kuşaklarını üretir, drenaj yönlerini ve havza kimliklerini hesaplar.
 
-Uygulama mevcut GenerationGraph, seed türetme politikası, Stage 3 dünya koordinatları ve ContinentId kimliğiyle bütünleşiktir. Yeni ve paralel bir üretim grafiği veya RNG altyapısı kurulmamıştır. Dört zorunlu CI yapılandırmasının tamamı başarılı olmuş; her yapılandırmada 226 CTest testi geçmiştir. Küçük, orta ve büyük benchmark profilleri 256 MiB tepe süreç belleği sınırını aşmamıştır. Üç profilin içerik ve metadata hash değerleri dört yapılandırmada da birebir aynı çıkmıştır.
+Uygulama mevcut GenerationGraph, seed türetme politikası, GY-03 dünya koordinatları ve ContinentId kimliğiyle bütünleşiktir. Yeni ve paralel bir üretim grafiği veya RNG altyapısı kurulmamıştır. Dört zorunlu CI yapılandırmasının tamamı başarılı olmuş; her yapılandırmada 226 CTest testi geçmiştir. Küçük, orta ve büyük benchmark profilleri 256 MiB tepe süreç belleği sınırını aşmamıştır. Üç profilin içerik ve metadata hash değerleri dört yapılandırmada da birebir aynı çıkmıştır.
 
-**Kapanış kararı: Aşama 5 kabul edilmiştir.** Aşama 6'ya geçiş için Aşama 5 kapsamında açık bir kod veya test engeli bulunmamaktadır.
+**Kapanış kararı: GY-05 kabul edilmiştir.** GY-06'ya geçiş için GY-05 kapsamında açık bir kod veya test engeli bulunmamaktadır.
 
 ## 2. Gerçekleştirilen kapsam
 
-Aşama 5'in çıktısı tek bir `MacroGeography` artefaktıdır. Artefakt; WorldId ve WorldBounds metadata'sını, örnekleme boyutlarını, sürüm bilgilerini, seed bilgisini, satır öncelikli örnekleri ve büyük kara kütlelerine ait özetleri taşır.
+GY-05'in çıktısı tek bir `MacroGeography` artefaktıdır. Artefakt; WorldId ve WorldBounds metadata'sını, örnekleme boyutlarını, sürüm bilgilerini, seed bilgisini, satır öncelikli örnekleri ve büyük kara kütlelerine ait özetleri taşır.
 
 Uygulanan üretim adımları:
 
@@ -35,14 +35,14 @@ Uygulanan üretim adımları:
 8. **GeographyValidation:** Üretilen coğrafi verinin bütünlük ve değişmezlerinin doğrulanması.
 9. **MacroGeographyAssembly:** Doğrulanmış verinin tek genel artefakta dönüştürülmesi.
 
-Bu adımlar Aşama 4'ün mevcut GenerationGraph mekanizması üzerinden tek iş parçacıklı ve deterministik sırada yürütülür.
+Bu adımlar GY-04'ün mevcut GenerationGraph mekanizması üzerinden tek iş parçacıklı ve deterministik sırada yürütülür.
 
 ## 3. Mimari sözleşmeler ve korunan altyapı
 
-- Aşama 3'ün işaretli grid koordinatları, sonlu ve yarı açık WorldBounds sözleşmesi ile dünya adresleme sistemi değiştirilmedi.
+- GY-03'ün işaretli grid koordinatları, sonlu ve yarı açık WorldBounds sözleşmesi ile dünya adresleme sistemi değiştirilmedi.
 - Büyük kara kütleleri için mevcut güçlü `ContinentId` türü yeniden kullanıldı. Ada ve küçük parçalar artefakt-yerel kara kütlesi kimlikleri taşır.
 - Makro örnekleme çözünürlüğü `MacroGeographyConfiguration` tarafından yönetilir ve ChunkDimensions değerinden bağımsızdır.
-- Aşama 4'ün `GenerationGraph`, `GenerationContext`, seed türetme ve deterministik RNG altyapısı korundu.
+- GY-04'ün `GenerationGraph`, `GenerationContext`, seed türetme ve deterministik RNG altyapısı korundu.
 - Seed politikası `eldoria-fnv1a64-splitmix64-v1` olarak korundu; kara/deniz, yükselti ve dağ kuşakları ayrı sürümlü RNG alanları kullanır.
 - Sınıflandırma ve drenaj gibi deterministik dönüşümler RNG tüketmez.
 - WorldClock, zaman çekirdeği ve simülasyon ilerletme yetkisi değiştirilmedi.
@@ -79,7 +79,7 @@ Her yapılandırmada **226/226 CTest testi** geçmiştir. Test kapsamı; WorldBo
 | Drenaj ve havza verisinin tutarlılığı | GEÇTİ | Çıkış/uç invariantları ve döngüsüzlük testleri |
 | Dünya sınırı ve coğrafi örnekleme tutarlılığı | GEÇTİ | İşaretli WorldBounds, bölümlenme ve sınır testleri |
 | Dört platform/yapılandırma CI kontrolü | GEÇTİ | Ubuntu Debug/Release ve Windows UCRT64 Debug/Release |
-| Aşama 3 ve Aşama 4 regresyonları | GEÇTİ | Dört CI yapılandırmasında test paketi |
+| GY-03 ve GY-04 regresyonları | GEÇTİ | Dört CI yapılandırmasında test paketi |
 | Kanonik içerik ve metadata hash tutarlılığı | GEÇTİ | Üç benchmark profili, dört CI yapılandırması |
 | Performans ve bellek bütçesi | GEÇTİ | Üç benchmark profili, 256 MiB tepe bellek sınırı |
 | Ruff kapsamının incelenmesi | GEÇTİ — uygulanamaz | Çalışma dalında Python kaynak veya Ruff yapılandırması yok |
@@ -114,11 +114,11 @@ Yedi seed'lik regresyon kümesi `1, 2, 3, 17, 42, 99, 1234567` değerlerini kull
 
 ## 7. Ruff denetimi
 
-Son uygulama dalında `.py` veya `.pyi` Python dosyası, `pyproject.toml` ya da Ruff yapılandırması bulunmamaktadır. Aşama 5'e Python yardımcı aracı eklenmemiştir. Bu nedenle Ruff çalıştırılmamıştır; C++ kaynakları Ruff'a verilmemiştir.
+Son uygulama dalında `.py` veya `.pyi` Python dosyası, `pyproject.toml` ya da Ruff yapılandırması bulunmamaktadır. GY-05'e Python yardımcı aracı eklenmemiştir. Bu nedenle Ruff çalıştırılmamıştır; C++ kaynakları Ruff'a verilmemiştir.
 
 ## 8. Kapsam dışında bırakılan sistemler
 
-Aşağıdaki sistemler Aşama 5'in parçası değildir ve bu kapanışla tamamlanmış sayılmaz:
+Aşağıdaki sistemler GY-05'in parçası değildir ve bu kapanışla tamamlanmış sayılmaz:
 
 - iklim ve mevsimsel sıcaklık/yağış simülasyonu,
 - biyom sınıflandırması,
@@ -129,12 +129,12 @@ Aşağıdaki sistemler Aşama 5'in parçası değildir ve bu kapanışla tamamla
 - dünya kalıcılığı ve coğrafi değişikliklerin kaydı,
 - renderer, streaming, cache ve paralel üretim.
 
-Bu sınırlar bilinçli olarak korunmuştur. Aşama 5 yalnızca makro coğrafya verisini üretir; sonraki sistemler bu veriyi tüketir.
+Bu sınırlar bilinçli olarak korunmuştur. GY-05 yalnızca makro coğrafya verisini üretir; sonraki sistemler bu veriyi tüketir.
 
 ## 9. Kapanış kararı ve sonraki aşamaya devir
 
-**Aşama 5 KAPATILDI.** Kod, mimari sözleşme, otomatik testler, çoklu seed regresyonu, çapraz platform deterministik hash doğrulaması ve benchmark kanıtları tamamlanmıştır. Son uygulama commit'i `238a72fce10b6cd8ebf6048c2be25b53d3f3ccb7` olarak kaydedilmiştir.
+**GY-05 KAPATILDI.** Kod, mimari sözleşme, otomatik testler, çoklu seed regresyonu, çapraz platform deterministik hash doğrulaması ve benchmark kanıtları tamamlanmıştır. Son uygulama commit'i `238a72fce10b6cd8ebf6048c2be25b53d3f3ccb7` olarak kaydedilmiştir.
 
-Bir sonraki yol haritası aşaması **Aşama 6 — İklim ve Biyomlar**dır. Bu aşama, Aşama 5'in ürettiği makro yükselti, kara/deniz, dağ kuşağı ve coğrafi konum verilerini girdi olarak kullanmalıdır. İklim ve biyom çalışması Aşama 5'in algoritmalarını yeniden yazmamalı; yeni, sürümlü ve test edilebilir üretim aşamaları olarak mevcut GenerationGraph'a entegre edilmelidir.
+Bir sonraki yol haritası aşaması **GY-06 — İklim ve Biyomlar**dır. Bu aşama, GY-05'in ürettiği makro yükselti, kara/deniz, dağ kuşağı ve coğrafi konum verilerini girdi olarak kullanmalıdır. İklim ve biyom çalışması GY-05'in algoritmalarını yeniden yazmamalı; yeni, sürümlü ve test edilebilir üretim aşamaları olarak mevcut GenerationGraph'a entegre edilmelidir.
 
 Bu rapor `docs/foundation` dalına kapanış kaydı olarak eklenmiştir. Uygulama kodu ve ayrıntılı teknik kabul kanıtları `feature/procedural-generation-core` dalında kalır. Bu işlem uygulama dalını birleştirmez, yeniden tabanlamaz ve başka bir dala taşımaz.
