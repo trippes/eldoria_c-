@@ -1,9 +1,9 @@
 # Eldoria — Geliştirme Yol Haritası
 
-- Durum: Genel yol haritası; Dünya Zamanı ve Takvim Temeli (Aşama 2B) ile Core Foundation (Aşama 2) ve Bölgesel Dünya Koordinatları ve Adresleme (Aşama 3) tamamlandı.
+- Durum: Genel yol haritası; Core Foundation (Aşama 2), Dünya Zamanı ve Takvim Temeli (Aşama 2B), Bölgesel Dünya Koordinatları ve Adresleme (Aşama 3) ve Prosedürel Üretim Çekirdeği (Aşama 4) tamamlandı.
 - Sürüm: 0.2
 
-> **Güncel durum notu (2026-12-03):** Aşama 2B ve Aşama 3 tamamlanmış ve kapatılmıştır. Aşama 2B'nin güncel mimari kaydı, uygulama kapsamı, doğrulama kanıtları ve sınırları için [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md) tek kanonik kaynaktır. Aşama 3'ün adresleme sözleşmesi [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md), bağlayıcı tasarım kararları ise [ADR-0007](../decisions/ADR-0007-world-grid-addressing.md) içindedir. Aşağıdaki tamamlanmış aşamaların kapsam ve kabul maddeleri tarihsel kayıt niteliğindedir; açık iş listesi değildir.
+> **Güncel durum notu (2026-12-03):** Aşama 2B, Aşama 3 ve Aşama 4 tamamlanmış ve kapatılmıştır. Aşama 2B'nin kanonik mimari kaydı [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md); Aşama 3'ün adresleme sözleşmesi [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md) ve [ADR-0007](../decisions/ADR-0007-world-grid-addressing.md); Aşama 4'ün uygulama kapsamı, kabul kanıtları ve sınırları [Prosedürel Üretim Çekirdeği Uygulama Kaydı](../architecture/procedural-generation-core-implementation.md) içindedir. Aşağıdaki tamamlanmış aşamaların kapsam ve kabul maddeleri tarihsel kayıt niteliğindedir; açık iş listesi değildir.
 
 ## Geliştirme ilkeleri
 
@@ -135,18 +135,27 @@ Kabul:
 
 Tasarım kararı: [ADR-0007 — Dünya Yerel Grid Adresleme](../decisions/ADR-0007-world-grid-addressing.md). Teknik sözleşme: [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md).
 
-## Aşama 4 — Prosedürel üretim çekirdeği
+## Aşama 4 — Prosedürel üretim çekirdeği (TAMAMLANDI — 2026-12-03)
 
-Kapsam:
-- dünya seed'i ve alt seed politikası,
-- üretim aşaması arayüzleri,
-- deterministik üretim grafiği,
-- üretim yapılandırması ve sürümleme.
+**Durum: TAMAMLANDI.** Aşama 4, `feature/procedural-generation-core` dalında tek ve bütünleşik çalışma olarak tamamlandı. Seed/alt akış türetme politikası, Generation Configuration ve sürümleme, üretim aşaması/context/output sözleşmeleri, deterministik üretim grafiği ve World Instance metadata zarfı uygulandı. Mevcut Core, World ve zaman çekirdeği altyapısı korunarak bağımsız `eldoria::generation` CMake hedefi ve Catch2 testleri eklendi.
 
-Kabul:
-- aynı sürüm ve aynı girdiler aynı üretim sonucunu vermeli,
-- farklı seed'ler kontrollü biçimde farklı sonuçlar üretebilmeli,
-- üretim aşamaları bağımsız test edilebilmelidir.
+Kapsam ve uygulama:
+- `eldoria-fnv1a64-splitmix64-v1` sürümlü seed/stream türetme; alan akışlarının yürütme sırası ve RNG tüketiminden bağımsızlığı.
+- Sürümlü Generation Configuration; World Definition, Generation Configuration ve World Instance ayrımı.
+- Kararlı kimlik, açık bağımlılık, typed artifact ve diagnostic sözleşmelerine sahip GenerationStage/context altyapısı.
+- Bağımlılık doğrulaması, cycle/duplicate/missing dependency reddi, Kahn topolojik sıralaması ve leksikografik tie-break kullanan deterministik, tek iş parçacıklı graph.
+- Fail-fast hata davranışı, farklı seed sonuçları, seed tekrarlanabilirliği, yapılandırma ve graph doğrulaması için testler.
+- Bağımsız Generation kütüphanesi ve test hedefi; Core/World ve zaman çekirdeği regresyon kapsamı.
+
+Kabul ve doğrulama:
+- Aynı sürüm ve girdiler için deterministik sonuç/akış davranışı; farklı seed'ler için kontrollü farklılık test edildi.
+- Generation aşamaları bağımsız test edilebilir; graph hataları bağlamlı Diagnostic ile raporlanır.
+- Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release CI işlerinin tamamı başarılı; her yapılandırmada 212/212 CTest geçti.
+- Doğrulanan commit: `ece9ed4d4fe3738bc536f162a260b69d46f3ad69`.
+- [Aşama 4 dört yapılandırma CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47118837374).
+- Ayrıntılı uygulama kaydı: [Prosedürel Üretim Çekirdeği](../architecture/procedural-generation-core-implementation.md).
+
+Bilinen sınırlar: Bu aşama kıta/dağ/deniz şekli, iklim, biyom, ekoloji, yerleşim veya canlı dünya içeriği üretmez. Paralel graph yürütümü, streaming ve cache de kapsam dışıdır; bunlar sonraki tasarım ve performans gereksinimlerine göre ele alınacaktır.
 
 ## Aşama 5 — Kıtalar ve büyük ölçekli coğrafya
 
