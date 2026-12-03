@@ -89,6 +89,24 @@ TEST_CASE("Macro sample partitions cover signed half-open WorldBounds exactly") 
     REQUIRE(same_cell.value().max.y == cell.value().max.y);
 }
 
+TEST_CASE("Macro partition arithmetic safely spans the full signed coordinate domain") {
+    MacroGeography geography{};
+    geography.world_bounds = {
+        {std::numeric_limits<std::int64_t>::min(), std::numeric_limits<std::int64_t>::min()},
+        {std::numeric_limits<std::int64_t>::max(), std::numeric_limits<std::int64_t>::max()}
+    };
+    geography.columns = 8U;
+    geography.rows = 4U;
+    const auto first = geography.sample_bounds(0U, 0U);
+    const auto last = geography.sample_bounds(7U, 3U);
+    REQUIRE(first);
+    REQUIRE(last);
+    REQUIRE(first.value().min.x == std::numeric_limits<std::int64_t>::min());
+    REQUIRE(first.value().min.y == std::numeric_limits<std::int64_t>::min());
+    REQUIRE(last.value().max.x == std::numeric_limits<std::int64_t>::max());
+    REQUIRE(last.value().max.y == std::numeric_limits<std::int64_t>::max());
+}
+
 TEST_CASE("Macro geography rejects invalid dimensions, empty partitions, and unsafe budgets") {
     const auto world = generation_configuration().world_definition;
     auto config = macro_configuration();
