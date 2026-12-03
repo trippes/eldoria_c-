@@ -70,7 +70,7 @@ The benchmark profiles are fixed sample dimensions, independent of world chunk d
 - GY-05 major landmasses reuse the existing World Foundation `ContinentId` strong type and add a macro-only `MacroContinentSummary`; island/fragment labels remain local to the macro artifact. Summary envelopes are not hierarchy sibling bounds.
 - Drainage is a deterministic acyclic local-descent graph with explicit ocean, boundary, and closed-basin terminals; it is not a priority-flood depression-filling solver or hydrological simulation.
 - Canonical hashes are stable across ABI, compiler, and host byte order when the canonical serializer is followed.
-- Benchmark acceptance begins with measured baselines; unsupported performance claims are prohibited.
+- Benchmark acceptance was based on measured baselines; the recorded performance claims are limited to the verified profiles and environments.
 
 ## Implementation verification — completed
 
