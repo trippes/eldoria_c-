@@ -14,7 +14,9 @@
 - Python tabanlı önceki Eldoria çalışmaları tasarım ve davranış referansıdır; yeni C++ projesine doğrudan kod veya mimari kopyalanmaz.
 - Eldoria Engine ayrı bir projedir; bu depo onunla karıştırılmaz.
 
-## GY-00 — Mimari ve teknik standartlar
+## GY-00 — Mimari ve teknik standartlar (TARİHSEL BAŞLANGIÇ KAYDI)
+
+> GY-00, projenin ilk mimari yönünü ve belge setini oluşturmak için kullanılan başlangıç kaydıdır; güncel yol haritasında bekleyen veya ayrıca yürütülecek bir uygulama aşaması değildir. Bu bölümdeki çıktılar ve kabul maddeleri, proje yönetişiminin tarihsel başlangıç bağlamını korumak amacıyla tutulur.
 
 Çıktılar:
 - mimari tasarım belgesi,
