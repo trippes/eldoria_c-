@@ -4,13 +4,13 @@
 - Depo: `trippes/eldoria_c-`
 - Dal: `feature/world-time-core`
 - Birleştirme tarihi: 2026-12-02
-- Kapsam: Dünya zamanı çekirdeğinin ortak mimarisi ve Aşama 1–8'e ait plan, tasarım, teknik inceleme ve kabul kayıtları
-- Durum: **Aşama 1–8 tamamlandı; zaman çekirdeği mevcut kapsamıyla kapalıdır. Yeni bir zaman çekirdeği aşaması tanımlanmamıştır.**
+- Kapsam: Dünya zamanı çekirdeğinin ortak mimarisi ve ZÇ-01–8'e ait plan, tasarım, teknik inceleme ve kabul kayıtları
+- Durum: **ZÇ-01–8 tamamlandı; zaman çekirdeği mevcut kapsamıyla kapalıdır. Yeni bir zaman çekirdeği aşaması tanımlanmamıştır.**
 
 ## 1. Bu belgenin otoritesi
 
 
-> **Adlandırma notu:** Bu belgedeki Aşama 1–8 numaraları yalnızca **Zaman Çekirdeği Tarihsel Aşamaları (ZÇ-01–ZÇ-08)** anlamına gelir. Bunlar `development-roadmap.md` içindeki **Genel Yol Haritası (GY)** aşamaları değildir. Örneğin ZÇ-05 Dünya Takvimi, GY-05 Kıtalar ve Büyük Ölçekli Coğrafya'dan tamamen farklı bir çalışmadır. Aşağıdaki özgün kaynak başlıkları tarihsel kayıt bütünlüğü için korunmuştur.
+> **Adlandırma notu:** Bu belgedeki ZÇ-01–8 numaraları yalnızca **Zaman Çekirdeği Tarihsel Aşamaları (ZÇ-01–ZÇ-08)** anlamına gelir. Bunlar `development-roadmap.md` içindeki **Genel Yol Haritası (GY)** aşamaları değildir. Örneğin ZÇ-05 Dünya Takvimi, GY-05 Kıtalar ve Büyük Ölçekli Coğrafya'dan tamamen farklı bir çalışmadır. Aşağıdaki özgün kaynak başlıkları tarihsel kayıt bütünlüğü için korunmuştur.
 
 Bu dosya, Eldoria C++ dünya zamanı çekirdeği için tek kanonik mimari başvuru noktasıdır. Zaman çekirdeğiyle ilgili yeni geliştirme, hata düzeltmesi, entegrasyon veya inceleme çalışmalarında öncelikle bu belge kullanılmalıdır.
 
@@ -50,9 +50,9 @@ Aşağıdaki bölümlerde eski belgelerin içerikleri tarihsel kayıtları ve te
 
 # Dünya Zamanı Çekirdeği — Teknik Tasarım
 
-- Durum: Aşama 4 uygulaması tamamlandı; dört platform/yapılandırma CI kapısı başarılı
+- Durum: ZÇ-04 uygulaması tamamlandı; dört platform/yapılandırma CI kapısı başarılı
 - Son doğrulama: 2026-12-01
-- İlgili kapanış kaydı: [Aşama 4 — Zamanlanmış Olay Sistemi](world-time-core-complete.md#2-kaynak-belge-docsarchitecturestage-4-scheduled-events-acceptancemd)
+- İlgili kapanış kaydı: [ZÇ-04 — Zamanlanmış Olay Sistemi](world-time-core-complete.md#2-kaynak-belge-docsarchitecturestage-4-scheduled-events-acceptancemd)
 - İlgili karar: [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](../decisions/ADR-0005-world-time-and-action-time.md)
 - Hedef: C++20, Windows ve Linux
 - Kapsam dışı: SDL3 entegrasyonu, dünya içeriği, NPC/ekonomi/üretim/savaş uygulamaları
@@ -265,7 +265,7 @@ Yükleme doğrulama yapmadan olayları çalıştırmaz. Şema/sürüm uyumsuzlu�
 
 ## 11. Aşamalı uygulama planı ve çıkış kapıları
 
-### Aşama 1 — Tick pipeline ve Runtime yürütme sözleşmesi
+### ZÇ-01 — Tick pipeline ve Runtime yürütme sözleşmesi
 - Pipeline arayüzü, TickContext ve sabit faz sırası.
 - WorldClock'un yalnızca başarılı commit sonrası ilerlemesi.
 - Pending tick'in yalnızca başarılı yürütme sonrası azalması.
@@ -273,14 +273,14 @@ Yükleme doğrulama yapmadan olayları çalıştırmaz. Şema/sürüm uyumsuzlu�
 
 **Çıkış kapısı:** Pipeline başarısız olduğunda WorldClock ve pending tick değişmiyor; başarılı adımda ikisi tam bir tick ilerliyor.
 
-### Aşama 2 — Taşma ve zaman güvenliği
+### ZÇ-02 — Taşma ve zaman güvenliği
 - WorldTick aritmetik yardımcıları ve sınır testleri.
 - Kesirli süre biriktiricisi, monoton saat geriye gitme ve pause geçişleri.
 - Aritmetik hata durumunda state'in değişmediği testler.
 
 **Çıkış kapısı:** Sınır koşulları taşma/sarma veya sessiz veri kaybı üretmiyor.
 
-### Aşama 3 — Deterministik yürütme
+### ZÇ-03 — Deterministik yürütme
 - Sabit sistem kayıt/sırası.
 - Sabit olay sıralaması ve sequence.
 - Deterministik RNG akışları ve tekrar oynatma testleri.
@@ -288,21 +288,21 @@ Yükleme doğrulama yapmadan olayları çalıştırmaz. Şema/sürüm uyumsuzlu�
 
 **Çıkış kapısı:** Aynı girdili tekrar çalıştırmalar aynı olay/sistem sırası ve aynı doğrulanabilir simülasyon durumunu üretiyor.
 
-### Aşama 4 — Zamanlanmış olay sistemi
+### ZÇ-04 — Zamanlanmış olay sistemi
 - EventId, priority, sequence, schedule/cancel/due API.
 - Aynı tick olay sırası, tekilleştirme ve aynı-tick ekleme kuralları.
 - Scheduler kayıt/yükleme serileştirme sözleşmesi.
 
 **Çıkış kapısı:** Aynı tick olayları deterministik ve bir kez işleniyor; iptal ve kayıt/yükleme doğru çalışıyor.
 
-### Aşama 5 — Dünya takvimi
+### ZÇ-05 — Dünya takvimi
 - World Definition tabanlı takvim modeli ve sürüm.
 - Tick dönüşümü, epoch ve sınır testleri.
 - Bağımsız World Instance doğrulaması.
 
 **Çıkış kapısı:** Birden fazla takvim aynı tick çekirdeğiyle doğru ve bağımsız çalışıyor.
 
-### Aşama 6 — Olay tabanlı zaman atlaması
+### ZÇ-06 — Olay tabanlı zaman atlaması
 - Hedef tick ve segmentleme.
 - Toplu ilerleme sistem sözleşmesi.
 - Kritik/önemsiz olay ayrımı ve kesilme sonucu.
@@ -310,14 +310,14 @@ Yükleme doğrulama yapmadan olayları çalıştırmaz. Şema/sürüm uyumsuzlu�
 
 **Çıkış kapısı:** Kritik olay atlanmıyor; kritik olmayan olay işlenip atlama sürüyor; normal ve atlama yürütmesi aynı kuralları koruyor.
 
-### Aşama 7 — Aksiyon zaman altyapısı
+### ZÇ-07 — Aksiyon zaman altyapısı
 - Ortak oyuncu/NPC ActionSystem sözleşmesi.
 - Sabit/değişken süreli faaliyetler.
 - Tamamlanma, kesilme ve iptal tekilleştirmesi.
 
 **Çıkış kapısı:** Aksiyonlar ortak WorldClock'a göre ilerliyor ve yalnızca bir kez sonuçlanıyor.
 
-### Aşama 8 — Kayıt/yükleme entegrasyonu
+### ZÇ-08 — Kayıt/yükleme entegrasyonu
 - Sürümlü zaman çekirdeği serileştirmesi.
 - Olay, aksiyon ve RNG devam durumları.
 - Yükleme sonrası tekrar işleme/idempotency testleri.
@@ -339,7 +339,7 @@ Her aşama Ubuntu ve Windows MSYS2 UCRT64 Debug/Release CI yapılandırmalarınd
 Zamanlanmış olaylar, takvim, zaman atlaması, aksiyonlar ve persistence bu aşamada uygulama kapsamına alınmaz; ancak arayüz sınırları bu tasarımla çelişmeyecek şekilde korunur. Dünya, NPC, ekonomi, üretim, savaş veya ekoloji kodlamasına bu temel kabul kapısı geçilmeden başlanmaz.
 
 
-## 13. Aşama 2 — aritmetik güvenliği ve zamansal bütünlük
+## 13. ZÇ-02 — aritmetik güvenliği ve zamansal bütünlük
 
 WorldTick hâlâ std::uint64_t tür takma adı olarak kalır. try_add, try_subtract ve try_multiply yardımcıları yalnızca işlem sonucu temsil aralığına sığıyorsa çıktı parametresini günceller; başarısız işlem çıktı değerini değiştirmez. Runtime, saniye-tick çarpımında, tam tick toplamında, pending tick birikiminde ve hedef tick üretiminde bu kontrolleri kullanır.
 
@@ -350,9 +350,9 @@ Monoton örnekleme, geriye giden sayaç değerini ve farkın std::chrono::nanose
 Bu aşamadaki taşma testleri gerçek zaman beklemesi kullanmaz. Pending tick'in en üst sınıra yakın durumunu üretmek için üretim API'sine test setter eklenmemiştir; pending toplama sınırı, Runtime'ın kullandığı aynı try_add fonksiyonunun sınır testleriyle doğrulanır.
 
 
-## 12. Aşama 3 — Deterministik yürütme sözleşmesi
+## 12. ZÇ-03 — Deterministik yürütme sözleşmesi
 
-Aşama 3, bu belgedeki yedi tick fazını ve Runtime/WorldClock commit sınırını değiştirmez. Yeni deterministik altyapı, var olan SimulationPipeline üzerine eklenir; oyun sistemleri henüz tanımlı değilse kayıt listesi boş kalabilir.
+ZÇ-03, bu belgedeki yedi tick fazını ve Runtime/WorldClock commit sınırını değiştirmez. Yeni deterministik altyapı, var olan SimulationPipeline üzerine eklenir; oyun sistemleri henüz tanımlı değilse kayıt listesi boş kalabilir.
 
 ### 12.1 Sistem kayıt ve yürütme sırası
 
@@ -373,7 +373,7 @@ Sistemlerin boş olduğu ilk çekirdek yapılandırması geçerlidir. Bu aşamad
 
 ### 12.2 Olay sıralama değeri ve sequence
 
-Aşama 4 scheduler'ına temel olacak, olay kuyruğu oluşturmayan değer sözleşmesi:
+ZÇ-04 scheduler'ına temel olacak, olay kuyruğu oluşturmayan değer sözleşmesi:
 
 EventOrderKey = (scheduled_tick: uint64, priority: int32, stable_sequence: uint64)
 
@@ -391,7 +391,7 @@ Rastgele sayı üretimi algoritması PCG-XSH-RR 64/32 (PCG32), uygulama sürüm�
 - Seed başlatma, PCG C referans akışındaki iki adımlı prosedürü kullanır: state=0; increment=(stream_id<<1)|1; bir çıktı adımı; state += seed; ikinci çıktı adımı. Başlatma adımlarının çıktıları kullanıcıya verilmez.
 - Stream kimliği 0..2^63-1 aralığındadır; daha büyük değer reddedilir. Her akışın increment değeri kendi kimliğinden türetilir.
 - bounded(n) sıfırdan büyük üst sınır ister ve modulo bias'ı önlemek için rejection sampling kullanır. std::uniform_int_distribution kullanılmaz.
-- Durum dışarı alınabilir ve yalnızca tek increment doğrulamasından sonra geri yüklenebilir. Tam kayıt/yükleme entegrasyonu Aşama 8'e aittir.
+- Durum dışarı alınabilir ve yalnızca tek increment doğrulamasından sonra geri yüklenebilir. Tam kayıt/yükleme entegrasyonu ZÇ-08'e aittir.
 - RNG güvenlik/kriptografik amaçlı değildir. Simülasyonun tek iş parçacıklı yürütmesinde her sistem kendi tanımlı akışını kullanmalıdır; ortak bir global RNG oluşturulmaz.
 
 Aynı seed, stream kimliği ve çağrı dizisi aynı uint32 dizisini üretir. Referans test vektörü seed=42, stream_id=54 için A15C02B7, 7B47F409, BA1D3330, 83D2F293, BFA4784B, CBED606E çıktılarıdır. Algoritma ve seeding davranışı bu vektörle sabitlenmiştir.
@@ -402,7 +402,7 @@ DeterministicStateHasher, FNV-1a 64-bit (offset basis 14695981039346656037, prim
 
 Hasher hiçbir C++ nesnesinin bellek temsilini okumaz; padding, pointer, native endianness ve container iterasyon sırası otomatik olarak dahil edilmez. Sırasız koleksiyon kullanan çağıran kod, alanları kararlı bir anahtara göre sıralayıp eklemelidir. Floating-point overload'u bilerek sunulmaz.
 
-Bu çekirdekte ortak bir WorldState modeli henüz bulunmadığından özet, çağıranın açıkça eklediği alanları kapsar. Aşama 3 doğrulama senaryosu WorldTick, deterministik test sistemlerinin durum değeri, RNG çıktıları ve olay sıralama anahtarlarını ekler. Henüz mevcut olmayan oyun dünyası, NPC, ekonomi, üretim, savaş, dış kaynak veya SDL verileri kapsanmaz. Bu mekanizma tam Save/Load veya otomatik tüm-dünya snapshot'ı değildir. FNV-1a çakışmaya dayanıklı kriptografik hash değildir; tanılama ve tekrar oynatma karşılaştırması içindir.
+Bu çekirdekte ortak bir WorldState modeli henüz bulunmadığından özet, çağıranın açıkça eklediği alanları kapsar. ZÇ-03 doğrulama senaryosu WorldTick, deterministik test sistemlerinin durum değeri, RNG çıktıları ve olay sıralama anahtarlarını ekler. Henüz mevcut olmayan oyun dünyası, NPC, ekonomi, üretim, savaş, dış kaynak veya SDL verileri kapsanmaz. Bu mekanizma tam Save/Load veya otomatik tüm-dünya snapshot'ı değildir. FNV-1a çakışmaya dayanıklı kriptografik hash değildir; tanılama ve tekrar oynatma karşılaştırması içindir.
 
 ### 12.5 Tekrar oynatma kabul testi
 
@@ -410,9 +410,9 @@ Bu çekirdekte ortak bir WorldState modeli henüz bulunmadığından özet, ça�
 
 Platformlar arası aynı algoritma davranışı Ubuntu ve Windows MSYS2 UCRT64 Debug/Release CI matrisinde aynı test vektörleriyle doğrulanır. Gerçek sleep, sistem saati, SDL veya render döngüsü kullanılmaz.
 
-## 10. Aşama 4 — zamanlanmış olay altyapısı
+## 10. ZÇ-04 — zamanlanmış olay altyapısı
 
-Aşama 4, mevcut EventOrderKey ve StableSequenceGenerator bileşenlerini kullanarak SimulationScheduler ve EventHandlerRegistry ekler. EventId monoton kimlik alanıdır; stable_sequence ise aynı tick ve öncelikte deterministik sıralama içindir. İki değer birbirinin yerine kullanılmaz.
+ZÇ-04, mevcut EventOrderKey ve StableSequenceGenerator bileşenlerini kullanarak SimulationScheduler ve EventHandlerRegistry ekler. EventId monoton kimlik alanıdır; stable_sequence ise aynı tick ve öncelikte deterministik sıralama içindir. İki değer birbirinin yerine kullanılmaz.
 
 EventRecord şu verileri taşır: kimlik, (scheduled_tick, priority, stable_sequence) sıralama anahtarı, kararlı ASCII olay türü ve schema_version alanı taşıyan opak payload. Bu aşama payload serileştirmesi veya kayıt/yükleme uygulamaz.
 
@@ -445,19 +445,19 @@ The adapter's commit callback is the integration point for a world-state transac
 SimulationScheduler::pending_events() returns a value snapshot of all Pending records in canonical (scheduled_tick, priority, stable_sequence) order. Callers cannot mutate scheduler-owned records through this snapshot. Replay/state-hash tests include pending event identity, ordering fields, event type, payload schema version, and payload bytes so future scheduled work is part of the compared state.
 
 
-## Aşama 5 uygulama notu — WorldCalendar
+## ZÇ-05 uygulama notu — WorldCalendar
 
 Takvim şablonu `content/calendars/eldoria.standard.v1.calendar` sürümlü veri varlığında tutulur; ay ve gün adları C++ kaynak kodunda ikinci bir sözlük olarak tanımlanmaz. `load_world_calendar_definition(std::istream&)` bu veriyi katı biçimde ayrıştırır ve kimlik/sürüm, 12 ay, tek ortak ve sıralı 30 gün adı döngüsü, dört sabit mevsim aralığı ve 60/60/60/24 zaman oranlarını doğrular.
 
 `WorldDefinition` takvim şablonunu sahiplenir. `WorldInstance` paylaşılan değişmez WorldDefinition'a, kendi WorldClock'una ve kendi WorldCalendarEpoch'una sahiptir; kopyalanamaz/taşınamaz ve kendi salt okunur WorldCalendar projeksiyonunu saklar. Yeni instance epoch'u WorldTick 0 ile başlar. Böylece aynı WorldDefinition'dan üretilen instance'lar farklı prosedürel başlangıç tarihleri kullanabilir. Bu modeller yalnızca zaman/takvim sahipliği için minimaldir; genel dünya içeriği veya persistence modeli değildir.
 
-`WorldCalendar` doğrulanmış takvim tanımının değer kopyasını ve epoch'u kullanarak mevcut tick'i salt okunur biçimde tarihe dönüştürür. Dünya zamanını ilerletmez; WorldClock'u değiştirmez. Prosedürel epoch üretimi seed, kararlı instance anahtarı ve yıl aralığına bağlıdır. Ayrıntılar [Aşama 5 uygulama ve kabul kaydında](world-time-core-complete.md#4-kaynak-belge-docsarchitecturestage-5-world-calendar-acceptancemd) açıklanır.
+`WorldCalendar` doğrulanmış takvim tanımının değer kopyasını ve epoch'u kullanarak mevcut tick'i salt okunur biçimde tarihe dönüştürür. Dünya zamanını ilerletmez; WorldClock'u değiştirmez. Prosedürel epoch üretimi seed, kararlı instance anahtarı ve yıl aralığına bağlıdır. Ayrıntılar [ZÇ-05 uygulama ve kabul kaydında](world-time-core-complete.md#4-kaynak-belge-docsarchitecturestage-5-world-calendar-acceptancemd) açıklanır.
 
 ---
 
 # 2. Kaynak belge: `docs/architecture/stage-4-scheduled-events-acceptance.md`
 
-# Aşama 4 Kapanış Kaydı — Deterministik Zamanlanmış Olay Sistemi
+# ZÇ-04 Kapanış Kaydı — Deterministik Zamanlanmış Olay Sistemi
 
 - Durum: **Tamamlandı**
 - Tarih: 2026-12-01
@@ -519,13 +519,13 @@ Bu çalışma oturumunda Superpowers bağımsız denetim aracı erişilebilir de
 
 # 3. Kaynak belge: `docs/architecture/stage-5-world-calendar-plan.md`
 
-# Aşama 5 — Dünya Takvimi Geliştirme Planı
+# ZÇ-05 — Dünya Takvimi Geliştirme Planı
 
 - Durum: Plan
 - Tarih: 2026-12-01
 - Depo: `trippes/eldoria_c-`
 - Hedef dal: `feature/world-time-core`
-- Ön koşullar: Aşama 1–4 teknik kabulü
+- Ön koşullar: ZÇ-01–4 teknik kabulü
 - Dayanaklar:
   - [Dünya Zamanı Çekirdeği — Teknik Tasarım](world-time-core-complete.md#1-kaynak-belge-docsarchitectureworld-time-core-designmd)
   - [Eldoria Genel Mimari Belgesi](eldoria-architecture.md)
@@ -534,11 +534,11 @@ Bu çalışma oturumunda Superpowers bağımsız denetim aracı erişilebilir de
 
 ## 1. Amaç
 
-Aşama 5'in amacı, Eldoria'nın sabit takvim şablonunu ve World Instance başlangıç tarihini kullanarak `WorldTick` değerini deterministik biçimde takvim tarihine dönüştüren `WorldCalendar` altyapısını oluşturmaktır.
+ZÇ-05'in amacı, Eldoria'nın sabit takvim şablonunu ve World Instance başlangıç tarihini kullanarak `WorldTick` değerini deterministik biçimde takvim tarihine dönüştüren `WorldCalendar` altyapısını oluşturmaktır.
 
 Bu aşama yeni bir zaman yürütme mekanizması oluşturmaz. `WorldClock` tek zaman otoritesi olmaya devam eder; dünya zamanını yalnızca `SimulationRuntime` ilerletir. Takvim yalnızca mevcut tick değerini yorumlar ve tarih bileşenlerini üretir.
 
-Çalışma tek ve bütünlüklü bir geliştirme aşaması olarak yürütülecektir. Alt aşamalara bölünmeyecek ve kabul ölçütleri tamamlanmadan Aşama 6'ya geçilmeyecektir.
+Çalışma tek ve bütünlüklü bir geliştirme aşaması olarak yürütülecektir. Alt aşamalara bölünmeyecek ve kabul ölçütleri tamamlanmadan ZÇ-06'ya geçilmeyecektir.
 
 ## 2. Kabul edilmiş takvim kuralları
 
@@ -622,7 +622,7 @@ Bu takvimde kullanılan 12 ay adı ve 30 gün adı, Eldoria'ya özgü kurmaca di
 
 Gelecekte bu dil; kutsal metinler, dualar, ilahiler, kehanetler, kadim yazıtlar, hanedan ve kişi adları, coğrafi adlar, unvanlar ve kültürel terimler için ortak dilsel temel olacaktır. Bu tür içerikler oluşturulurken aynı ses-yazım kuralları ve daha sonra kararlaştırılacak gramer kullanılmalıdır. Eldoria dili için üretilecek her yeni özel ad, bu dilin söz varlığına aitmiş gibi tutarlı biçimde tasarlanmalıdır.
 
-Bu bölüm, dilin tam gramerini veya kutsal metinlerin içeriğini Aşama 5 kapsamına almaz; yalnızca takvim adlarının gelecekteki dil tasarımında korunacak başlangıç sözlüğü olduğunu kayda geçirir.
+Bu bölüm, dilin tam gramerini veya kutsal metinlerin içeriğini ZÇ-05 kapsamına almaz; yalnızca takvim adlarının gelecekteki dil tasarımında korunacak başlangıç sözlüğü olduğunu kayda geçirir.
 
 ## 3. Zaman çözünürlüğü ve tarih hesabı
 
@@ -699,7 +699,7 @@ Bu modelde epoch, her instance için başlangıç tick'i ile başlangıç takvim
 - Aynı World Definition'ı kullanan birden fazla World Instance aynı takvim şablonunu paylaşabilir; ancak her instance farklı prosedürel başlangıç tarihi ve kendi `WorldClock` değeriyle bağımsız tarih üretir.
 - Farklı World Instance'lar aynı WorldTick değerini farklı başlangıç tarihleri nedeniyle farklı takvim tarihlerine dönüştürebilir.
 - Takvim, World Instance'ın saatini sahiplenmez veya ilerletmez.
-- Bu aşamada save/load uygulaması yapılmaz. Persistence entegrasyonu Aşama 8 kapsamındadır; burada yalnızca ileride takvim kimliği/sürümü ve epoch referansının saklanabilmesine uygun açık veri sözleşmesi tanımlanır.
+- Bu aşamada save/load uygulaması yapılmaz. Persistence entegrasyonu ZÇ-08 kapsamındadır; burada yalnızca ileride takvim kimliği/sürümü ve epoch referansının saklanabilmesine uygun açık veri sözleşmesi tanımlanır.
 
 ## 8. Doğrulama ve hata güvenliği
 
@@ -751,7 +751,7 @@ Aşama kapsamında:
 
 ## 11. Aşama dışı kapsam
 
-Aşağıdakiler Aşama 5'te uygulanmayacaktır:
+Aşağıdakiler ZÇ-05'te uygulanmayacaktır:
 
 - Olay tabanlı zaman atlaması.
 - Aksiyon ve faaliyet süreleri.
@@ -762,9 +762,9 @@ Aşağıdakiler Aşama 5'te uygulanmayacaktır:
 - Haftanın günleri veya haftalık döngü.
 - Artık yıl/artık gün veya değişken yıl uzunluğu.
 
-## 12. Aşama 5 kabul ölçütleri
+## 12. ZÇ-05 kabul ölçütleri
 
-Aşama 5 ancak aşağıdaki koşulların tamamı karşılandığında teknik olarak tamamlanmış sayılır:
+ZÇ-05 ancak aşağıdaki koşulların tamamı karşılandığında teknik olarak tamamlanmış sayılır:
 
 1. World Definition tabanlı, kimlikli ve sürümlü takvim tanımı uygulanmış olmalıdır.
 2. 12 ay × 30 gün = 360 gün kuralı doğrulamayla güvence altına alınmalıdır.
@@ -780,13 +780,13 @@ Aşama 5 ancak aşağıdaki koşulların tamamı karşılandığında teknik ola
 12. Teknik kabul kaydı; dalı, commit'i, test sonuçlarını, CI çalıştırmalarını, kapsam dışı maddeleri ve varsa açık denetim notlarını içermelidir.
 13. Bağımsız denetim yapılmışsa sonucu ayrıca kaydedilmelidir; yapılmamışsa yapılmış gibi raporlanmamalıdır.
 
-**Çıkış kapısı:** Birden fazla WorldCalendar tanımı aynı monoton WorldTick çekirdeğini kullanarak doğru ve bağımsız tarih dönüşümü yapar; her World Instance kendi WorldClock değerine göre doğru takvim tarihini elde eder. Bu koşul ve diğer tüm kabul ölçütleri tamamlanmadan Aşama 6 başlatılamaz.
+**Çıkış kapısı:** Birden fazla WorldCalendar tanımı aynı monoton WorldTick çekirdeğini kullanarak doğru ve bağımsız tarih dönüşümü yapar; her World Instance kendi WorldClock değerine göre doğru takvim tarihini elde eder. Bu koşul ve diğer tüm kabul ölçütleri tamamlanmadan ZÇ-06 başlatılamaz.
 
 ---
 
 # 4. Kaynak belge: `docs/architecture/stage-5-world-calendar-acceptance.md`
 
-# Aşama 5 — Dünya Takvimi Uygulama ve Kabul Kaydı
+# ZÇ-05 — Dünya Takvimi Uygulama ve Kabul Kaydı
 
 ## 1. Sürümlü takvim verisi
 
@@ -822,7 +822,7 @@ Epoch öncesi tick, geçersiz tanım/epoch ve temsil edilemeyen yıl açık exce
 
 ## 5. Mimari sınırlar
 
-`WorldClock` instance başına tek dünya zamanı otoritesidir. `SimulationRuntime` tek ilerletme yetkilisidir. `WorldCalendar` ve `WorldInstance::calendar()` saati ilerletmez veya değiştirmez. Takvim yalnızca mevcut tick'i yorumlar. SDL3/grafik bağımlılığı yoktur. Save/load ve migration Aşama 8 kapsamındadır.
+`WorldClock` instance başına tek dünya zamanı otoritesidir. `SimulationRuntime` tek ilerletme yetkilisidir. `WorldCalendar` ve `WorldInstance::calendar()` saati ilerletmez veya değiştirmez. Takvim yalnızca mevcut tick'i yorumlar. SDL3/grafik bağımlılığı yoktur. Save/load ve migration ZÇ-08 kapsamındadır.
 
 ## 6. Otomatik test kapsamı
 
@@ -860,18 +860,18 @@ Bağımsız bir insan/ayrı ajan kod denetimi bu çalışma oturumunda gerçekle
 
 - `WorldDefinition` ve `WorldInstance` bu aşamada yalnızca takvim ve zaman sahipliğini temsil eden minimal modellerdir; genel dünya içeriği modeli değildir.
 - Takvim asset'inin dosya yolu/akışının uygulama başlangıcında çözülmesi çağıran katmanın sorumluluğundadır.
-- Save/load, migration ve takvim sürümüyle persistence entegrasyonu Aşama 8 kapsamındadır.
+- Save/load, migration ve takvim sürümüyle persistence entegrasyonu ZÇ-08 kapsamındadır.
 
 ### Teknik kabul sonucu
 
-Takvim veri modeli, sabit sözlük, epoch sahipliği, deterministik dönüşüm, taşma/sınır güvenliği, otomatik testler, dokümantasyon ve dört zorunlu CI kapısı başarıyla tamamlanmıştır. Bağımsız denetim yapılmadığı açıkça kaydedilmiştir. Bu kayıt Aşama 5'in teknik uygulama kabulünü gösterir; Aşama 6'ya geçiş için ayrıca kullanıcı kararı gerekir.
+Takvim veri modeli, sabit sözlük, epoch sahipliği, deterministik dönüşüm, taşma/sınır güvenliği, otomatik testler, dokümantasyon ve dört zorunlu CI kapısı başarıyla tamamlanmıştır. Bağımsız denetim yapılmadığı açıkça kaydedilmiştir. Bu kayıt ZÇ-05'in teknik uygulama kabulünü gösterir; ZÇ-06'ya geçiş için ayrıca kullanıcı kararı gerekir.
 
 ## 8. Son teknik inceleme kaydı
 
 - İnceleme tarihi: 2026-12-01
 - İncelenen dal: `feature/world-time-core`
 - İncelenen HEAD: `77e7aaddee7176b32913caefe132bc24b7198aa5`
-- Kapsam: Aşama 5 planı, ADR-0006, takvim tanımı ve parser, epoch/tick dönüşümü, WorldDefinition/WorldInstance sahipliği, WorldClock/SimulationRuntime sınırı, otomatik testler ve önceki bulguların düzeltmeleri.
+- Kapsam: ZÇ-05 planı, ADR-0006, takvim tanımı ve parser, epoch/tick dönüşümü, WorldDefinition/WorldInstance sahipliği, WorldClock/SimulationRuntime sınırı, otomatik testler ve önceki bulguların düzeltmeleri.
 - Sonuç: İncelenen uygulamada yeni bir engelleyici hesaplama, sahiplik veya mimari ihlal tespit edilmedi. Önceki iki bulgunun (WorldDefinition assignment değişmezliği ve mevsim etiketlerinin veriye taşınması) düzeltildiği doğrulandı.
 - C++ unsigned aritmetik ve sıfıra bölme davranışı, C++ Reference (cppreference) belgeleriyle karşılaştırıldı.
 - Son CI: [GitHub Actions run #46653330811](https://github.com/trippes/eldoria_c-/actions/runs/46653330811)
@@ -881,37 +881,37 @@ Takvim veri modeli, sabit sözlük, epoch sahipliği, deterministik dönüşüm,
   - Windows MSYS2 UCRT64 Release: başarılı — 98/98 CTest
 - Teknik inceleme sonucu: engelleyici bulgu yok.
 - Bağımsız denetim durumu: Ayrı bir insan/ajan tarafından bağımsız kod denetimi gerçekleştirilmedi. Bu inceleme uygulama sonrası teknik incelemedir ve bağımsız denetim yerine geçmez.
-- Bu kayıt yalnızca teknik inceleme ve doğrulama kanıtını günceller; Aşama 5'in resmî kapanış kararı ve Aşama 6'ya geçiş kullanıcı onayına bağlıdır.
+- Bu kayıt yalnızca teknik inceleme ve doğrulama kanıtını günceller; ZÇ-05'in resmî kapanış kararı ve ZÇ-06'ya geçiş kullanıcı onayına bağlıdır.
 
 ---
 
 # 5. Kaynak belge: `docs/architecture/stage-6-event-based-time-skip-plan.md`
 
-# Aşama 6 — Olay Tabanlı Zaman Atlaması Geliştirme Planı
+# ZÇ-06 — Olay Tabanlı Zaman Atlaması Geliştirme Planı
 
 - Durum: Plan
 - Tarih: 2026-12-01
 - Depo: trippes/eldoria_c-
 - Hedef dal: feature/world-time-core
-- Ön koşullar: Aşama 1–5 teknik kabulü ve Aşama 5 kullanıcı kapanış onayı
+- Ön koşullar: ZÇ-01–5 teknik kabulü ve ZÇ-05 kullanıcı kapanış onayı
 - Dayanaklar:
   - [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](../decisions/ADR-0005-world-time-and-action-time.md)
   - [ADR-0006 — Geliştirme Aşamaları Yönetimi ve Dünya Zamanı Değişmezleri](../decisions/ADR-0006-development-stage-governance-and-core-invariants.md)
   - [Dünya Zamanı Çekirdeği — Teknik Tasarım](world-time-core-complete.md#1-kaynak-belge-docsarchitectureworld-time-core-designmd)
-  - [Aşama 4 — Zamanlanmış Olay Sistemi Kabul Kaydı](world-time-core-complete.md#2-kaynak-belge-docsarchitecturestage-4-scheduled-events-acceptancemd)
-  - [Aşama 5 — Dünya Takvimi Uygulama ve Kabul Kaydı](world-time-core-complete.md#4-kaynak-belge-docsarchitecturestage-5-world-calendar-acceptancemd)
+  - [ZÇ-04 — Zamanlanmış Olay Sistemi Kabul Kaydı](world-time-core-complete.md#2-kaynak-belge-docsarchitecturestage-4-scheduled-events-acceptancemd)
+  - [ZÇ-05 — Dünya Takvimi Uygulama ve Kabul Kaydı](world-time-core-complete.md#4-kaynak-belge-docsarchitecturestage-5-world-calendar-acceptancemd)
 
 ## 1. Amaç
 
-Aşama 6'nın amacı, açıkça talep edilen bir oyun içi süreyi dünya olaylarını atlamadan ve normal simülasyonla aynı kuralları koruyarak ilerletebilen olay tabanlı zaman atlaması altyapısını oluşturmaktır. Bu altyapı ileride uyku, dinlenme, bekleme ve uygun uzun süreli faaliyetler tarafından kullanılabilir. Bu aşama söz konusu oyun aksiyonlarını veya ActionSystem'i uygulamaz; bunlar Aşama 7 kapsamındadır.
+ZÇ-06'nın amacı, açıkça talep edilen bir oyun içi süreyi dünya olaylarını atlamadan ve normal simülasyonla aynı kuralları koruyarak ilerletebilen olay tabanlı zaman atlaması altyapısını oluşturmaktır. Bu altyapı ileride uyku, dinlenme, bekleme ve uygun uzun süreli faaliyetler tarafından kullanılabilir. Bu aşama söz konusu oyun aksiyonlarını veya ActionSystem'i uygulamaz; bunlar ZÇ-07 kapsamındadır.
 
 Zaman atlaması gerçek zaman beklemesi veya genel amaçlı 2x/4x/8x hız çarpanı değildir. İstenen dünya zamanı aralığı, zamanlanmış olay ve simülasyon sistem sınırlarında işlenir. Yalnızca açıkça kritik olarak sınıflandırılmış olaylar zaman atlamasını keser.
 
-ADR-0006 gereği bu aşama tek ve bütünlüklü geliştirme çalışmasıdır; alt aşamalara bölünmez. Tüm kabul kriterleri tamamlanmadan Aşama 7'ye geçilmez.
+ADR-0006 gereği bu aşama tek ve bütünlüklü geliştirme çalışmasıdır; alt aşamalara bölünmez. Tüm kabul kriterleri tamamlanmadan ZÇ-07'ye geçilmez.
 
 ## 2. Korunacak mevcut durum ve değişmezler
 
-Bu çalışma mevcut uygulamanın üzerine eklenir. Önceki aşamaların dosyaları, testleri, davranışları veya commit geçmişi silinemez, yeniden yazılamaz ya da toplu biçimde geri alınamaz. Başlangıç referansı Aşama 5 kapanış dokümantasyonu commit'i `90286d6f059108b9a354fdbb16ae03f94bc7f2af` ve onun içerdiği uygulama commit'i `77e7aaddee7176b32913caefe132bc24b7198aa5` olacaktır. Uzak dalın gerçek HEAD'i başlangıçta doğrulanmalı; dal bu commit'lerden ilerideyse yeni HEAD korunmalıdır. Bu SHA'lar dalı geriye taşımak veya üzerine yazmak için kullanılamaz.
+Bu çalışma mevcut uygulamanın üzerine eklenir. Önceki aşamaların dosyaları, testleri, davranışları veya commit geçmişi silinemez, yeniden yazılamaz ya da toplu biçimde geri alınamaz. Başlangıç referansı ZÇ-05 kapanış dokümantasyonu commit'i `90286d6f059108b9a354fdbb16ae03f94bc7f2af` ve onun içerdiği uygulama commit'i `77e7aaddee7176b32913caefe132bc24b7198aa5` olacaktır. Uzak dalın gerçek HEAD'i başlangıçta doğrulanmalı; dal bu commit'lerden ilerideyse yeni HEAD korunmalıdır. Bu SHA'lar dalı geriye taşımak veya üzerine yazmak için kullanılamaz.
 
 Bağlayıcı değişmezler:
 1. Her World Instance için tek zaman otoritesi `WorldClock`'tur.
@@ -942,7 +942,7 @@ Aşama kapsamında:
 - İlerleme, tamamlanma, kesilme, iptal ve hata sonuçlarının açık raporlanması.
 - Deterministik testler, dokümantasyon ve dört yapılandırmalı CI.
 
-Aşama 6 ActionSystem'i oluşturmaz. Zaman atlama isteği, Aşama 7'deki aksiyon sisteminin kullanabileceği bağımsız çekirdek API olarak tasarlanır.
+ZÇ-06 ActionSystem'i oluşturmaz. Zaman atlama isteği, ZÇ-07'deki aksiyon sisteminin kullanabileceği bağımsız çekirdek API olarak tasarlanır.
 
 ## 4. İstek ve hedef tick hesabı
 
@@ -972,7 +972,7 @@ Hedef tick'e zamanlanmış olaylar, mevcut pipeline sözleşmesindeki gibi o tic
 
 ### 5.1. Toplu/özet ilerleme güvenliği
 
-ADR-0005 ve teknik tasarım, normal tick yürütmesiyle eşdeğerliği kanıtlanabilen sistemlerde toplu ilerlemeye izin verir. Aşama 6 bu olanağı açık bir sözleşmeye bağlamalıdır:
+ADR-0005 ve teknik tasarım, normal tick yürütmesiyle eşdeğerliği kanıtlanabilen sistemlerde toplu ilerlemeye izin verir. ZÇ-06 bu olanağı açık bir sözleşmeye bağlamalıdır:
 - Sistem aralık bazlı ilerlemeyi açıkça desteklediğini bildirmedikçe güvenli varsayılan tick tick normal yürütmedir.
 - Toplu ilerleme yalnızca aynı başlangıç durumu ve girdilerde normal tick yürütmesiyle aynı gözlemlenebilir sonucu ürettiği testlerle güvence altındaysa kullanılabilir.
 - Toplu ilerleme sırasında scheduler'a bildirilmemiş ara olay üretilemez. Ara olay sınırları önceden bildirilir veya sistem toplu ilerlemeye uygun olmadığını belirtir.
@@ -1007,15 +1007,15 @@ Bir zaman atlaması birden fazla başarılı simülasyon commit'i içerebilir; i
 - Açık çağıran iptali güvenli tick/segment commit sınırında uygulanabilir.
 - İptal, daha önce commit edilmiş ilerlemeyi geri almaz.
 - Son başarıyla commit edilmiş tick korunur ve sonuçta raporlanır.
-- Faz hatasında Aşama 4 scheduler checkpoint/rollback sözleşmesi uygulanır.
+- Faz hatasında ZÇ-04 scheduler checkpoint/rollback sözleşmesi uygulanır.
 - Commit hatasında SimulationRuntime fail-stop kalır; otomatik retry yapılmaz.
 - Denetleyici hata sonrasında saati ilerletmez veya başarısız segmenti kendiliğinden tekrar yürütmez.
 - Sonuç; hedef tick, son başarılı tick, durma nedeni ve hata bilgisini ayırt eder.
 - İptal, kritik olay ve teknik hata ayrı sonuç türleridir.
 
-## 8. Aşama 7 ve 8 ile sınırlar
+## 8. ZÇ-07 ve 8 ile sınırlar
 
-Aşama 6'da yapılmayacaklar:
+ZÇ-06'da yapılmayacaklar:
 - ActionSystem ve oyuncu/NPC aksiyon yaşam döngüsü.
 - Uyku, dinlenme, bekleme veya üretim aksiyonlarının oyun kuralı uygulamaları.
 - NPC, savaş, sağlık, ekonomi, tarım, ekoloji veya fraksiyon sistemleri.
@@ -1024,7 +1024,7 @@ Aşama 6'da yapılmayacaklar:
 - UI, animasyon, ses, bildirim veya SDL3 entegrasyonu.
 - Genel hız çarpanı ve offline ilerleme.
 
-Aşama 7, ActionSystem'in bu aşamanın zaman atlama sözleşmesini kullanmasını; Aşama 8 ise persistence sorumluluklarını ele alacaktır.
+ZÇ-07, ActionSystem'in bu aşamanın zaman atlama sözleşmesini kullanmasını; ZÇ-08 ise persistence sorumluluklarını ele alacaktır.
 
 ## 9. Test stratejisi
 
@@ -1049,7 +1049,7 @@ En az şu senaryolar doğrulanmalıdır:
 
 ## 10. Dokümantasyon ve CI
 
-Gerekli belgeler en az şu konuları açıklamalıdır: istek/sonuç veri sözleşmesi; TimeSkipController/SimulationRuntime sınırı; olay segmentleme algoritması; kritik olay sınıflandırması; toplu ilerleme eşdeğerliği ve fallback; iptal/kısmi ilerleme/rollback/fail-stop; normal yürütme eşdeğerlik testleri; Aşama 7/8 kapsam sınırları.
+Gerekli belgeler en az şu konuları açıklamalıdır: istek/sonuç veri sözleşmesi; TimeSkipController/SimulationRuntime sınırı; olay segmentleme algoritması; kritik olay sınıflandırması; toplu ilerleme eşdeğerliği ve fallback; iptal/kısmi ilerleme/rollback/fail-stop; normal yürütme eşdeğerlik testleri; ZÇ-07/8 kapsam sınırları.
 
 Zorunlu CI matrisi:
 - Ubuntu Linux — Debug
@@ -1059,9 +1059,9 @@ Zorunlu CI matrisi:
 
 Dört yapılandırmada CMake configure, build, CTest ve mevcut kalite kontrolleri başarılı olmalıdır. Önceki aşamaların testleri korunmalı ve çalıştırılmalıdır.
 
-## 11. Aşama 6 kabul ölçütleri
+## 11. ZÇ-06 kabul ölçütleri
 
-Aşama 6 ancak aşağıdakilerin tamamı sağlandığında teknik olarak tamamlanmış sayılır:
+ZÇ-06 ancak aşağıdakilerin tamamı sağlandığında teknik olarak tamamlanmış sayılır:
 1. Zaman atlama isteği ve sonuç veri sözleşmeleri uygulanmıştır.
 2. Hedef tick hesabı 60 Hz ölçeğine uygun ve taşma güvenlidir.
 3. Zaman atlaması yalnızca SimulationRuntime üzerinden yürütülür; WorldClock'a doğrudan hedef tick yazılmaz.
@@ -1082,30 +1082,30 @@ Aşama 6 ancak aşağıdakilerin tamamı sağlandığında teknik olarak tamamla
 18. Teknik kabul kaydı commit, test/CI kanıtı, kapsam dışı maddeler ve açık sorunları içerir.
 19. Bağımsız denetim sonucu ayrı kaydedilir; yapılmadıysa yapılmış gibi sunulmaz.
 
-**Çıkış kapısı:** Normal simülasyon ve zaman atlaması aynı olay/sistem kurallarıyla aynı başlangıç ve girdilerde aynı sonucu üretir. Zaman atlaması yalnızca hedefe ulaştığında veya açıkça kritik olayla karşılaştığında durur. Tüm kabul ölçütleri tamamlanmadan Aşama 7 başlatılamaz.
+**Çıkış kapısı:** Normal simülasyon ve zaman atlaması aynı olay/sistem kurallarıyla aynı başlangıç ve girdilerde aynı sonucu üretir. Zaman atlaması yalnızca hedefe ulaştığında veya açıkça kritik olayla karşılaştığında durur. Tüm kabul ölçütleri tamamlanmadan ZÇ-07 başlatılamaz.
 
 ## 12. Geliştirme başlangıç kontrol listesi
 
 - [ ] Aktif dalın `feature/world-time-core` olduğu doğrulanır.
 - [ ] Uzak dal HEAD'i ve çalışma ağacının durumu raporlanır.
 - [ ] `main` dalına geçilmez ve `main` üzerinde değişiklik yapılmaz.
-- [ ] Aşama 5 kapanış commit'leri ve sonradan eklenmiş bütün değişiklikler korunur.
-- [ ] Aşama 4 scheduler ve pipeline entegrasyonu yeniden incelenir.
+- [ ] ZÇ-05 kapanış commit'leri ve sonradan eklenmiş bütün değişiklikler korunur.
+- [ ] ZÇ-04 scheduler ve pipeline entegrasyonu yeniden incelenir.
 - [ ] Mevcut testler ve CI tabanı doğrulanır.
 - [ ] Tasarımın ADR-0005/ADR-0006 ile çelişmediği gösterilir.
-- [ ] Uygulama, test, dokümantasyon ve CI tek bütünlüklü Aşama 6 çalışması olarak yürütülür.
+- [ ] Uygulama, test, dokümantasyon ve CI tek bütünlüklü ZÇ-06 çalışması olarak yürütülür.
 
-Bu belge yalnızca Aşama 6 planıdır; uygulama, kod değişikliği veya Aşama 6'nın başlatıldığı anlamına gelmez.
+Bu belge yalnızca ZÇ-06 planıdır; uygulama, kod değişikliği veya ZÇ-06'nın başlatıldığı anlamına gelmez.
 
 ---
 
 # 6. Kaynak belge: `docs/architecture/stage-6-event-based-time-skip-design.md`
 
-# Aşama 6 — Olay Tabanlı Zaman Atlaması Teknik Tasarımı
+# ZÇ-06 — Olay Tabanlı Zaman Atlaması Teknik Tasarımı
 
 - Durum: Uygulama tasarımı
 - Dal: `feature/world-time-core`
-- İlgili plan: [Aşama 6 geliştirme planı](world-time-core-complete.md#5-kaynak-belge-docsarchitecturestage-6-event-based-time-skip-planmd)
+- İlgili plan: [ZÇ-06 geliştirme planı](world-time-core-complete.md#5-kaynak-belge-docsarchitecturestage-6-event-based-time-skip-planmd)
 - İlgili kararlar: ADR-0005 ve ADR-0006
 
 ## 1. Veri sözleşmeleri
@@ -1142,13 +1142,13 @@ Bu aşamada toplu ilerleme uygulanmaz. Her simülasyon sistemi mevcut pipeline'd
 
 ## 7. Aşama sınırları
 
-Aşama 7'ye bırakılanlar: ActionSystem, oyuncu/NPC faaliyet yaşam döngüsü, uyku/dinlenme/bekleme aksiyonları ve aksiyon kaynaklı zaman atlama istekleri. Aşama 8'e bırakılanlar: TimeSkipRequest/Result persistence, devam eden atlama kaydı, save/load, migration ve yükleme sonrası idempotency. Bu aşamada savaş, sağlık, NPC tehlike kaynakları, UI, SDL3, offline ilerleme ve genel hız çarpanı yoktur.
+ZÇ-07'ye bırakılanlar: ActionSystem, oyuncu/NPC faaliyet yaşam döngüsü, uyku/dinlenme/bekleme aksiyonları ve aksiyon kaynaklı zaman atlama istekleri. ZÇ-08'e bırakılanlar: TimeSkipRequest/Result persistence, devam eden atlama kaydı, save/load, migration ve yükleme sonrası idempotency. Bu aşamada savaş, sağlık, NPC tehlike kaynakları, UI, SDL3, offline ilerleme ve genel hız çarpanı yoktur.
 
 ---
 
 # 7. Kaynak belge: `docs/architecture/stage-6-event-based-time-skip-acceptance.md`
 
-# Aşama 6 — Olay Tabanlı Zaman Atlaması Teknik Kabul Kaydı
+# ZÇ-06 — Olay Tabanlı Zaman Atlaması Teknik Kabul Kaydı
 
 - Durum: **Teknik uygulama, denetim bulgusu düzeltmeleri ve zorunlu CI doğrulaması tamamlandı; bağımsız ayrı reviewer bulunamadı; resmî aşama kapanışı kullanıcı onayı bekliyor.**
 - Tarih: 2026-12-01
@@ -1176,7 +1176,7 @@ Güncellenen dosyalar:
 - `CMakeLists.txt`
 - `tests/CMakeLists.txt`
 
-ADR-0005, ADR-0006, Aşama 4 kabul kaydı, Aşama 5 planı/kabul kaydı ve Aşama 6 bağlayıcı planı değiştirilmedi. Önceki aşamalara ait dosya silinmedi; plan HEAD'inden itibaren karşılaştırmada silinmiş dosya bulunmuyor.
+ADR-0005, ADR-0006, ZÇ-04 kabul kaydı, ZÇ-05 planı/kabul kaydı ve ZÇ-06 bağlayıcı planı değiştirilmedi. Önceki aşamalara ait dosya silinmedi; plan HEAD'inden itibaren karşılaştırmada silinmiş dosya bulunmuyor.
 
 ## 2. Mimari ve uygulama kararları
 
@@ -1267,41 +1267,41 @@ Superpowers `requesting-code-review`, `systematic-debugging`, `test-driven-devel
 
 İncelemede bulunan ve giderilen test/semantik bulguları bu kaydın CI bölümünde belirtilmiştir. Son uygulama CI'sinde engelleyici derleme veya test hatası yoktur.
 
-**Bağımsız denetim sınırı:** Superpowers becerileri erişilebilirdi; ancak bu oturumun araç yüzeyinde ayrı reviewer subagent dispatch özelliği bulunmadığından bağımsız reviewer çalıştırılamadı. Yapılan inceleme Superpowers rehberli aynı-oturum kod incelemesidir; bağımsız denetim veya ayrı ajan onayı olarak sunulmaz. Ayrıntılı bulgular [Aşama 6 teknik inceleme raporunda](world-time-core-complete.md#8-kaynak-belge-docsarchitecturestage-6-technical-reviewmd) kayıtlıdır.
+**Bağımsız denetim sınırı:** Superpowers becerileri erişilebilirdi; ancak bu oturumun araç yüzeyinde ayrı reviewer subagent dispatch özelliği bulunmadığından bağımsız reviewer çalıştırılamadı. Yapılan inceleme Superpowers rehberli aynı-oturum kod incelemesidir; bağımsız denetim veya ayrı ajan onayı olarak sunulmaz. Ayrıntılı bulgular [ZÇ-06 teknik inceleme raporunda](world-time-core-complete.md#8-kaynak-belge-docsarchitecturestage-6-technical-reviewmd) kayıtlıdır.
 
 ## 7. Açık sınırlar ve kapsam dışı konular
 
 - Toplu ilerleme uygulanmadı. Uzun zaman atlamaları tick-by-tick yürütüldüğünden büyük aralıklar CPU açısından pahalı olabilir; eşdeğerlik kanıtlanmadan hızlı yol eklenmeyecektir.
 - API bu aşamada senkron çalışır; UI/frame-budget entegrasyonu bu aşamanın kapsamı değildir.
 - Gerçek savaş, sağlık, NPC, oyuncu tehlikesi veya kritik oyun olayı kaynakları eklenmedi. Yalnızca genişletilebilir sınıflandırma sözleşmesi sağlandı.
-- ActionSystem, uyku/dinlenme/bekleme ve faaliyet oyun kuralları Aşama 7 kapsamındadır.
-- Save/load, persistence, migration ve devam eden atlama isteğinin saklanması Aşama 8 kapsamındadır.
+- ActionSystem, uyku/dinlenme/bekleme ve faaliyet oyun kuralları ZÇ-07 kapsamındadır.
+- Save/load, persistence, migration ve devam eden atlama isteğinin saklanması ZÇ-08 kapsamındadır.
 - SDL3, UI, ses, bildirim, offline ilerleme ve genel hız çarpanı eklenmedi.
 - Bu çalışma ortamında yerel depo checkout'u/yerel çalışma ağacı görünür değildi. Bu nedenle kullanıcının makinesindeki commit edilmemiş yerel dosyalar için `git status` doğrulaması yapılamadı. Uzak GitHub dalı ve commit geçmişi doğrulandı.
 
 ## 8. Nihai teknik değerlendirme
 
-Aşama 6'nın uygulama kapsamı, 29 yeni test, önceki 98 testin korunması, dokümantasyon ve dört zorunlu CI yapılandırması tamamlandı. Son kod/test commit'i dört yapılandırmada 127/127 test ile doğrulandı. İncelemede tespit edilen carry kaybı ve pending event payload test kapsamı bulguları giderildi.
+ZÇ-06'nın uygulama kapsamı, 29 yeni test, önceki 98 testin korunması, dokümantasyon ve dört zorunlu CI yapılandırması tamamlandı. Son kod/test commit'i dört yapılandırmada 127/127 test ile doğrulandı. İncelemede tespit edilen carry kaybı ve pending event payload test kapsamı bulguları giderildi.
 
 Teknik uygulama sonucu: **başarılı**.
 Bağımsız ayrı reviewer sonucu: **çalıştırılamadı; bu nedenle bağımsız denetim iddiası yok**.
 Superpowers rehberli teknik inceleme sonucu: **iki bulgu giderildi; açık kritik/önemli bulgu kalmadı**.
 Resmî aşama kapanışı: **kullanıcı onayı bekliyor**.
 
-Bu kayıt teknik uygulama ve doğrulama kanıtıdır. Aşama 6'nın resmî kapanışı kullanıcı onayı olmadan yapılmayacak; Aşama 7 başlatılmayacaktır.
+Bu kayıt teknik uygulama ve doğrulama kanıtıdır. ZÇ-06'nın resmî kapanışı kullanıcı onayı olmadan yapılmayacak; ZÇ-07 başlatılmayacaktır.
 
 ---
 
 # 8. Kaynak belge: `docs/architecture/stage-6-technical-review.md`
 
-# Aşama 6 — Teknik Kod İncelemesi
+# ZÇ-06 — Teknik Kod İncelemesi
 
 - Depo: `trippes/eldoria_c-`
 - Dal: `feature/world-time-core`
 - İnceleme başlangıç noktası: `8d1a973ca6ce80e0f7de454c44e8be5b706afd2a`
 - Son kod/test commit'i: `b4f5be2228052e73adc579803cb45f1d0076af0e`
 - İnceleme tarihi: 2026-12-01
-- Kapsam: Aşama 6 planı, ADR-0005/0006, zaman çekirdeği tasarımı, Aşama 4 scheduler/pipeline, Aşama 5 takvim sahipliği, TimeSkipController, Runtime entegrasyonu, Catch2 testleri ve CMake/CTest yapılandırması.
+- Kapsam: ZÇ-06 planı, ADR-0005/0006, zaman çekirdeği tasarımı, ZÇ-04 scheduler/pipeline, ZÇ-05 takvim sahipliği, TimeSkipController, Runtime entegrasyonu, Catch2 testleri ve CMake/CTest yapılandırması.
 
 ## 1. İnceleme yöntemi ve araç sınırı
 
@@ -1364,8 +1364,8 @@ Context7 ile resmi dokümantasyon çapraz kontrolü:
 
 ## 5. İnceleme dışında bırakılan davranışlar
 
-- ActionSystem, uyku/dinlenme/bekleme oyun kuralları: Aşama 7.
-- Save/load, persistence, migration: Aşama 8.
+- ActionSystem, uyku/dinlenme/bekleme oyun kuralları: ZÇ-07.
+- Save/load, persistence, migration: ZÇ-08.
 - Gerçek savaş/sağlık/NPC/tehlike olay kaynakları: bu aşamanın kapsamı dışında.
 - UI, SDL3, ses, bildirim, offline ilerleme ve genel hız çarpanı: bu aşamanın kapsamı dışında.
 - Çoklu iş parçacığı: çekirdek scheduler/pipeline tasarımı tek iş parçacıklı.
@@ -1382,32 +1382,32 @@ Bu incelemede bir önemli davranış hatası ve bir küçük test kapsamı eksi�
 
 # 9. Kaynak belge: `docs/architecture/stage-7-action-time-infrastructure-plan.md`
 
-# Aşama 7 — Aksiyon Zaman Altyapısı Genel Geliştirme Planı
+# ZÇ-07 — Aksiyon Zaman Altyapısı Genel Geliştirme Planı
 
 - Durum: Plan
 - Tarih: 2026-12-01
 - Depo: `trippes/eldoria_c-`
 - Hedef dal: `feature/world-time-core`
 - Plan başlangıç HEAD'i: `c1ee3dc9f9708be479b5f5b9b09c72e4940966e3`
-- Ön koşullar: Aşama 1–6'nın teknik kabulü ve Aşama 6'nın kullanıcı tarafından resmen kapatılmış olması
+- Ön koşullar: ZÇ-01–6'nın teknik kabulü ve ZÇ-06'nın kullanıcı tarafından resmen kapatılmış olması
 - Dayanaklar:
   - [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](../decisions/ADR-0005-world-time-and-action-time.md)
   - [ADR-0006 — Geliştirme Aşamaları Yönetimi ve Dünya Zamanı Değişmezleri](../decisions/ADR-0006-development-stage-governance-and-core-invariants.md)
   - [Dünya Zamanı Çekirdeği — Teknik Tasarım](world-time-core-complete.md#1-kaynak-belge-docsarchitectureworld-time-core-designmd)
-  - [Aşama 6 — Olay Tabanlı Zaman Atlaması Teknik Tasarımı](world-time-core-complete.md#6-kaynak-belge-docsarchitecturestage-6-event-based-time-skip-designmd)
-  - [Aşama 6 — Olay Tabanlı Zaman Atlaması Teknik Kabul Kaydı](world-time-core-complete.md#7-kaynak-belge-docsarchitecturestage-6-event-based-time-skip-acceptancemd)
+  - [ZÇ-06 — Olay Tabanlı Zaman Atlaması Teknik Tasarımı](world-time-core-complete.md#6-kaynak-belge-docsarchitecturestage-6-event-based-time-skip-designmd)
+  - [ZÇ-06 — Olay Tabanlı Zaman Atlaması Teknik Kabul Kaydı](world-time-core-complete.md#7-kaynak-belge-docsarchitecturestage-6-event-based-time-skip-acceptancemd)
 
 ## 1. Amaç
 
-Aşama 7'nin amacı, oyuncu ve NPC'lerin süreye bağlı faaliyetlerini aynı dünya zamanı üzerinde yöneten ortak, deterministik ve test edilebilir bir **ActionSystem** altyapısı oluşturmaktır.
+ZÇ-07'nin amacı, oyuncu ve NPC'lerin süreye bağlı faaliyetlerini aynı dünya zamanı üzerinde yöneten ortak, deterministik ve test edilebilir bir **ActionSystem** altyapısı oluşturmaktır.
 
 Aksiyonlar kendi saatlerini oluşturmaz ve WorldClock'u ilerletmez. Her aksiyon, ilgili World Instance'ın mevcut WorldClock değerine ve SimulationRuntime tarafından commit edilen tick akışına bağlıdır. Aksiyonların ilerlemesi, tamamlanması, kesilmesi ve iptali normal simülasyonun mevcut pipeline sözleşmesi içinde gerçekleşir.
 
-Aşama 6'da tamamlanan TimeSkipController, aksiyonların talep ettiği sürelerin olayları atlamadan ilerletilmesi için kullanılabilir. ActionSystem zaman atlamasını kendi başına yürütmez; zaman atlama isteği üst seviye koordinasyon üzerinden mevcut TimeSkipController'a iletilir. Zaman atlaması sırasında da aksiyonlar aynı pipeline'ın aynı aksiyon fazında ilerler.
+ZÇ-06'da tamamlanan TimeSkipController, aksiyonların talep ettiği sürelerin olayları atlamadan ilerletilmesi için kullanılabilir. ActionSystem zaman atlamasını kendi başına yürütmez; zaman atlama isteği üst seviye koordinasyon üzerinden mevcut TimeSkipController'a iletilir. Zaman atlaması sırasında da aksiyonlar aynı pipeline'ın aynı aksiyon fazında ilerler.
 
 Bu aşama; uyku, dinlenme, bekleme, üretim, toplama, işçilik veya başka belirli oyun faaliyetlerinin oyun kurallarını ve kullanıcı arayüzlerini uygulamaz. Öncelikle bu tür faaliyetlerin daha sonra güvenle kurulabileceği altyapı sözleşmesini sağlar.
 
-ADR-0006 gereği Aşama 7 tek ve bütünlüklü geliştirme çalışmasıdır; alt aşamalara bölünmez. Bütün kabul ölçütleri tamamlanmadan Aşama 8'e geçilmez.
+ADR-0006 gereği ZÇ-07 tek ve bütünlüklü geliştirme çalışmasıdır; alt aşamalara bölünmez. Bütün kabul ölçütleri tamamlanmadan ZÇ-08'e geçilmez.
 
 ## 2. Korunacak mevcut durum ve değişmezler
 
@@ -1449,7 +1449,7 @@ Bu kurallarla çelişen bir gereksinim ortaya çıkarsa kodlamadan önce çeliş
 - Aksiyonların `actions_and_activities` pipeline fazına deterministik entegrasyonu.
 - Zamanlanmış olaylar ve post-simulation event fazlarıyla kontrollü etkileşim.
 - Kritik olayların çalışan aksiyonlara etkisini yöneten açık kesilme politikası.
-- Aksiyonların Aşama 6 TimeSkipController ile aynı simülasyon kurallarına göre ilerlemesi.
+- Aksiyonların ZÇ-06 TimeSkipController ile aynı simülasyon kurallarına göre ilerlemesi.
 - Uzun süreli aksiyonların zaman atlama isteğini üst seviye koordinasyona bildirebilmesi.
 - Faz hatasında rollback; commit hatasında fail-stop ve otomatik tekrar etmeme davranışı.
 - Kontrollü tick kullanan birim, entegrasyon, deterministik ve regresyon testleri.
@@ -1464,10 +1464,10 @@ Bu kurallarla çelişen bir gereksinim ortaya çıkarsa kodlamadan önce çeliş
 - Gerçek hareket/animasyon sistemi ve fizik.
 - Savaş, sağlık, açlık, susuzluk, yaralanma ve tehlike sistemleri.
 - UI, HUD, bildirim, ses, input cihazı ve SDL3 entegrasyonu.
-- Save/load, persistence, migration ve kayıt sürümü entegrasyonu (Aşama 8).
+- Save/load, persistence, migration ve kayıt sürümü entegrasyonu (ZÇ-08).
 - Offline ilerleme, genel 2x/4x/8x hız çarpanı veya gerçek zaman beklemesi.
 - Çok iş parçacıklı ActionSystem yürütmesi.
-- Aşama 6'nın toplu ilerleme optimizasyonunu yeniden açmak veya tick-by-tick eşdeğerlik kuralını değiştirmek.
+- ZÇ-06'nın toplu ilerleme optimizasyonunu yeniden açmak veya tick-by-tick eşdeğerlik kuralını değiştirmek.
 
 ## 4. Mimari yerleşim ve sorumluluklar
 
@@ -1529,7 +1529,7 @@ ActionSystem entegrasyonu, pipeline'a kaydedilen sistem callback'leri ve/veya me
 
 ### 5.1 Sabit süreli aksiyon
 
-Sabit süreli aksiyon, başlangıç WorldTick'i ve hedef WorldTick'i ile temsil edilir. Süre saniye/dakika/saat gibi üst seviye birimden veriliyorsa dönüşüm Aşama 6'daki 60 Hz tamsayı aritmetiği ve taşma denetimiyle uyumlu olmalıdır.
+Sabit süreli aksiyon, başlangıç WorldTick'i ve hedef WorldTick'i ile temsil edilir. Süre saniye/dakika/saat gibi üst seviye birimden veriliyorsa dönüşüm ZÇ-06'daki 60 Hz tamsayı aritmetiği ve taşma denetimiyle uyumlu olmalıdır.
 
 Teknik tasarım şu sınır semantiğini kesinleştirmelidir:
 - Aksiyonun hangi pipeline sınırında kabul edildiği,
@@ -1581,7 +1581,7 @@ Teknik tasarımda en az şu kararlar verilip belgelenmelidir:
 
 Kritik olayların zaman atlamasını kesme politikası değişmez. Aksiyon kesilme politikası ise olayın kritiklik kararından ayrı ve açık bir ActionInterruptionPolicy üzerinden tanımlanmalıdır. Her kritik olay her aksiyonu otomatik olarak iptal etmek zorunda değildir; fakat sonuç deterministik olmalı ve zaman atlaması kesildiğinde çalışan aksiyonun durumu belirsiz kalmamalıdır.
 
-## 7. Aşama 6 TimeSkipController entegrasyonu
+## 7. ZÇ-06 TimeSkipController entegrasyonu
 
 Aksiyonlar zaman atlamasını doğrudan gerçekleştirmez. Aksiyon veya üst seviye koordinatör bir hedef süre geçirilmesini talep ettiğinde mevcut `TimeSkipController` kullanılır.
 
@@ -1593,7 +1593,7 @@ Aksiyonlar zaman atlamasını doğrudan gerçekleştirmez. Aksiyon veya üst sev
 - İptal, daha önce commit edilmiş aksiyon ilerlemesini geri almaz; yalnızca güvenli commit sınırında durur.
 - Aksiyonların normal yürütme ve zaman atlaması sonuçları aynı başlangıç durumu/girdilerde gözlemlenebilir biçimde eşdeğer olmalıdır.
 
-Aşama 6'nın mevcut tick-by-tick güvenli yürütme yaklaşımı korunur. ActionSystem'in toplu ilerleme optimizasyonu bu aşamanın hedefi değildir.
+ZÇ-06'nın mevcut tick-by-tick güvenli yürütme yaklaşımı korunur. ActionSystem'in toplu ilerleme optimizasyonu bu aşamanın hedefi değildir.
 
 ## 8. Hata, transaction ve sahiplik güvenliği
 
@@ -1667,7 +1667,7 @@ Testler gerçek `sleep`, sistem saati veya render FPS kullanmaz; kontrollü Tick
 
 ## 11. Dokümantasyon teslimleri
 
-Aşama 7 uygulama çalışmasında şu belgeler teslim edilmelidir:
+ZÇ-07 uygulama çalışmasında şu belgeler teslim edilmelidir:
 
 - `docs/architecture/stage-7-action-time-design.md`: sınıf/sorumluluk sınırları, veri sözleşmeleri, lifecycle diyagramı, tick sınırı semantiği, concurrency/channel politikası, interruption ve TimeSkip entegrasyonu.
 - `docs/architecture/stage-7-action-time-acceptance.md`: gerçek uygulama dosyaları, commit'ler, test sayıları, CI run bağlantıları, kabul ölçütleri ve açık kalan maddeler.
@@ -1688,9 +1688,9 @@ Aşağıdaki dört yapılandırmada CMake configure, build ve CTest başarılı 
 
 Bağımsız denetim ayrı kaydedilir. Reviewer aracı/ayrı reviewer bulunamazsa bu durum açıkça belirtilir; aynı-oturum incelemesi bağımsız denetim diye sunulamaz.
 
-## 13. Aşama 7 kabul ölçütleri
+## 13. ZÇ-07 kabul ölçütleri
 
-Aşama 7 ancak aşağıdakilerin tamamı sağlandığında teknik olarak kabul edilebilir:
+ZÇ-07 ancak aşağıdakilerin tamamı sağlandığında teknik olarak kabul edilebilir:
 
 1. Oyuncu ve NPC aynı ActionSystem API ve lifecycle sözleşmesini kullanır.
 2. ActionSystem World Instance kapsamındadır ve başka instance'lardan izole çalışır.
@@ -1711,17 +1711,17 @@ Aşama 7 ancak aşağıdakilerin tamamı sağlandığında teknik olarak kabul e
 
 ## 14. Aşama sınırı ve sonraki adım
 
-Aşama 7'nin tamamlanması, ActionSystem altyapısının kullanılabilir olduğunu gösterir; belirli oyun aksiyonlarının (uyku, dinlenme, üretim, toplama, inşa vb.) oyun davranışlarının tamamlandığı anlamına gelmez.
+ZÇ-07'nin tamamlanması, ActionSystem altyapısının kullanılabilir olduğunu gösterir; belirli oyun aksiyonlarının (uyku, dinlenme, üretim, toplama, inşa vb.) oyun davranışlarının tamamlandığı anlamına gelmez.
 
-Aşama 8 — Kayıt/Yükleme Entegrasyonu, ancak Aşama 7'nin bütün kabul ölçütleri karşılanıp kullanıcı tarafından resmen kapatılmasından sonra başlayabilir. Aşama 8, WorldClock/takvim referansları yanında devam eden ActionInstance'ları, aksiyon kimlik/sequence üreticilerini, bekleyen olayları ve gerekli RNG devam durumunu sürümlü biçimde saklama/yükleme sorumluluğunu alacaktır.
+ZÇ-08 — Kayıt/Yükleme Entegrasyonu, ancak ZÇ-07'nin bütün kabul ölçütleri karşılanıp kullanıcı tarafından resmen kapatılmasından sonra başlayabilir. ZÇ-08, WorldClock/takvim referansları yanında devam eden ActionInstance'ları, aksiyon kimlik/sequence üreticilerini, bekleyen olayları ve gerekli RNG devam durumunu sürümlü biçimde saklama/yükleme sorumluluğunu alacaktır.
 
-Bu belge yalnızca Aşama 7'nin genel geliştirme planıdır. Kodlama başlatmaz, aşamayı uygulandı veya kabul edildi olarak işaretlemez ve Aşama 8'e geçiş yetkisi vermez.
+Bu belge yalnızca ZÇ-07'nin genel geliştirme planıdır. Kodlama başlatmaz, aşamayı uygulandı veya kabul edildi olarak işaretlemez ve ZÇ-08'e geçiş yetkisi vermez.
 
 ---
 
 # 10. Kaynak belge: `docs/architecture/stage-7-action-time-design.md`
 
-# Aşama 7 — Aksiyon Zaman Altyapısı Teknik Tasarımı
+# ZÇ-07 — Aksiyon Zaman Altyapısı Teknik Tasarımı
 
 - Durum: Uygulama tasarımı
 - Tarih: 2026-12-01
@@ -1832,13 +1832,13 @@ Sabit süreli accepted/running aksiyonların en erken hedef tick'i `ActionSystem
 
 ## Açık kapsam sınırı
 
-ActionTerminalEvent outbox bu aşamada in-memory bildirim sınırıdır; save/load ve outbox persistence Aşama 8 kapsamındadır. Outbox tüketicisinin event'i scheduler'a yönlendirmesi gerekir; ActionSystem UI, ses, ödül veya dış sistem yan etkisi üretmez. Değişken callback'in deterministikliği ve yakaladığı bağımlılıkların yaşam süresi API sözleşmesidir; statik olarak garanti edilemez.
+ActionTerminalEvent outbox bu aşamada in-memory bildirim sınırıdır; save/load ve outbox persistence ZÇ-08 kapsamındadır. Outbox tüketicisinin event'i scheduler'a yönlendirmesi gerekir; ActionSystem UI, ses, ödül veya dış sistem yan etkisi üretmez. Değişken callback'in deterministikliği ve yakaladığı bağımlılıkların yaşam süresi API sözleşmesidir; statik olarak garanti edilemez.
 
 ---
 
 # 11. Kaynak belge: `docs/architecture/stage-7-action-time-acceptance.md`
 
-# Aşama 7 — Aksiyon Zaman Altyapısı Teknik Kabul Kaydı
+# ZÇ-07 — Aksiyon Zaman Altyapısı Teknik Kabul Kaydı
 
 - Depo: `trippes/eldoria_c-`
 - Çalışma dalı: `feature/world-time-core`
@@ -1847,11 +1847,11 @@ ActionTerminalEvent outbox bu aşamada in-memory bildirim sınırıdır; save/lo
 - Plan başlangıç commit'inden bu kod/test commit'ine kadar 30 commit vardır. Teknik tasarımın tick-wide transaction açıklaması daha sonra ayrı bir dokümantasyon commit'i olarak güncellenmiştir; bu belge güncellemesi kaynak kodu değiştirmez.
 - Tarih: 2026-12-01
 - Teknik durum: **Uygulama, otomatik testler, dokümantasyon ve zorunlu CI tamamlandı**
-- Resmî aşama kapanışı: **Kullanıcı tarafından 2026-12-01 tarihinde onaylandı; Aşama 7 resmen kapatıldı**
+- Resmî aşama kapanışı: **Kullanıcı tarafından 2026-12-01 tarihinde onaylandı; ZÇ-07 resmen kapatıldı**
 
 ## 1. Sonuç
 
-Aşama 7'nin ActionSystem altyapısı, Aşama 1–6 zaman çekirdeğini değiştirmeden mevcut WorldClock, SimulationRuntime, SimulationPipeline, ScheduledEventPipeline ve TimeSkipController sözleşmeleri üzerine eklendi.
+ZÇ-07'nin ActionSystem altyapısı, ZÇ-01–6 zaman çekirdeğini değiştirmeden mevcut WorldClock, SimulationRuntime, SimulationPipeline, ScheduledEventPipeline ve TimeSkipController sözleşmeleri üzerine eklendi.
 
 ActionSystem her WorldInstance için tek örnekle sınırlandırıldı. ActionSystem kendi saatini üretmez ve WorldClock'u ilerletemez. Tick ilerlemesi yalnızca SimulationRuntime tarafından, mevcut yedi fazlı pipeline üzerinden yapılır. Aksiyonlar `actions_and_activities` fazında kararlı sistem kaydı olarak yürütülür.
 
@@ -1895,7 +1895,7 @@ Yeni Catch2 test dosyası: `tests/simulation/action_system_tests.cpp`
 
 36 yeni test; tanım/payload doğrulaması, kimlik güvenliği ve taşma, WorldInstance izolasyonu, tek ActionSystem yaşam döngüsü, sabit/değişken süre sınırları, terminal tekilleştirme, kanal kapasitesi, komut sıralaması, critical interruption, stale actor, callback güvenliği, tick-wide rollback/fail-stop, due-event aksiyon oluşturma tekrarı, commit hatasında aksiyon durumunun geri yüklenmesi, pause, time-skip segment sınırı ve normal/time-skip eşdeğerliğini kapsar.
 
-Aşama 6 kabul kaydındaki 127 test korunmuştur. Yeni 36 test ile toplam CTest sayısı 163'tür. Zaman testleri gerçek sleep, sistem saati veya render FPS kullanmaz.
+ZÇ-06 kabul kaydındaki 127 test korunmuştur. Yeni 36 test ile toplam CTest sayısı 163'tür. Zaman testleri gerçek sleep, sistem saati veya render FPS kullanmaz.
 
 ## 4. Zorunlu CI
 
@@ -1925,7 +1925,7 @@ Tüm dört iş başarılı sonuçlandı. Sonuçlar ilgili commit'in CI kayıtlar
 
 ## 6. Açık sınırlar
 
-- ActionTerminalEvent outbox bellek içidir. Outbox tüketicisi bildirimi bir sonraki uygun scheduler tick'ine yönlendirir. Save/load ve outbox persistence Aşama 8 kapsamındadır.
+- ActionTerminalEvent outbox bellek içidir. Outbox tüketicisi bildirimi bir sonraki uygun scheduler tick'ine yönlendirir. Save/load ve outbox persistence ZÇ-08 kapsamındadır.
 - Değişken progress callback'lerinin deterministik ve dış yan etkisiz olması sözleşmedir; callback'in yakaladığı bağımlılıkların ömrü ActionDefinition/ActionSystem'den uzun olmalıdır.
 - Bu aşama altyapı sağlar; uyku/dinlenme, crafting, kaynak toplama, inşa, savaş/sağlık, NPC AI, ekonomi, UI/HUD ve persistence davranışı eklemez.
 - Uzun süreli aksiyonların en erken sabit hedef tick'i üst seviye koordinatörün TimeSkipRequest kararı için sunulur; ActionSystem kendi başına zaman atlaması başlatmaz.
@@ -1936,26 +1936,26 @@ Tüm dört iş başarılı sonuçlandı. Sonuçlar ilgili commit'in CI kayıtlar
 
 Kullanıcı yerel çalışma ağacında değişiklik olmadığını ve doğru dalda bulunduğunu doğruladı. GitHub bağlantısı uzak dalı doğrulayabildi; yerel checkout HEAD/SHA'sı bu bağlantıdan bağımsız olarak okunmadı.
 
-**Aşama 7 resmen kapatılmıştır.** Kullanıcı, 2026-12-01 tarihinde teknik kabul sonuçlarını onaylamıştır. Bu kapanış yalnızca Aşama 7'yi kapsar; Aşama 8'in planlanması veya başlatılması için ayrıca talimat beklenecektir.
+**ZÇ-07 resmen kapatılmıştır.** Kullanıcı, 2026-12-01 tarihinde teknik kabul sonuçlarını onaylamıştır. Bu kapanış yalnızca ZÇ-07'yi kapsar; ZÇ-08'in planlanması veya başlatılması için ayrıca talimat beklenecektir.
 
 ---
 
 # 12. Kaynak belge: `docs/architecture/stage-8-save-load-plan.md`
 
-# Aşama 8 — Kayıt/Yükleme Entegrasyonu Geliştirme Planı
+# ZÇ-08 — Kayıt/Yükleme Entegrasyonu Geliştirme Planı
 
 - Durum: Plan taslağı
 - Tarih: 2026-12-01
 - Depo: `trippes/eldoria_c-`
 - Zorunlu çalışma dalı: `feature/world-time-core`
-- Ön koşul: Aşama 7 resmen kapalı
+- Ön koşul: ZÇ-07 resmen kapalı
 - İlgili kararlar: ADR-0005, ADR-0006
 
 ## 1. Amaç
 
-Aşama 1–7 boyunca oluşturulan dünya zamanı çekirdeğinin devam ettirilebilir durumunu güvenli, sürümlü ve deterministik biçimde kalıcılaştırmak; yükleme sonrasında aynı World Instance'ın aynı simülasyon durumundan devam etmesini sağlamak.
+ZÇ-01–7 boyunca oluşturulan dünya zamanı çekirdeğinin devam ettirilebilir durumunu güvenli, sürümlü ve deterministik biçimde kalıcılaştırmak; yükleme sonrasında aynı World Instance'ın aynı simülasyon durumundan devam etmesini sağlamak.
 
-Bu aşama genel oyun dünyasının bütün varlıklarını kaydetme aşaması değildir. Mevcut depoda henüz genel World Foundation/entity/population/economy kayıt modeli bulunmadığından, Aşama 8 öncelikle mevcut zaman çekirdeği durumunu ve açıkça kayıt sağlayıcısı olarak kaydedilmiş simülasyon devam durumlarını kapsar. Gelecekteki dünya sistemlerinin aynı sözleşmeye eklenebilmesi için genişletilebilir bir persistence sınırı kurulur.
+Bu aşama genel oyun dünyasının bütün varlıklarını kaydetme aşaması değildir. Mevcut depoda henüz genel World Foundation/entity/population/economy kayıt modeli bulunmadığından, ZÇ-08 öncelikle mevcut zaman çekirdeği durumunu ve açıkça kayıt sağlayıcısı olarak kaydedilmiş simülasyon devam durumlarını kapsar. Gelecekteki dünya sistemlerinin aynı sözleşmeye eklenebilmesi için genişletilebilir bir persistence sınırı kurulur.
 
 ## 2. Bağlayıcı mimari değişmezler
 
@@ -1965,13 +1965,13 @@ Bu aşama genel oyun dünyasının bütün varlıklarını kaydetme aşaması de
 - 60 Hz, carry, critical, C++20, SDL3 bağımsızlığı, Windows/Linux uyumluluğu ve deterministik tek iş parçacıklı yürütme korunur.
 - Save/load, normal simülasyon ve TimeSkipController için alternatif yürütme yolu oluşturmaz.
 - Gerçek zaman/monoton saat sayaçları, render FPS ve oyun kapalıyken geçen süre dünya zamanı olarak kaydedilmez veya yükleme sırasında eklenmez.
-- Aşama 1–7 davranışları geriye dönük regresyon testleriyle korunur.
+- ZÇ-01–7 davranışları geriye dönük regresyon testleriyle korunur.
 
 ## 3. Mevcut depo durumundan çıkan kapsam
 
 Mevcut dal ağacında zaman çekirdeği için WorldClock, WorldInstance, WorldDefinition, WorldCalendar, SimulationRuntime, SimulationScheduler, ScheduledEventPipeline, DeterministicRng, DeterministicStateHasher, TimeSkipController ve ActionSystem bulunuyor. Mevcut ağaçta genel amaçlı SaveGame/serializer/persistence modülü bulunmuyor.
 
-Aşama 8, bu mevcut bileşenlerin kalıcı durum sözleşmelerini ve birleştirilmiş SaveGame akışını eklemelidir. Henüz bulunmayan dünya varlıkları veya oyun sistemleri için sahte/boş veri modelleri üretilmemelidir.
+ZÇ-08, bu mevcut bileşenlerin kalıcı durum sözleşmelerini ve birleştirilmiş SaveGame akışını eklemelidir. Henüz bulunmayan dünya varlıkları veya oyun sistemleri için sahte/boş veri modelleri üretilmemelidir.
 
 ## 4. Kaydedilecek ve yeniden kurulacak durum
 
@@ -2009,7 +2009,7 @@ Aşama 8, bu mevcut bileşenlerin kalıcı durum sözleşmelerini ve birleştiri
 - WorldTick dışında normal simülasyonun devamı için gerçekten gerekli Runtime carry durumu (pending whole ticks ve fractional carry) tasarımda açıkça tanımlanıp korunmalıdır.
 - MonotonicClock örnek değeri ve platform sayaç baseline'ı kaydedilmez. Yükleme sonrasında yeni baseline kurulur; yükleme/uygulama kapalı kalma süresi world time'a eklenmez.
 - Pause ve fail-stop durumlarının kayıt politikası tanımlanır. Faulted Runtime normal oyuna devam edemez; bozuk/faulted snapshot sessizce sağlıklı duruma dönüştürülmez.
-- TimeSkipRequest/TimeSkipResult ve sürmekte olan zaman atlamasının güvenli devam noktası için Aşama 6 sözleşmesi incelenir. Zaman atlaması yalnızca tick commit sınırında duraklatılıp kaydedilebilir; işlem ortası callback/stack durumu serileştirilmez.
+- TimeSkipRequest/TimeSkipResult ve sürmekte olan zaman atlamasının güvenli devam noktası için ZÇ-06 sözleşmesi incelenir. Zaman atlaması yalnızca tick commit sınırında duraklatılıp kaydedilebilir; işlem ortası callback/stack durumu serileştirilmez.
 - Zaman atlaması devam durumu desteklenemiyorsa, save isteği güvenli commit sınırında reddedilmeli veya açıkça tamamlanmış/iptal edilmiş sonuçla sonlandırılmalıdır; sessizce hedefe atlanmaz.
 
 ### 4.5 Deterministik RNG ve kayıt sağlayıcıları
@@ -2128,7 +2128,7 @@ Bu kararlar uygulama sırasında rastgele seçilmemeli; `stage-8-save-load-desig
 
 - Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release zorunlu CI.
 - Gerçek sleep veya sistem saati kullanan zaman testleri yok; kontrollü tick ve fake clock kullanılır.
-- Aşama 1–7 testleri korunur; test silerek/devre dışı bırakarak CI geçirme yasaktır.
+- ZÇ-01–7 testleri korunur; test silerek/devre dışı bırakarak CI geçirme yasaktır.
 - En az bir gerçek dosya fixture'ı her desteklenen format/migration sürümü için round-trip ve compatibility testinde kullanılır.
 
 ## 12. Teslim edilecek dosyalar
@@ -2153,30 +2153,30 @@ Bu kararlar uygulama sırasında rastgele seçilmemeli; `stage-8-save-load-desig
 - GitHub depo incelemesi, uygulama, test, belge ve CI işlerini yürütür.
 - Superpowers/bağımsız reviewer erişilebiliyorsa ayrı denetim yapar; erişilemiyorsa yapılmış gibi raporlanmaz.
 - Aşama teknik olarak tamamlandığında kabul raporu hazırlanır; kullanıcı onayı olmadan resmen kapatılmaz.
-- Aşama 9 veya başka bir sonraki aşamaya kullanıcı onayı olmadan başlanmaz.
+- ZÇ-09 veya başka bir sonraki aşamaya kullanıcı onayı olmadan başlanmaz.
 
 ## 14. Başarı tanımı
 
-Aşama 8; mevcut zaman çekirdeğinin kayıtlı durumunu güvenli sınırda, sürümlü ve deterministik biçimde kaydedip yükleyebildiğinde; bozuk/uyumsuz dosyaları aktif oturumu bozmadan reddettiğinde; migration ve atomik dosya yayımlama davranışı test edildiğinde; Aşama 1–7 regresyonları ile dört platform CI'sı başarılı olduğunda teknik olarak tamamlanmış sayılır. Resmî kapanış ayrıca kullanıcı onayı gerektirir.
+ZÇ-08; mevcut zaman çekirdeğinin kayıtlı durumunu güvenli sınırda, sürümlü ve deterministik biçimde kaydedip yükleyebildiğinde; bozuk/uyumsuz dosyaları aktif oturumu bozmadan reddettiğinde; migration ve atomik dosya yayımlama davranışı test edildiğinde; ZÇ-01–7 regresyonları ile dört platform CI'sı başarılı olduğunda teknik olarak tamamlanmış sayılır. Resmî kapanış ayrıca kullanıcı onayı gerektirir.
 
 ---
 
 # 13. Kaynak belge: `docs/architecture/stage-8-save-load-design.md`
 
-# Aşama 8 — Kayıt/Yükleme Entegrasyonu Teknik Tasarımı
+# ZÇ-08 — Kayıt/Yükleme Entegrasyonu Teknik Tasarımı
 
 - Durum: Uygulama öncesi tasarım kararı
 - Tarih: 2026-12-01
 - Dal: `feature/world-time-core`
-- Temel plan: [Aşama 8 geliştirme planı](world-time-core-complete.md#12-kaynak-belge-docsarchitecturestage-8-save-load-planmd)
+- Temel plan: [ZÇ-08 geliştirme planı](world-time-core-complete.md#12-kaynak-belge-docsarchitecturestage-8-save-load-planmd)
 - İlgili kararlar: ADR-0005 ve ADR-0006
 
 ## 1. Gerçek API incelemesinden çıkan sınırlar
 
-Bu tasarım, mevcut Aşama 1–7 API'lerini temel alır:
+Bu tasarım, mevcut ZÇ-01–7 API'lerini temel alır:
 
 - `WorldInstance` kendi `WorldClock`, `WorldCalendarEpoch` ve `WorldCalendar` nesnelerinin sahibidir. `WorldDefinition` bugün yalnızca `WorldCalendarDefinition` taşır; ayrı bir world ID, world seed veya instance ID API'si yoktur.
-- `WorldCalendarDefinition` kararlı `id` ve `version` taşır. Aşama 8'in dünya tanım referansı bu ikili ve epoch değeridir. API'de bulunmayan seed/algoritma kimliği üretilmez.
+- `WorldCalendarDefinition` kararlı `id` ve `version` taşır. ZÇ-08'in dünya tanım referansı bu ikili ve epoch değeridir. API'de bulunmayan seed/algoritma kimliği üretilmez.
 - `SimulationRuntime` pending whole ticks, fractional tick numerator, pause ve fail-stop durumunu taşır. Monotonic clock pointer'ı ve son örnek platforma/oturuma bağlıdır; bunlar kaydedilmez.
 - `SimulationScheduler` pending/claimed/completed durumlarını, EventId ve stable sequence sayaçlarını, aktif tick/phase ve son commit bilgisini taşır. `ScheduledEventPipeline` tick checkpoint'i varken kayıt alınamaz.
 - `ActionSystem` actor kayıtları, kanal kapasitesi, action instance'ları, komut kuyruğu, terminal outbox ve sayaçları taşır. Tick checkpoint/prepared state kaydedilemez. Definition içindeki `std::function` callback'ler kaydedilmez.
@@ -2307,7 +2307,7 @@ Throwing APIs remain available for internal composition. Non-throwing entry poin
 
 Catch2 v3 testleri gerçek fixture dosyalarıyla format header, checksum, truncation, length limits, future version, duplicate identity, scheduler pending event, ActionSystem lifecycle/command/outbox, RNG continuation, Runtime carry/fault/pause, staging rollback ve atomic replace hata enjeksiyonunu kapsar.
 
-Aşama 1–7 mevcut testleri korunur. Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release zorunludur. Yerel platformda doğrulanamayan bir özellik yalnızca CI başarılarıyla raporlanır; dört işin tamamı yeşil olmadan teknik kabul verilmez.
+ZÇ-01–7 mevcut testleri korunur. Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release zorunludur. Yerel platformda doğrulanamayan bir özellik yalnızca CI başarılarıyla raporlanır; dört işin tamamı yeşil olmadan teknik kabul verilmez.
 
 Bağımsız reviewer/Superpowers erişimi yoksa bu açıkça belirtilir. Context7 dokümantasyon doğrulaması, bağımsız kod incelemesi yerine geçmez.
 
@@ -2315,11 +2315,11 @@ Bağımsız reviewer/Superpowers erişimi yoksa bu açıkça belirtilir. Context
 
 # 14. Kaynak belge: `docs/architecture/stage-8-save-load-acceptance.md`
 
-# Aşama 8 — Kayıt/Yükleme Kabul ve Doğrulama Kaydı
+# ZÇ-08 — Kayıt/Yükleme Kabul ve Doğrulama Kaydı
 
 - Durum: **KAPATILDI — 2026-12-02 (kullanıcı onayı)**
 - Dal: `feature/world-time-core`
-- Kapsam: Aşama 8 — Save/Load Integration
+- Kapsam: ZÇ-08 — Save/Load Integration
 - Teknik tasarım: [stage-8-save-load-design.md](world-time-core-complete.md#13-kaynak-belge-docsarchitecturestage-8-save-load-designmd)
 - Korunan başlangıç planı: [stage-8-save-load-plan.md](world-time-core-complete.md#12-kaynak-belge-docsarchitecturestage-8-save-load-planmd)
 
@@ -2391,11 +2391,11 @@ Testler aşağıdaki davranışları kapsar:
 
 ## 5. Kapanış kararı ve kayıtlı sınırlamalar
 
-- Kullanıcı 2026-12-02 tarihinde Aşama 8'in kapatılmasını açıkça onaylamıştır.
+- Kullanıcı 2026-12-02 tarihinde ZÇ-08'in kapatılmasını açıkça onaylamıştır.
 - Son HEAD için dört platform/configuration CI işi başarılıdır; derleme ve otomatik test adımları tamamlanmıştır.
 - Kullanıcı yerel bilgisayarında değişiklik yapmadığını ve geliştirme sürecinin GitHub üzerinden yürütüldüğünü belirtmiştir. Bu nedenle yerel checkout üzerinde ayrıca fast-forward/test yapıldığı iddia edilmemektedir.
 - Bağımsız Superpowers denetimi yapılmamıştır; bu durum kayıt altına alınmıştır ve tamamlanmış bir denetim gibi sunulmamaktadır.
 - Önceki bölümde belirtilen kapsam sınırları (world identity verisinin mevcut API'de bulunmaması, TimeSkip continuation desteğinin olmaması, v1 öncesi migration bulunmaması ve gerçek entity/NPC provider'larının kapsam dışında tutulması) geçerliliğini korur.
-- Aşama 8 kapsamı ve mevcut kabul seviyesi kullanıcı tarafından kabul edilerek kapatılmıştır. Bu karar, kayıtlı kapsam sınırlarını veya yapılmamış denetimleri geriye dönük olarak tamamlanmış saymaz.
+- ZÇ-08 kapsamı ve mevcut kabul seviyesi kullanıcı tarafından kabul edilerek kapatılmıştır. Bu karar, kayıtlı kapsam sınırlarını veya yapılmamış denetimleri geriye dönük olarak tamamlanmış saymaz.
 
-**Kapanış sonucu:** Aşama 8 — Kayıt ve Yükleme Entegrasyonu — kullanıcı onayıyla kapatılmıştır. Aşama 9 ayrı planlama ve kullanıcı onayı olmadan başlatılmaz.
+**Kapanış sonucu:** ZÇ-08 — Kayıt ve Yükleme Entegrasyonu — kullanıcı onayıyla kapatılmıştır. ZÇ-09 ayrı planlama ve kullanıcı onayı olmadan başlatılmaz.
