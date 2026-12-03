@@ -32,7 +32,7 @@ sample(i) = [minimum + boundary(i), minimum + boundary(i + 1))
 
 The first `r` intervals receive one additional grid address. All arithmetic for extents and signed-coordinate reconstruction is checked or performed in unsigned arithmetic before conversion. The representative coordinate is the lower integer midpoint: `start + (length - 1) / 2`. Empty partitions and sample counts larger than an axis extent are rejected.
 
-The initial safety ceiling is 4,194,304 samples. Configuration admission uses a conservative 72-byte-per-sample working-set estimate plus the maximum configured `MacroContinentSummary` storage and checks it against the configured memory budget before allocation. This is an admission estimate, not a measured peak-RSS result; benchmark measurements remain a closure requirement.
+The initial safety ceiling is 4,194,304 samples. Configuration admission uses a conservative 88-byte-per-sample working-set estimate plus the maximum configured `MacroContinentSummary` storage and checks it against the configured memory budget before allocation. This is an admission estimate, not a measured peak-RSS result; benchmark measurements remain a closure requirement.
 
 ## 3. Configuration and artifact
 
