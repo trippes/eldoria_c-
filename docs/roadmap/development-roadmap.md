@@ -172,17 +172,20 @@ Bilinen sınırlar: Bu aşama kıta/dağ/deniz şekli, iklim, biyom, ekoloji, ye
 
 Kapsam sınırları: kıta AABB zarfları kesin poligon değildir; iklim, biyom, ekoloji, kaynaklar, yerleşimler, hidrodinamik, streaming ve paralel üretim bu aşamada uygulanmamıştır.
 
-## GY-06 — İklim ve biyomlar
+## GY-06 — İklim ve biyomlar (MİMARİ PLAN HAZIR — UYGULAMA BEKLİYOR)
 
-Kapsam:
-- sıcaklık ve yağış girdileri,
-- mevsimsel parametreler,
-- yükselti ve coğrafyanın iklime etkisi,
-- biyom sınıflandırması.
+**Durum: Mimari kararlar kaydedildi; kod uygulaması henüz başlamadı.** GY-06, tamamlanmış GY-05 Makro Coğrafya artifact'ini girdi olarak kullanır. İklim üretimi deterministik sabit nokta matematiği ve bağımsız sıcaklık/yağış RNG domain'leriyle yürütülür; dört mevsimin ayrı sıcaklık ve yağış alanları üretilir. Yağış modeli deniz nem kaynağı, denize uzaklık, yükselti, mevsimsel hâkim rüzgâr ve yağmur gölgesini kapsar. İlk biyom kataloğu 12 temel kara biyomudur.
+
+- [GY-06 Mimari Planı](../architecture/stage-6-climate-biomes-plan.md)
+- [ADR-0009 — İklim ve Biyom Üretim Sözleşmesi](../decisions/ADR-0009-climate-biome-generation.md)
 
 Kabul:
-- biyom dağılımı girdilerle tutarlı olmalı,
-- iklim ve coğrafya arasındaki kurallar test edilebilmelidir.
+- biyom dağılımı sıcaklık, yağış, mevsimsellik, yükselti ve coğrafya girdileriyle tutarlı olmalı,
+- ekvator-kutup, mevsim, yükselti, deniz nemi, hâkim rüzgâr ve yağmur gölgesi kuralları otomatik test edilebilmeli,
+- 12 biyomun eşikleri ve sınıflandırma önceliği deterministik fixture'larla doğrulanmalı,
+- aynı seed/config/girdi/sürüm aynı canonical artifact hash'ini üretmeli; Ubuntu ve Windows sonuçları eşleşmeli,
+- GY-04/GY-05 regresyonları ve dört zorunlu CI yapılandırması başarılı olmalı,
+- yeni dört mevsim alanlarının bellek ve performans maliyeti benchmark ile raporlanmalıdır.
 
 ## GY-07 — Ekoloji ve canlı sistemlerinin temeli
 
