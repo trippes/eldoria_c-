@@ -27,7 +27,7 @@ The versioned PCG-XSH-RR 64/32 implementation is owned by core::random::Determin
 
 ## Errors and results
 
-core::Error carries a stable ErrorCode plus a human-readable message. core::Result<T> and core::Result<void> provide a value-based success/failure contract. Existing Simulation and persistence result types are intentionally not mass-migrated in this work; they remain valid local contracts.
+core::Error carries a stable ErrorCode plus a human-readable message. core::Diagnostic adds severity and context without owning a logging sink. core::Result<T> and core::Result<void> provide a value-based success/failure contract. Existing Simulation and persistence result types are intentionally not mass-migrated in this work; they remain valid local contracts.
 
 ## Time boundary
 
