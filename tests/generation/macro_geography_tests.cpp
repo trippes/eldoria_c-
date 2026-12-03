@@ -80,8 +80,12 @@ TEST_CASE("Macro sample partitions cover signed half-open WorldBounds exactly") 
     if (!same_macro_world) FAIL(same_macro_world.error().message);
     REQUIRE(same_macro_world);
     REQUIRE(same_macro_world.value().content_hash() == geography.content_hash());
-    REQUIRE(same_macro_world.value().sample_bounds(17U, 9U).value()
-        == geography.sample_bounds(17U, 9U).value());
+    const auto same_cell = same_macro_world.value().sample_bounds(17U, 9U);
+    REQUIRE(same_cell);
+    REQUIRE(same_cell.value().min.x == cell.value().min.x);
+    REQUIRE(same_cell.value().min.y == cell.value().min.y);
+    REQUIRE(same_cell.value().max.x == cell.value().max.x);
+    REQUIRE(same_cell.value().max.y == cell.value().max.y);
 }
 
 TEST_CASE("Macro geography rejects invalid dimensions, empty partitions, and unsafe budgets") {
