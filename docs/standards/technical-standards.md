@@ -280,7 +280,7 @@ proje standardında sabitlenmiş kabul edilir.
 
 ## 15. Dünya zamanı çekirdeği — uygulama kapısı
 
-Dünya zamanı çekirdeğinin ayrıntılı yürütme, hata/commit, deterministik sıralama, olay, zaman atlaması, kayıt/yükleme ve aşamalı kabul sözleşmesi [Dünya Zamanı Çekirdeği — Teknik Tasarım](../architecture/world-time-core-complete.md) belgesinde tanımlanır. Bu tasarım ADR-0005'i ayrıntılandırır; çelişki halinde ADR'nin kabul edilmiş temel kararları (60 Hz, carry, critical, tek WorldClock, SDL3 bağımsız çekirdek) korunur.
+Dünya zamanı çekirdeğinin ayrıntılı yürütme, hata/commit, deterministik sıralama, olay, zaman atlaması, kayıt/yükleme ve aşamalı kabul sözleşmesi [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md) belgesinde tanımlanır. Bu tasarım ADR-0005'i ayrıntılandırır; çelişki halinde ADR'nin kabul edilmiş temel kararları (60 Hz, carry, critical, tek WorldClock, SDL3 bağımsız çekirdek) korunur.
 
 İlk uygulama aşaması tick pipeline ve Runtime/WorldClock commit sınırıyla sınırlıdır. Diğer oyun sistemleri, bu aşamanın otomatik testleri ve Windows/Linux CI kabul kapısı geçilmeden başlatılmaz.
 
