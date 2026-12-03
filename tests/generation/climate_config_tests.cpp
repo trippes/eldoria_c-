@@ -85,6 +85,10 @@ TEST_CASE("Climate artifact validates grid, fixed-point ranges, and land sea sep
     artifact.samples[1].is_land = true;
     artifact.samples[1].biome = Biome::alpine;
     REQUIRE(artifact.validate());
+    REQUIRE(artifact.format_version == climate_biomes_format_version);
+    auto invalid_format = artifact;
+    invalid_format.format_version += 1U;
+    REQUIRE_FALSE(invalid_format.validate());
     auto invalid_sea = artifact;
     invalid_sea.samples[2].biome = Biome::tundra;
     REQUIRE_FALSE(invalid_sea.validate());
