@@ -218,6 +218,7 @@ TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain
     REQUIRE(land_count < samples.size());
     REQUIRE(maximum_landmass_id > 1U);
     REQUIRE(mountain_count > 0U);
+    REQUIRE(maximum_mountain_belt_id > 0U);
 }
 
 TEST_CASE("Drainage edges remain in bounds and strictly decrease a deterministic ordering") {
