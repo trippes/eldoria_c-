@@ -698,6 +698,7 @@ core::Result<void> MacroGeography::validate() const {
 std::uint64_t MacroGeography::content_hash() const noexcept {
     std::uint64_t hash = fnv_offset;
     for (const unsigned char ch : std::string_view{"ELDMGEO1"}) hash_byte(hash, ch);
+    hash_little_endian(hash, macro_geography_format_version);
     hash_little_endian(hash, schema_version);
     hash_little_endian(hash, world_bounds.min.x);
     hash_little_endian(hash, world_bounds.min.y);
