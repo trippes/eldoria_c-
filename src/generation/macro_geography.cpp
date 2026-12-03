@@ -684,13 +684,13 @@ core::Result<void> MacroGeography::validate() const {
             "Macro geography sample count does not match its dimensions"});
     if (continents.empty())
         return core::Result<void>::failure({core::ErrorCode::invalid_state,
-            "Macro geography must contain at least one major ContinentRecord"});
+            "Macro geography must contain at least one major continent summary"});
     for (std::size_t i = 0; i < continents.size(); ++i) {
         const auto& continent = continents[i];
         if (continent.id.value != i + 1U || continent.sample_count == 0U
             || !continent.bounds.valid() || !world_bounds.contains_bounds(continent.bounds)) {
             return core::Result<void>::failure({core::ErrorCode::invalid_state,
-                "ContinentRecord identity, parent, or bounds are invalid"});
+                "Macro continent summary identity, count, or bounds are invalid"});
         }
     }
     std::vector<std::uint64_t> continent_sample_counts(continents.size() + 1U, 0U);
@@ -711,7 +711,7 @@ core::Result<void> MacroGeography::validate() const {
                     || continents[static_cast<std::size_t>(sample.continent_id.value - 1U)].id
                         != sample.continent_id) {
                     return core::Result<void>::failure({core::ErrorCode::invalid_state,
-                        "Major land sample does not reference a valid ContinentRecord"});
+                        "Major land sample does not reference a valid ContinentId summary"});
                 }
                 ++continent_sample_counts[static_cast<std::size_t>(sample.continent_id.value)];
                 const auto cell_bounds = get_sample_bounds(world_bounds, columns, rows,
@@ -721,7 +721,7 @@ core::Result<void> MacroGeography::validate() const {
                     || !continents[static_cast<std::size_t>(sample.continent_id.value - 1U)]
                         .bounds.contains_bounds(cell_bounds.value())) {
                     return core::Result<void>::failure({core::ErrorCode::invalid_state,
-                        "ContinentRecord bounds do not contain all of their macro samples"});
+                        "Continent summary envelope does not contain all of its macro samples"});
                 }
             } else if (sample.continent_id) {
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
@@ -810,6 +810,7 @@ std::uint64_t MacroGeography::content_hash() const noexcept {
     hash_little_endian(hash, static_cast<std::uint64_t>(samples.size()));
     for (const auto& continent : continents) {
         hash_little_endian(hash, continent.id.value);
+        hash_little_endian(hash, continent.sample_count);
         hash_little_endian(hash, continent.bounds.min.x);
         hash_little_endian(hash, continent.bounds.min.y);
         hash_little_endian(hash, continent.bounds.max.x);
