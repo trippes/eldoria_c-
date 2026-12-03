@@ -186,8 +186,10 @@ public:
             state->artifact.columns = configuration_.columns;
             state->artifact.rows = configuration_.rows;
             state->artifact.seed = generation_.seed.value();
-            state->artifact.configuration_schema_version =
+            state->artifact.generation_configuration_schema_version =
                 generation_.configuration_schema_version;
+            state->artifact.macro_configuration_schema_version =
+                configuration_.schema_version;
             return publish_state(context, "stage5.input", state);
         }
 
@@ -527,6 +529,9 @@ core::Result<void> validate_macro_geography_configuration(
     const MacroGeographyConfiguration& configuration) {
     const auto world_valid = world::validate_world_definition(world);
     if (!world_valid) return world_valid;
+    if (configuration.schema_version != macro_geography_configuration_schema_version)
+        return core::Result<void>::failure({core::ErrorCode::unsupported,
+            "Unsupported macro geography configuration schema version"});
     if (configuration.columns < 8U || configuration.rows < 4U)
         return core::Result<void>::failure({core::ErrorCode::invalid_argument,
             "Macro sample dimensions must be at least 8 by 4"});
@@ -608,7 +613,8 @@ core::Result<world::GridPosition> MacroGeography::sample_center(
 
 core::Result<void> MacroGeography::validate() const {
     if (!world_id || !world_bounds.valid() || columns == 0U || rows == 0U
-        || schema_version != macro_geography_schema_version) {
+        || schema_version != macro_geography_schema_version
+        || macro_configuration_schema_version != macro_geography_configuration_schema_version) {
         return core::Result<void>::failure({core::ErrorCode::invalid_argument,
             "Macro geography identity, bounds, dimensions, or schema are invalid"});
     }
@@ -730,6 +736,7 @@ std::uint64_t MacroGeography::metadata_hash(
     hash_little_endian(hash, world_id.value);
     hash_little_endian(hash, generation.seed.value());
     hash_little_endian(hash, generation.configuration_schema_version);
+    hash_little_endian(hash, configuration.schema_version);
     hash_string(hash, generation.generator_id);
     hash_little_endian(hash, generation.generator_version.major);
     hash_little_endian(hash, generation.generator_version.minor);
