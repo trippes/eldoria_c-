@@ -6,7 +6,7 @@
 namespace eldoria::core::math
 {
 
-/// Two-dimensional vector for arithmetic scalar types.
+/// Two-dimensional vector for floating-point scalar types.
 /// Coordinates are value types; world/grid semantics belong to higher layers.
 template <typename T>
     requires std::is_floating_point_v<T>
