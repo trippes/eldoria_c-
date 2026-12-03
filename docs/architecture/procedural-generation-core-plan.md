@@ -1,6 +1,6 @@
 # Aşama 4 — Prosedürel Üretim Çekirdeği: Çalışma Planı
 
-- Durum: Plan hazır; uygulama ve kabul çalışması henüz başlatılmadı.
+- Durum: PLAN TARİHSEL REFERANS — Aşama 4 uygulandı ve kabul edildi. Gerçekleşen kapsam/kanıt için [uygulama kaydı](procedural-generation-core-implementation.md) ve [yol haritası](../roadmap/development-roadmap.md) esas alınır.
 - Hedef uygulama dalı: `feature/procedural-generation-core`
 - Planın tutulduğu dal: `docs/foundation`
 - Yol haritası: [Geliştirme Yol Haritası](../roadmap/development-roadmap.md), Aşama 4
@@ -263,4 +263,4 @@ Aşama 4 için C++20/CMake/test altyapısı, Core Foundation, deterministik PCG3
 
 Dolayısıyla mevcut altyapı Aşama 4'e başlamak için yeterlidir. Bu planın amacı mevcut altyapıyı tekrar kurmak değil, onun üzerine sınırları belirli bir Generation katmanı eklemektir.
 
-**Planın durumu uygulama kabulü değildir.** Bu belge yayımlandığında Aşama 4'ün kodlandığı, test edildiği veya tamamlandığı anlamına gelmez.
+**Tarihsel not:** Bu plan tek başına uygulama kabulü değildir. Aşama 4 daha sonra tamamlanmış ve kapatılmıştır; güncel uygulama ve CI kanıtları `procedural-generation-core-implementation.md` içinde kayıtlıdır. Plan maddeleri, uygulama raporuyla çeliştiğinde gerçekleşen durum için uygulama raporu ve roadmap esas alınır.
