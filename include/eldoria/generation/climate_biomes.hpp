@@ -4,6 +4,7 @@
 #include "eldoria/generation/climate_config.hpp"
 #include "eldoria/generation/generation_config.hpp"
 #include "eldoria/generation/generation_seed.hpp"
+#include "eldoria/generation/macro_geography.hpp"
 #include "eldoria/world/geography_records.hpp"
 #include <cstddef>
 #include <cstdint>
@@ -44,8 +45,8 @@ struct ClimateBiomes final {
             || climate_configuration_schema_version != ::eldoria::generation::climate_configuration_schema_version
             || climate_algorithm_version != climate_generator_algorithm_version
             || generation_configuration_schema_version != current_configuration_schema_version
-            || macro_geography_schema_version == 0U
-            || macro_geography_configuration_schema_version == 0U)
+            || macro_geography_schema_version != ::eldoria::generation::macro_geography_schema_version
+            || macro_geography_configuration_schema_version != ::eldoria::generation::macro_geography_configuration_schema_version)
             return core::Result<void>::failure({core::ErrorCode::unsupported,
                 "Climate artifact contains an unsupported schema version"});
         if (generator_id.empty() || !generator_version.valid())
