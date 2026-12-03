@@ -1,0 +1,82 @@
+# ADR-0008: Macro Geography Sampling, Landmasses, Drainage, Canonical Artifacts, and Budgets
+
+- Status: Accepted for Stage 5 implementation
+- Date: 2026-12-03
+- Scope: Stage 5 — Continents and Macro Geography
+- Compatibility: Preserves Stage 3 WorldBounds/grid contracts and Stage 4 generation/RNG contracts
+
+## Context
+
+The Stage 5 macro-geography plan leaves five implementation decisions open in §14. The following decisions close that gate before geography algorithms or public artifact types are implemented. They do not redefine world addressing, chunk dimensions, the generation graph, or the seed derivation algorithm.
+
+## Decisions
+
+### 1. Macro sample resolution and WorldBounds mapping
+
+1. Macro resolution is owned by a versioned MacroGeographyConfiguration, not by WorldDefinition, ChunkDimensions, or the renderer.
+2. WorldBounds remains the finite, signed-64-bit, minimum-inclusive/maximum-exclusive address rectangle. Its edges are not moved or rescaled by macro sampling.
+3. The macro field is a separate row-major rectangular sample lattice with explicit unsigned sample columns and rows. Each sample represents one deterministic partition of the world extent; samples are not chunks and do not allocate ChunkId or geographic hierarchy IDs.
+4. The mapping is index-based and integer-only. For each axis, sample i covers the half-open interval whose boundaries are computed from the non-negative integer quotient/remainder partition of the corresponding world extent by the sample count. No floating-point coordinate or rounding mode participates in ownership. A sample's representative point is the lower integer midpoint of its covered interval. Empty intervals are invalid, so a sample count may not exceed the corresponding world extent.
+5. The extent width/height must be representable in uint64_t using checked arithmetic. Cell count and every allocation-size multiplication must be checked before allocation. Invalid extents, zero dimensions, empty partitions, and configured sample-count/memory-limit violations return explicit diagnostics.
+6. Physical units are intentionally unspecified. A future world-scale conversion must be a separate explicit contract.
+7. Macro resolution is independent of chunk dimensions. A future tiled generator can consume sample-index ranges without changing this artifact's addressing semantics.
+
+### 2. Land/sea and landmass classification
+
+1. The initial configuration explicitly supplies target land fraction in integer parts-per-million, a requested major-landmass count range, a minimum major-landmass area, and a minimum island area. Values are validated against the sample count and each other; impossible combinations are rejected rather than silently repaired.
+2. Land/sea generation uses its own versioned domain stream, stage5.land-sea.v1. Relief, mountain, drainage, and classification streams have distinct fixed domain keys. Adding draws to one domain cannot advance another.
+3. Landmass connectivity uses four-neighbour adjacency (north, east, south, west). Diagonal contact alone does not connect landmasses. This is an explicit versioned topology choice.
+4. Connected components are classified by sample area: at or above the configured major threshold is a major landmass; at or above the island threshold is an island; smaller components are fragments. The component scan is row-major and its traversal order is fixed.
+5. Stable component ordering is descending area, then ascending minimum row-major sample index. IDs are assigned sequentially in that order, starting at one; zero remains invalid. IDs are artifact-local stable labels, not Stage 3 ContinentId allocations. A later World Foundation registry may map accepted major landmasses to ContinentId without changing the sample artifact.
+6. The requested major-landmass count is a profile constraint, not a promise that connected-component labeling alone can satisfy. Generation must validate the resulting count and return a diagnostic if it falls outside the configured range; it must not merge or delete components as an undocumented post-process.
+
+### 3. Drainage and basin semantics
+
+1. Each land sample stores one of: downstream_sample_index, ocean_outlet, or closed_basin_terminal. Sea samples are not drainage sources and have no downstream edge.
+2. Downstream indices are row-major indices into the same sample lattice. A downstream edge must target an in-bounds land sample or a sea sample explicitly marked as an outlet. No coordinate wrapping is permitted.
+3. The drainage solver uses deterministic priority-flood ordering. Priority ties are resolved by (filled elevation, row-major sample index). The parent selected during flood expansion is recorded as the downstream candidate; this strictly decreases the flood rank, so cycles cannot form even across equal original elevations.
+4. A land sample connected to sea or the finite WorldBounds edge may drain to an outlet. Reaching a sea sample is an ocean outlet. Reaching the finite world edge is a boundary outlet; it does not imply wrap-around.
+5. Interior depressions not connected to any outlet are valid closed basins. The canonical terminal is the lowest (elevation, row-major index) sample in that depression. Every other sample in that basin drains along the acyclic parent tree toward that terminal.
+6. No rainfall, discharge, erosion, hydrodynamics, river width, or seasonal flow is calculated in Stage 5.
+
+### 4. Canonical artifact and hashes
+
+1. Hash input is an explicitly serialized canonical byte stream, never sizeof(struct) or raw object memory.
+2. Canonical integers are fixed-width unsigned/signed integers encoded little-endian. Boolean values are one byte (0 or 1); enums use documented fixed-width numeric codes; arrays are row-major and length-prefixed with fixed-width lengths.
+3. The canonical content header contains a fixed magic value, artifact format version, and field-schema version. Every field is emitted in a documented order. Reserved fields are not emitted until assigned by a later format version.
+4. The content hash covers only canonical geography content and its structural dimensions. A separate generation metadata hash covers WorldId, world bounds, seed, seed-derivation version, generator ID/version, configuration schema/version, and all generation parameters. This keeps content equality distinct from provenance identity.
+5. Hash algorithm is 64-bit FNV-1a with a named/versioned identifier eldoria-macro-geography-fnv1a64-v1. It is a deterministic integrity/regression fingerprint, not a cryptographic authenticity guarantee.
+6. Floating-point values are excluded from canonical artifacts. Elevation is stored as signed fixed-point integer units with a documented scale.
+7. Cross-platform equality is tested against committed golden canonical byte/hash fixtures and by comparing Ubuntu and Windows CI outputs for identical inputs.
+
+### 5. Performance and memory profiles
+
+The benchmark profiles are fixed sample dimensions, independent of world chunk dimensions:
+
+| Profile | Samples | Sample count |
+|---|---:|---:|
+| Small | 128 × 64 | 8,192 |
+| Medium | 512 × 256 | 131,072 |
+| Large | 2048 × 1024 | 2,097,152 |
+
+1. Benchmarks record wall-clock duration, peak process memory where the platform provides a reliable measurement, final canonical artifact bytes, and sample count. Peak memory includes temporary buffers, not only the final artifact.
+2. The initial benchmark run establishes the baseline. No narrow hard wall-clock threshold is imposed before observing CI runner variance. A memory ceiling and a generous regression tolerance may be set only after baseline data is recorded.
+3. The large profile must be exercised on a documented low-memory configuration or a controlled memory-budget test. The 4 GiB target is a design constraint, not a claim that CI runners reproduce the user's hardware.
+4. The implementation is single-threaded and must avoid full-size duplicate field copies. Streaming, tiled execution, and parallel execution remain out of scope, but no public artifact contract may require chunk-sized macro cells or global mutable RNG state.
+
+## Consequences
+
+- Stage 5 samples are independent of the Stage 3 chunk grid while remaining bounded by the same WorldBounds.
+- ContinentId remains owned by the World Foundation identity layer; Stage 5 component labels do not counterfeit or allocate those IDs.
+- Drainage is a deterministic acyclic topographic graph with explicit outlet and closed-basin terminals, not a hydrological simulation.
+- Canonical hashes are stable across ABI, compiler, and host byte order when the canonical serializer is followed.
+- Benchmark acceptance begins with measured baselines; unsupported performance claims are prohibited.
+
+## Verification required during implementation
+
+- Checked extent/partition/index calculations and allocation-size overflow tests.
+- Boundary, negative-coordinate, non-divisible partition, and sample-centre tests.
+- Four-neighbour connectivity, deterministic component ordering, classification thresholds, and invalid-profile tests.
+- Flat/equal-height, sea outlet, world-edge outlet, closed depression, and cycle-free drainage tests.
+- Canonical byte fixtures, hash versioning, and cross-platform CI comparison.
+- Small/medium/large benchmark reports including temporary-buffer peak memory.
