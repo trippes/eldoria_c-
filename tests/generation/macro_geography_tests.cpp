@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <limits>
+#include <fstream>
 #include <string>
 #include <vector>
 #include <utility>
@@ -262,6 +263,11 @@ TEST_CASE("Independent generation domains do not consume one another's random st
 
 TEST_CASE("Seed corpus preserves land fraction, component distribution and drainage invariants") {
     const auto config = macro_configuration();
+    std::ofstream report{"macro-geography-seed-corpus.txt", std::ios::out | std::ios::trunc};
+    REQUIRE(report.good());
+    report << "seed,land_fraction_ppm,landmass_count,major_count,island_count,fragment_count,"
+              "largest_component_samples,smallest_component_samples,mountain_samples,"
+              "minimum_elevation,maximum_elevation,ocean_outlets,boundary_outlets,closed_basins\\n";
     for (const std::uint64_t seed : {1ULL, 2ULL, 3ULL, 17ULL, 42ULL, 99ULL, 1234567ULL}) {
         const auto generated = generate_macro_geography(generation_configuration(seed), config);
         if (!generated) FAIL(generated.error().message);
@@ -301,11 +307,13 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
         }
         std::uint64_t major_components{0U};
         std::uint64_t island_components{0U};
+        std::uint64_t fragment_components{0U};
         for (std::uint32_t id = 1U; id <= maximum_landmass_id; ++id) {
             REQUIRE(component_areas[id] > 0U);
             if (id > 1U) REQUIRE(component_areas[id - 1U] >= component_areas[id]);
             if (component_kinds[id] == LandmassKind::major) ++major_components;
             if (component_kinds[id] == LandmassKind::island) ++island_components;
+            if (component_kinds[id] == LandmassKind::fragment) ++fragment_components;
         }
         REQUIRE(major_components >= config.minimum_major_landmasses);
         REQUIRE(major_components <= config.maximum_major_landmasses);
@@ -315,7 +323,14 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
         REQUIRE(maximum_elevation <= static_cast<std::int32_t>(
             config.elevation_amplitude + config.elevation_amplitude / 16U));
         REQUIRE(ocean_outlets + boundary_outlets + closed_basins > 0U);
+        report << seed << ',' << observed_ppm << ',' << maximum_landmass_id << ','
+               << major_components << ',' << island_components << ',' << fragment_components << ','
+               << component_areas[1U] << ',' << component_areas[maximum_landmass_id] << ','
+               << mountain_count << ',' << minimum_elevation << ',' << maximum_elevation << ','
+               << ocean_outlets << ',' << boundary_outlets << ',' << closed_basins << '\\n';
     }
+    report.close();
+    REQUIRE(report.good());
 }
 
 TEST_CASE("Flat and equal-height drainage remains acyclic with deterministic row-major tie breaks") {
