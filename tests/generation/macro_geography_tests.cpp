@@ -73,6 +73,15 @@ TEST_CASE("Macro sample partitions cover signed half-open WorldBounds exactly") 
     REQUIRE(center);
     REQUIRE(cell);
     REQUIRE(cell.value().contains_point(center.value()));
+
+    auto different_chunking = generation;
+    different_chunking.world_definition.chunk_dimensions = {16, 8};
+    const auto same_macro_world = generate_macro_geography(different_chunking, config);
+    if (!same_macro_world) FAIL(same_macro_world.error().message);
+    REQUIRE(same_macro_world);
+    REQUIRE(same_macro_world.value().content_hash() == geography.content_hash());
+    REQUIRE(same_macro_world.value().sample_bounds(17U, 9U).value()
+        == geography.sample_bounds(17U, 9U).value());
 }
 
 TEST_CASE("Macro geography rejects invalid dimensions, empty partitions, and unsafe budgets") {
