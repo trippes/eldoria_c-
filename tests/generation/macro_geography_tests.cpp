@@ -180,6 +180,15 @@ TEST_CASE("Generated geography and metadata hashes match the cross-platform gold
     const auto generated = generate_macro_geography(generation, config);
     if (!generated) FAIL(generated.error().message);
     REQUIRE(generated);
+
+    auto other_world = generation;
+    other_world.world_definition.id = eldoria::world::WorldId{2U};
+    const auto same_content = generate_macro_geography(other_world, config);
+    if (!same_content) FAIL(same_content.error().message);
+    REQUIRE(same_content);
+    REQUIRE(same_content.value().content_hash() == generated.value().content_hash());
+    REQUIRE(same_content.value().metadata_hash(other_world, config)
+        != generated.value().metadata_hash(generation, config));
 }
 
 TEST_CASE("Macro geography generation is deterministic and hashes canonical fields") {
