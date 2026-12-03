@@ -1,13 +1,13 @@
 # ADR-0008: Macro Geography Sampling, Landmasses, Drainage, Canonical Artifacts, and Budgets
 
-- Status: Accepted for Stage 5 implementation
+- Status: Accepted for GY-05 implementation
 - Date: 2026-12-03
-- Scope: Stage 5 — Continents and Macro Geography
-- Compatibility: Preserves Stage 3 WorldBounds/grid contracts and Stage 4 generation/RNG contracts
+- Scope: GY-05 — Continents and Macro Geography
+- Compatibility: Preserves GY-03 WorldBounds/grid contracts and GY-04 generation/RNG contracts
 
 ## Context
 
-The Stage 5 macro-geography plan leaves five implementation decisions open in §14. The following decisions close that gate before geography algorithms or public artifact types are implemented. They do not redefine world addressing, chunk dimensions, the generation graph, or the seed derivation algorithm.
+The GY-05 macro-geography plan leaves five implementation decisions open in §14. The following decisions close that gate before geography algorithms or public artifact types are implemented. They do not redefine world addressing, chunk dimensions, the generation graph, or the seed derivation algorithm.
 
 ## Decisions
 
@@ -27,7 +27,7 @@ The Stage 5 macro-geography plan leaves five implementation decisions open in §
 2. Land/sea generation uses its own versioned domain stream, stage5.land-sea.v1. Relief and mountain fields use distinct fixed domain keys in addition to the land/sea stream. Landmass classification and drainage are pure deterministic transforms and consume no RNG stream. Adding draws to one random domain cannot advance another.
 3. Landmass connectivity uses four-neighbour adjacency (north, east, south, west). Diagonal contact alone does not connect landmasses. This is an explicit versioned topology choice.
 4. Connected components are classified by sample area: at or above the configured major threshold is a major landmass; at or above the island threshold is an island; smaller components are fragments. The component scan is row-major and its traversal order is fixed.
-5. Stable component ordering is descending area, then ascending minimum row-major sample index. Artifact-local landmass IDs are assigned sequentially in that order, starting at one; zero remains invalid. Major components receive the existing Stage 3 `ContinentId` strong type, assigned sequentially in the same stable order and scoped by their parent WorldId. Each major component also produces one `MacroContinentSummary` containing sample count and the half-open axis-aligned envelope of its macro samples. The summary is deliberately not a World Foundation `ContinentRecord`: envelopes of disjoint irregular components can overlap, so they cannot safely be used as non-overlapping hierarchy sibling bounds. Future hierarchy records must use a separately validated spatial partition. Islands and fragments retain artifact-local landmass IDs and do not claim a `ContinentId`.
+5. Stable component ordering is descending area, then ascending minimum row-major sample index. Artifact-local landmass IDs are assigned sequentially in that order, starting at one; zero remains invalid. Major components receive the existing GY-03 `ContinentId` strong type, assigned sequentially in the same stable order and scoped by their parent WorldId. Each major component also produces one `MacroContinentSummary` containing sample count and the half-open axis-aligned envelope of its macro samples. The summary is deliberately not a World Foundation `ContinentRecord`: envelopes of disjoint irregular components can overlap, so they cannot safely be used as non-overlapping hierarchy sibling bounds. Future hierarchy records must use a separately validated spatial partition. Islands and fragments retain artifact-local landmass IDs and do not claim a `ContinentId`.
 6. The requested major-landmass count is a profile constraint, not a promise that connected-component labeling alone can satisfy. Generation must validate the resulting count and return a diagnostic if it falls outside the configured range; it must not merge or delete components as an undocumented post-process.
 
 ### 3. Drainage and basin semantics
@@ -37,7 +37,7 @@ The Stage 5 macro-geography plan leaves five implementation decisions open in §
 3. The initial implementation uses deterministic four-neighbour local descent. Candidate land neighbours are ordered by (elevation, row-major sample index); a sample may point only to a strictly lower tuple. Equal-height flats therefore drain toward a lower row-major index, and a local minimum becomes a closed-basin terminal. This strict potential function proves that cycles cannot occur.
 4. A land sample adjacent to sea selects the lowest-index adjacent sea sample as an ocean outlet. Otherwise, when boundary outlets are enabled, a land sample on the finite WorldBounds edge is a boundary outlet. These rules are evaluated before local descent and never wrap to the opposite edge.
 5. Interior local minima not adjacent to an outlet are valid closed-basin terminals. Basin IDs are assigned by ascending (elevation, row-major index) order: downstream land targets are already assigned, ocean-connected drainage uses basin ID zero, and each closed/boundary terminal receives a stable non-zero ID. This is a deterministic local drainage graph, not a priority-flood depression-filling solver; priority flood remains a possible later algorithm version.
-6. No rainfall, discharge, erosion, hydrodynamics, river width, or seasonal flow is calculated in Stage 5.
+6. No rainfall, discharge, erosion, hydrodynamics, river width, or seasonal flow is calculated in GY-05.
 
 ### 4. Canonical artifact and hashes
 
@@ -66,8 +66,8 @@ The benchmark profiles are fixed sample dimensions, independent of world chunk d
 
 ## Consequences
 
-- Stage 5 samples are independent of the Stage 3 chunk grid while remaining bounded by the same WorldBounds.
-- Stage 5 major landmasses reuse the existing World Foundation `ContinentId` strong type and add a macro-only `MacroContinentSummary`; island/fragment labels remain local to the macro artifact. Summary envelopes are not hierarchy sibling bounds.
+- GY-05 samples are independent of the GY-03 chunk grid while remaining bounded by the same WorldBounds.
+- GY-05 major landmasses reuse the existing World Foundation `ContinentId` strong type and add a macro-only `MacroContinentSummary`; island/fragment labels remain local to the macro artifact. Summary envelopes are not hierarchy sibling bounds.
 - Drainage is a deterministic acyclic local-descent graph with explicit ocean, boundary, and closed-basin terminals; it is not a priority-flood depression-filling solver or hydrological simulation.
 - Canonical hashes are stable across ABI, compiler, and host byte order when the canonical serializer is followed.
 - Benchmark acceptance begins with measured baselines; unsupported performance claims are prohibited.
