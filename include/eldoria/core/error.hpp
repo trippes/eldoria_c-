@@ -21,6 +21,24 @@ struct Error final
     [[nodiscard]] friend bool operator==(const Error&, const Error&) = default;
 };
 
+enum class DiagnosticSeverity
+{
+    trace,
+    info,
+    warning,
+    error
+};
+
+/// Structured diagnostic data; presentation and logging sinks belong to adapters.
+struct Diagnostic final
+{
+    DiagnosticSeverity severity{DiagnosticSeverity::info};
+    ErrorCode code{ErrorCode::none};
+    std::string message;
+    std::string context;
+    [[nodiscard]] friend bool operator==(const Diagnostic&, const Diagnostic&) = default;
+};
+
 template <typename T>
 class Result final
 {
