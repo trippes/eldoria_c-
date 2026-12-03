@@ -130,13 +130,16 @@ TEST_CASE("Canonical geography hash matches a fixed little-endian golden fixture
     geography.world_bounds = {{-1, 0}, {1, 1}};
     geography.columns = 2U;
     geography.rows = 1U;
-    geography.samples = {
-        {1U, 0U, 0U, 123, 1U, LandmassKind::major,
-            DrainageTerminal::ocean_outlet, true, false},
-        {0U, 0U, 0U, -1, no_downstream_sample, LandmassKind::fragment,
-            DrainageTerminal::none, false, false}
+    geography.continents = {
+        {eldoria::world::ContinentId{1U}, geography.world_id, {{-1, 0}, {1, 1}}}
     };
-    REQUIRE(geography.content_hash() == 0x246A4B4E1EB1825DULL);
+    geography.samples = {
+        {1U, eldoria::world::ContinentId{1U}, 0U, 0U, 123, 1U,
+            LandmassKind::major, DrainageTerminal::ocean_outlet, true, false},
+        {0U, {}, 0U, 0U, -1, no_downstream_sample,
+            LandmassKind::fragment, DrainageTerminal::none, false, false}
+    };
+    REQUIRE(geography.content_hash() == 0x9977EDA4B2437C4AULL);
 }
 
 TEST_CASE("Generated geography and metadata hashes match the cross-platform golden seed") {
