@@ -704,7 +704,8 @@ core::Result<void> MacroGeography::validate() const {
                     "Land sample has an invalid landmass or mountain-belt classification"});
             }
             if (sample.landmass_kind == LandmassKind::major) {
-                if (!sample.continent_id || sample.continent_id.value > continents.size()
+                if (!sample.continent_id || sample.continent_id.value != sample.landmass_id
+                    || sample.continent_id.value > continents.size()
                     || continents[static_cast<std::size_t>(sample.continent_id.value - 1U)].id
                         != sample.continent_id) {
                     return core::Result<void>::failure({core::ErrorCode::invalid_state,
