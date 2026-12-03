@@ -271,7 +271,7 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
     std::ofstream report{"macro-geography-seed-corpus.txt", std::ios::out | std::ios::trunc};
     REQUIRE(report.good());
     report << "seed,land_fraction_ppm,landmass_count,major_count,island_count,fragment_count,"
-              "largest_component_samples,smallest_component_samples,mountain_samples,"
+              "largest_component_samples,smallest_component_samples,mountain_belt_count,largest_belt_samples,smallest_belt_samples,mountain_samples,"
               "minimum_elevation,maximum_elevation,ocean_outlets,boundary_outlets,closed_basins\n";
     for (const std::uint64_t seed : {1ULL, 2ULL, 3ULL, 17ULL, 42ULL, 99ULL, 1234567ULL}) {
         const auto generated = generate_macro_geography(generation_configuration(seed), config);
