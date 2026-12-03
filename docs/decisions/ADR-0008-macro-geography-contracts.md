@@ -46,7 +46,7 @@ The Stage 5 macro-geography plan leaves five implementation decisions open in §
 3. The canonical content header contains a fixed magic value, artifact format version, and field-schema version. Every field is emitted in a documented order. Reserved fields are not emitted until assigned by a later format version.
 4. The content hash covers only canonical geography content and its structural dimensions. A separate generation metadata hash covers WorldId, world bounds, seed, seed-derivation version, generator ID/version, configuration schema/version, and all generation parameters. This keeps content equality distinct from provenance identity.
 5. Hash algorithm is 64-bit FNV-1a with a named/versioned identifier eldoria-macro-geography-fnv1a64-v1. It is a deterministic integrity/regression fingerprint, not a cryptographic authenticity guarantee.
-6. Floating-point values are excluded from canonical artifacts. Elevation is stored as signed fixed-point integer units with a documented scale.
+6. Floating-point values are excluded from canonical artifacts. Elevation is stored as signed 32-bit macro-elevation units with zero fractional bits (one integer step per abstract macro-elevation unit); no physical distance scale is implied.
 7. Cross-platform equality is tested against committed golden canonical byte/hash fixtures and by comparing Ubuntu and Windows CI outputs for identical inputs.
 
 ### 5. Performance and memory profiles
