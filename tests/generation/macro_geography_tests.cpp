@@ -25,9 +25,9 @@ MacroGeographyConfiguration macro_configuration() {
     config.columns = 64U;
     config.rows = 32U;
     config.target_land_fraction_ppm = 400000U;
-    config.minimum_major_landmasses = 1U;
+    config.minimum_major_landmasses = 2U;
     config.maximum_major_landmasses = 32U;
-    config.minimum_major_landmass_samples = 128U;
+    config.minimum_major_landmass_samples = 32U;
     config.minimum_island_samples = 4U;
     config.elevation_amplitude = 10000U;
     config.mountain_threshold_ppm = 700000U;
@@ -144,7 +144,7 @@ TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain
     }
     REQUIRE(land_count > 0U);
     REQUIRE(land_count < samples.size());
-    REQUIRE(maximum_landmass_id > 0U);
+    REQUIRE(maximum_landmass_id > 1U);
     REQUIRE(mountain_count > 0U);
 }
 
