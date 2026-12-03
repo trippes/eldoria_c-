@@ -49,7 +49,7 @@ Aşağıdaki bölümlerde eski belgelerin içerikleri tarihsel kayıtları ve te
 
 - Durum: Aşama 4 uygulaması tamamlandı; dört platform/yapılandırma CI kapısı başarılı
 - Son doğrulama: 2026-12-01
-- İlgili kapanış kaydı: [Aşama 4 — Zamanlanmış Olay Sistemi](stage-4-scheduled-events-acceptance.md)
+- İlgili kapanış kaydı: [Aşama 4 — Zamanlanmış Olay Sistemi](world-time-core-complete.md#2-kaynak-belge-docsarchitecturestage-4-scheduled-events-acceptancemd)
 - İlgili karar: [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](../decisions/ADR-0005-world-time-and-action-time.md)
 - Hedef: C++20, Windows ve Linux
 - Kapsam dışı: SDL3 entegrasyonu, dünya içeriği, NPC/ekonomi/üretim/savaş uygulamaları
@@ -448,7 +448,7 @@ Takvim şablonu `content/calendars/eldoria.standard.v1.calendar` sürümlü veri
 
 `WorldDefinition` takvim şablonunu sahiplenir. `WorldInstance` paylaşılan değişmez WorldDefinition'a, kendi WorldClock'una ve kendi WorldCalendarEpoch'una sahiptir; kopyalanamaz/taşınamaz ve kendi salt okunur WorldCalendar projeksiyonunu saklar. Yeni instance epoch'u WorldTick 0 ile başlar. Böylece aynı WorldDefinition'dan üretilen instance'lar farklı prosedürel başlangıç tarihleri kullanabilir. Bu modeller yalnızca zaman/takvim sahipliği için minimaldir; genel dünya içeriği veya persistence modeli değildir.
 
-`WorldCalendar` doğrulanmış takvim tanımının değer kopyasını ve epoch'u kullanarak mevcut tick'i salt okunur biçimde tarihe dönüştürür. Dünya zamanını ilerletmez; WorldClock'u değiştirmez. Prosedürel epoch üretimi seed, kararlı instance anahtarı ve yıl aralığına bağlıdır. Ayrıntılar [Aşama 5 uygulama ve kabul kaydında](stage-5-world-calendar-acceptance.md) açıklanır.
+`WorldCalendar` doğrulanmış takvim tanımının değer kopyasını ve epoch'u kullanarak mevcut tick'i salt okunur biçimde tarihe dönüştürür. Dünya zamanını ilerletmez; WorldClock'u değiştirmez. Prosedürel epoch üretimi seed, kararlı instance anahtarı ve yıl aralığına bağlıdır. Ayrıntılar [Aşama 5 uygulama ve kabul kaydında](world-time-core-complete.md#4-kaynak-belge-docsarchitecturestage-5-world-calendar-acceptancemd) açıklanır.
 
 ---
 
@@ -524,7 +524,7 @@ Bu çalışma oturumunda Superpowers bağımsız denetim aracı erişilebilir de
 - Hedef dal: `feature/world-time-core`
 - Ön koşullar: Aşama 1–4 teknik kabulü
 - Dayanaklar:
-  - [Dünya Zamanı Çekirdeği — Teknik Tasarım](world-time-core-design.md)
+  - [Dünya Zamanı Çekirdeği — Teknik Tasarım](world-time-core-complete.md#1-kaynak-belge-docsarchitectureworld-time-core-designmd)
   - [Eldoria Genel Mimari Belgesi](eldoria-architecture.md)
   - [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](../decisions/ADR-0005-world-time-and-action-time.md)
   - [ADR-0006 — Geliştirme Aşamaları Yönetimi ve Dünya Zamanı Değişmezleri](../decisions/ADR-0006-development-stage-governance-and-core-invariants.md)
@@ -894,9 +894,9 @@ Takvim veri modeli, sabit sözlük, epoch sahipliği, deterministik dönüşüm,
 - Dayanaklar:
   - [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](../decisions/ADR-0005-world-time-and-action-time.md)
   - [ADR-0006 — Geliştirme Aşamaları Yönetimi ve Dünya Zamanı Değişmezleri](../decisions/ADR-0006-development-stage-governance-and-core-invariants.md)
-  - [Dünya Zamanı Çekirdeği — Teknik Tasarım](world-time-core-design.md)
-  - [Aşama 4 — Zamanlanmış Olay Sistemi Kabul Kaydı](stage-4-scheduled-events-acceptance.md)
-  - [Aşama 5 — Dünya Takvimi Uygulama ve Kabul Kaydı](stage-5-world-calendar-acceptance.md)
+  - [Dünya Zamanı Çekirdeği — Teknik Tasarım](world-time-core-complete.md#1-kaynak-belge-docsarchitectureworld-time-core-designmd)
+  - [Aşama 4 — Zamanlanmış Olay Sistemi Kabul Kaydı](world-time-core-complete.md#2-kaynak-belge-docsarchitecturestage-4-scheduled-events-acceptancemd)
+  - [Aşama 5 — Dünya Takvimi Uygulama ve Kabul Kaydı](world-time-core-complete.md#4-kaynak-belge-docsarchitecturestage-5-world-calendar-acceptancemd)
 
 ## 1. Amaç
 
@@ -1102,7 +1102,7 @@ Bu belge yalnızca Aşama 6 planıdır; uygulama, kod değişikliği veya Aşama
 
 - Durum: Uygulama tasarımı
 - Dal: `feature/world-time-core`
-- İlgili plan: [Aşama 6 geliştirme planı](stage-6-event-based-time-skip-plan.md)
+- İlgili plan: [Aşama 6 geliştirme planı](world-time-core-complete.md#5-kaynak-belge-docsarchitecturestage-6-event-based-time-skip-planmd)
 - İlgili kararlar: ADR-0005 ve ADR-0006
 
 ## 1. Veri sözleşmeleri
@@ -1264,7 +1264,7 @@ Superpowers `requesting-code-review`, `systematic-debugging`, `test-driven-devel
 
 İncelemede bulunan ve giderilen test/semantik bulguları bu kaydın CI bölümünde belirtilmiştir. Son uygulama CI'sinde engelleyici derleme veya test hatası yoktur.
 
-**Bağımsız denetim sınırı:** Superpowers becerileri erişilebilirdi; ancak bu oturumun araç yüzeyinde ayrı reviewer subagent dispatch özelliği bulunmadığından bağımsız reviewer çalıştırılamadı. Yapılan inceleme Superpowers rehberli aynı-oturum kod incelemesidir; bağımsız denetim veya ayrı ajan onayı olarak sunulmaz. Ayrıntılı bulgular [Aşama 6 teknik inceleme raporunda](stage-6-technical-review.md) kayıtlıdır.
+**Bağımsız denetim sınırı:** Superpowers becerileri erişilebilirdi; ancak bu oturumun araç yüzeyinde ayrı reviewer subagent dispatch özelliği bulunmadığından bağımsız reviewer çalıştırılamadı. Yapılan inceleme Superpowers rehberli aynı-oturum kod incelemesidir; bağımsız denetim veya ayrı ajan onayı olarak sunulmaz. Ayrıntılı bulgular [Aşama 6 teknik inceleme raporunda](world-time-core-complete.md#8-kaynak-belge-docsarchitecturestage-6-technical-reviewmd) kayıtlıdır.
 
 ## 7. Açık sınırlar ve kapsam dışı konular
 
@@ -1390,9 +1390,9 @@ Bu incelemede bir önemli davranış hatası ve bir küçük test kapsamı eksi�
 - Dayanaklar:
   - [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](../decisions/ADR-0005-world-time-and-action-time.md)
   - [ADR-0006 — Geliştirme Aşamaları Yönetimi ve Dünya Zamanı Değişmezleri](../decisions/ADR-0006-development-stage-governance-and-core-invariants.md)
-  - [Dünya Zamanı Çekirdeği — Teknik Tasarım](world-time-core-design.md)
-  - [Aşama 6 — Olay Tabanlı Zaman Atlaması Teknik Tasarımı](stage-6-event-based-time-skip-design.md)
-  - [Aşama 6 — Olay Tabanlı Zaman Atlaması Teknik Kabul Kaydı](stage-6-event-based-time-skip-acceptance.md)
+  - [Dünya Zamanı Çekirdeği — Teknik Tasarım](world-time-core-complete.md#1-kaynak-belge-docsarchitectureworld-time-core-designmd)
+  - [Aşama 6 — Olay Tabanlı Zaman Atlaması Teknik Tasarımı](world-time-core-complete.md#6-kaynak-belge-docsarchitecturestage-6-event-based-time-skip-designmd)
+  - [Aşama 6 — Olay Tabanlı Zaman Atlaması Teknik Kabul Kaydı](world-time-core-complete.md#7-kaynak-belge-docsarchitecturestage-6-event-based-time-skip-acceptancemd)
 
 ## 1. Amaç
 
@@ -2165,7 +2165,7 @@ Aşama 8; mevcut zaman çekirdeğinin kayıtlı durumunu güvenli sınırda, sü
 - Durum: Uygulama öncesi tasarım kararı
 - Tarih: 2026-12-01
 - Dal: `feature/world-time-core`
-- Temel plan: [Aşama 8 geliştirme planı](stage-8-save-load-plan.md)
+- Temel plan: [Aşama 8 geliştirme planı](world-time-core-complete.md#12-kaynak-belge-docsarchitecturestage-8-save-load-planmd)
 - İlgili kararlar: ADR-0005 ve ADR-0006
 
 ## 1. Gerçek API incelemesinden çıkan sınırlar
@@ -2317,8 +2317,8 @@ Bağımsız reviewer/Superpowers erişimi yoksa bu açıkça belirtilir. Context
 - Durum: **KAPATILDI — 2026-12-02 (kullanıcı onayı)**
 - Dal: `feature/world-time-core`
 - Kapsam: Aşama 8 — Save/Load Integration
-- Teknik tasarım: [stage-8-save-load-design.md](stage-8-save-load-design.md)
-- Korunan başlangıç planı: [stage-8-save-load-plan.md](stage-8-save-load-plan.md)
+- Teknik tasarım: [stage-8-save-load-design.md](world-time-core-complete.md#13-kaynak-belge-docsarchitecturestage-8-save-load-designmd)
+- Korunan başlangıç planı: [stage-8-save-load-plan.md](world-time-core-complete.md#12-kaynak-belge-docsarchitecturestage-8-save-load-planmd)
 
 ## 1. Uygulanan bileşenler
 
