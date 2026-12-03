@@ -311,6 +311,53 @@ public:
                 return fail(core::ErrorCode::invalid_state,
                     "Generated major landmass count is outside the configured range");
             }
+            struct ContinentExtent final {
+                std::uint32_t min_column{std::numeric_limits<std::uint32_t>::max()};
+                std::uint32_t min_row{std::numeric_limits<std::uint32_t>::max()};
+                std::uint32_t max_column{0U};
+                std::uint32_t max_row{0U};
+                bool found{false};
+            };
+            std::vector<ContinentExtent> extents(static_cast<std::size_t>(major_count) + 1U);
+            for (std::size_t index = 0; index < samples.size(); ++index) {
+                auto& sample = samples[index];
+                if (!sample.is_land || sample.landmass_kind != LandmassKind::major) {
+                    sample.continent_id = {};
+                    continue;
+                }
+                if (sample.landmass_id == 0U || sample.landmass_id > major_count)
+                    return fail(core::ErrorCode::invalid_state,
+                        "Major landmass ordering cannot be mapped to ContinentId");
+                sample.continent_id = world::ContinentId{sample.landmass_id};
+                auto& extent = extents[sample.landmass_id];
+                const auto column = static_cast<std::uint32_t>(index % configuration_.columns);
+                const auto row = static_cast<std::uint32_t>(index / configuration_.columns);
+                extent.min_column = std::min(extent.min_column, column);
+                extent.min_row = std::min(extent.min_row, row);
+                extent.max_column = std::max(extent.max_column, column);
+                extent.max_row = std::max(extent.max_row, row);
+                extent.found = true;
+            }
+            auto& continent_records = state->artifact.continents;
+            continent_records.clear();
+            continent_records.reserve(major_count);
+            for (std::uint32_t id = 1U; id <= major_count; ++id) {
+                const auto& extent = extents[id];
+                if (!extent.found)
+                    return fail(core::ErrorCode::invalid_state,
+                        "Major landmass has no sample extent");
+                const auto first_cell = get_sample_bounds(state->artifact.world_bounds,
+                    configuration_.columns, configuration_.rows,
+                    extent.min_column, extent.min_row);
+                const auto last_cell = get_sample_bounds(state->artifact.world_bounds,
+                    configuration_.columns, configuration_.rows,
+                    extent.max_column, extent.max_row);
+                if (!first_cell) return core::Result<void>::failure(first_cell.error());
+                if (!last_cell) return core::Result<void>::failure(last_cell.error());
+                continent_records.push_back({
+                    world::ContinentId{id}, state->artifact.world_id,
+                    {first_cell.value().min, last_cell.value().max}});
+            }
             return publish_state(context, "stage5.landmasses", state);
         }
 
