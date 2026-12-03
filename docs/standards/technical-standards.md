@@ -1,7 +1,7 @@
 # Eldoria — Teknik Standartlar
 
-- Durum: Aşama 0 önerisi
-- Sürüm: 0.1
+- Durum: Güncel teknik standart; araçların CI zorunluluğu ayrıca etkinleştirilene kadar kural tanımıdır
+- Sürüm: 0.2
 - Ana dil: C++20
 
 Bu belge, Eldoria kaynak kodunun yazım, derleme, test ve bağımlılık yönetimi için başlangıç standartlarını tanımlar. Araç sürümleri kurulum ve CI aşamasında doğrulanıp sabitlenecektir.
@@ -44,12 +44,16 @@ Bu belge, Eldoria kaynak kodunun yazım, derleme, test ve bağımlılık yöneti
 - Hata durumları açıkça temsil edilir; sessiz hata yutulmaz.
 - Kod yorumları ne yaptığını tekrarlamak yerine neden önemli bir karar alındığını açıklar.
 
-Ayrıntılı biçimlendirme kuralları `.clang-format` dosyasında sabitlenecektir.
+Ayrıntılı biçimlendirme kuralları `.clang-format` dosyasında sabitlenmelidir. Bu belgenin güncellendiği tarihte `clang-format` için CI üzerinde zorunlu, otomatik bir biçimlendirme kapısı doğrulanmış değildir; kuralın seçilmiş olması kontrolün etkin olduğu anlamına gelmez.
 
 ## 5. Kod kalitesi
 
-- clang-format kod biçimlendirmesi için kullanılacaktır.
-- clang-tidy statik analiz için kullanılacaktır.
+- `clang-format`, C++ kaynak biçimlendirme aracı olarak seçilmiştir.
+- `clang-tidy`, statik analiz aracı olarak seçilmiştir.
+- **Etkinlik durumu:** Bu iki araç için depoda zorunlu CI kontrolü veya PR'ı başarısız kılan doğrulanmış bir kalite kapısı henüz tanımlanmış değildir. Dolayısıyla şu an için bunlar seçilmiş araçlar ve hedeflenen standartlardır; otomatik olarak uygulanan kontroller değildir.
+- `.clang-format` ve `.clang-tidy` yapılandırmaları, araç sürümleri ve analiz kapsamı doğrulanıp CI iş akışına bağlanana kadar kontrolün etkin olduğu ileri sürülmemelidir.
+- Kontrol etkinleştirildiğinde `clang-format` doğrulama kipinde çalışmalı; biçim farkı varsa CI başarısız olmalıdır. CI kaynak dosyalarını otomatik biçimlendirip değiştirmemelidir.
+- `clang-tidy`, CMake tarafından derleme veritabanı üretilen belirlenmiş C++ hedeflerinde çalışmalı; yapılandırma ve derleyici seçenekleri yerel/CI ortamında tutarlı olmalıdır. İlk etkinleştirmede kapsam ve uyarı politikası açıkça belgelenmelidir.
 - Derleyici uyarıları ve statik analiz bulguları düzenli olarak ele alınacaktır.
 - Otomatik düzeltmeler gözden geçirilmeden topluca uygulanmayacaktır.
 - Bir teknik borç bilinçli olarak erteleniyorsa gerekçesi kaydedilecektir.
@@ -94,8 +98,8 @@ Başlangıç teknoloji adayları:
 | Ninja | Build generator | Önerilen |
 | SDL3 | Pencere, giriş ve platform katmanı | Seçildi; ilk görsel prototipte |
 | Catch2 | Otomatik test | Seçildi |
-| clang-format | Biçimlendirme | Seçildi |
-| clang-tidy | Statik analiz | Seçildi |
+| clang-format | Biçimlendirme | Seçildi; CI zorunlu kontrolü henüz etkin değil |
+| clang-tidy | Statik analiz | Seçildi; CI zorunlu kontrolü henüz etkin değil |
 | nlohmann/json | JSON okuma/yazma | Aday; ihtiyaçta eklenecek |
 | SQLite | Kalıcı yapılandırılmış veri | Aday; kayıt tasarımında değerlendirilecek |
 | Tracy | Performans profilleme | Aday; performans aşamasında |
@@ -120,15 +124,24 @@ Başlangıç teknoloji adayları:
 
 ## 11. CI kalite kapısı
 
-İlk CI hattı en azından şunları hedefler:
+### 11.1 Mevcut doğrulanmış durum
 
-1. CMake yapılandırması,
-2. Debug derlemesi,
-3. otomatik testlerin çalıştırılması,
-4. biçimlendirme kontrolü,
-5. statik analiz için belirlenmiş hedefler.
+Bu teknik standart güncellenirken `docs/foundation` dalında `.github/workflows/` altında CI iş akışı bulunmamaktadır. Bu nedenle bu dal üzerinden GitHub Actions'ta çalışan, zorunlu veya PR sonucunu başarısız kılan bir `clang-format` ya da `clang-tidy` kontrolü doğrulanamamıştır. Başka geliştirme dallarındaki iş akışlarının varlığı veya etkinliği bu belge üzerinden varsayılmaz.
 
-CI platformu ve tam iş akışı Aşama 1'de kurulup doğrulanacaktır.
+**Sonuç:** `clang-format` ve `clang-tidy` seçilmiş araçlardır; CI kalite kapıları henüz etkin değildir. Yerel olarak çalıştırılmaları da CI'da zorunlu kontrol bulunduğu anlamına gelmez.
+
+### 11.2 Etkinleştirme için gereken kabul koşulları
+
+Bir kontrol ancak aşağıdaki koşullar sağlandığında etkin kabul edilir:
+
+1. Sürümleri CI ortamında açıkça sabitlenmiş veya doğrulanmış olmalıdır.
+2. Yapılandırma dosyaları (`.clang-format`, `.clang-tidy`) depoda bulunmalı ve kapsamları belgelenmelidir.
+3. `clang-format` doğrulama kipinde tüm kapsamdaki C++ dosyalarını denetlemeli; biçim farkı CI başarısızlığı üretmelidir.
+4. `clang-tidy`, derleme veritabanı üzerinden belirlenmiş hedefleri analiz etmeli; seçilen check set'i ve hata politikası belgelenmelidir.
+5. GitHub Actions iş akışı ilgili PR/push olaylarında bu kontrolleri çalıştırmalı ve başarısızlıkları görünür kılmalıdır.
+6. Kontroller temiz bir checkout üzerinde tekrarlanabilir olmalıdır.
+
+İlk CI kalite hattı ayrıca CMake yapılandırması, Debug/Release derlemeleri ve otomatik testleri kapsamalıdır. Bu maddeler hedeflenen kabul kapsamıdır; iş akışı ve başarılı CI çalışmasıyla kanıtlanana kadar etkin özellik olarak sunulamaz.
 
 
 ## 12. Zaman ve simülasyon zamanlaması standardı
