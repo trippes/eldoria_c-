@@ -189,7 +189,7 @@ GY-05 ancak aşağıdakilerin tümü kanıtlandığında tamamlanır:
 
 - GY-06 (İklim/Biyom): macro relief, elevation, coast/land-sea classification ve drainage/basin artifact'lerini tüketir; GY-05 generator'larını yeniden çalıştırıp farklılaştırmamalıdır.
 - GY-07–GY-08: habitat ve doğal kaynak dağılımı, GY-05 coğrafyasına ve GY-06 iklim/biyom sonuçlarına bağlanır.
-- Aşama 9: uzak bölge simülasyonunu coğrafi artifact'lerden ayırır; GY-05'in kendisi runtime simulation LOD çözmez.
+- GY-09: uzak bölge simülasyonunu coğrafi artifact'lerden ayırır; GY-05'in kendisi runtime simulation LOD çözmez.
 
 ## 13. Açık kararlar — uygulama öncesi kapatılacak
 
