@@ -16,6 +16,7 @@ target_link_libraries(eldoria_world INTERFACE eldoria::core)
 add_library(eldoria_generation
     src/generation/generation_graph.cpp
     src/generation/macro_geography.cpp
+    src/generation/climate_fields.cpp
 )
 add_library(eldoria::generation ALIAS eldoria_generation)
 target_link_libraries(eldoria_generation PUBLIC eldoria::world)
