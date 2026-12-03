@@ -365,6 +365,51 @@ public:
                         && ridge_signal >= threshold;
                 }
             }
+            struct BeltComponent final { std::uint64_t area; std::uint64_t first; };
+            std::vector<BeltComponent> belts;
+            std::vector<std::uint64_t> belt_queue;
+            belt_queue.reserve(state->artifact.samples.size());
+            auto& mountain_samples = state->artifact.samples;
+            for (std::uint64_t start = 0; start < mountain_samples.size(); ++start) {
+                auto& sample = mountain_samples[static_cast<std::size_t>(start)];
+                if (!sample.is_mountain || sample.mountain_belt_id != 0U) continue;
+                if (belts.size() >= std::numeric_limits<std::uint32_t>::max() - 1ULL)
+                    return fail(core::ErrorCode::overflow, "Mountain belt ID space exhausted");
+                const auto temporary_id = static_cast<std::uint32_t>(belts.size() + 1U);
+                belt_queue.clear();
+                belt_queue.push_back(start);
+                sample.mountain_belt_id = temporary_id;
+                for (std::size_t cursor = 0; cursor < belt_queue.size(); ++cursor) {
+                    const auto current = belt_queue[cursor];
+                    const auto x = static_cast<std::uint32_t>(current % configuration_.columns);
+                    const auto y = static_cast<std::uint32_t>(current / configuration_.columns);
+                    const std::array<std::uint64_t, 4> neighbors{
+                        x > 0U ? current - 1U : no_downstream_sample,
+                        x + 1U < configuration_.columns ? current + 1U : no_downstream_sample,
+                        y > 0U ? current - configuration_.columns : no_downstream_sample,
+                        y + 1U < configuration_.rows ? current + configuration_.columns : no_downstream_sample};
+                    for (const auto neighbor : neighbors) {
+                        if (neighbor == no_downstream_sample) continue;
+                        auto& adjacent = mountain_samples[static_cast<std::size_t>(neighbor)];
+                        if (adjacent.is_mountain && adjacent.mountain_belt_id == 0U) {
+                            adjacent.mountain_belt_id = temporary_id;
+                            belt_queue.push_back(neighbor);
+                        }
+                    }
+                }
+                belts.push_back({static_cast<std::uint64_t>(belt_queue.size()), start});
+            }
+            std::vector<std::size_t> belt_order(belts.size());
+            std::iota(belt_order.begin(), belt_order.end(), 0U);
+            std::sort(belt_order.begin(), belt_order.end(), [&belts](std::size_t lhs, std::size_t rhs) {
+                if (belts[lhs].area != belts[rhs].area) return belts[lhs].area > belts[rhs].area;
+                return belts[lhs].first < belts[rhs].first;
+            });
+            std::vector<std::uint32_t> belt_remap(belts.size() + 1U, 0U);
+            for (std::size_t rank = 0; rank < belt_order.size(); ++rank)
+                belt_remap[belt_order[rank] + 1U] = static_cast<std::uint32_t>(rank + 1U);
+            for (auto& sample : mountain_samples)
+                if (sample.is_mountain) sample.mountain_belt_id = belt_remap[sample.mountain_belt_id];
             return publish_state(context, "stage5.mountains", state);
         }
 
@@ -563,9 +608,10 @@ core::Result<void> MacroGeography::validate() const {
     for (std::size_t i = 0; i < samples.size(); ++i) {
         const auto& sample = samples[i];
         if (sample.is_land) {
-            if (sample.landmass_id == 0U) {
+            if (sample.landmass_id == 0U
+                || (sample.is_mountain != (sample.mountain_belt_id != 0U))) {
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
-                    "Land sample has an invalid landmass classification"});
+                    "Land sample has an invalid landmass or mountain-belt classification"});
             }
             if (sample.elevation < 0)
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
@@ -589,8 +635,8 @@ core::Result<void> MacroGeography::validate() const {
                     "Land sample is missing a valid drainage edge or terminal"});
             }
         } else {
-            if (sample.landmass_id != 0U || sample.is_mountain
-                || sample.elevation >= 0 || sample.downstream_sample_index != no_downstream_sample
+            if (sample.landmass_id != 0U || sample.mountain_belt_id != 0U
+                || sample.is_mountain || sample.elevation >= 0 || sample.downstream_sample_index != no_downstream_sample
                 || sample.drainage_terminal != DrainageTerminal::none || sample.basin_id != 0U) {
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
                     "Sea sample contains land-only data"});
@@ -614,6 +660,7 @@ std::uint64_t MacroGeography::content_hash() const noexcept {
     for (const auto& sample : samples) {
         hash_byte(hash, sample.is_land ? 1U : 0U);
         hash_little_endian(hash, sample.landmass_id);
+        hash_little_endian(hash, sample.mountain_belt_id);
         hash_byte(hash, static_cast<std::uint8_t>(sample.landmass_kind));
         hash_little_endian(hash, sample.elevation);
         hash_byte(hash, sample.is_mountain ? 1U : 0U);
