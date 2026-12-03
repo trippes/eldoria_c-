@@ -36,8 +36,9 @@ The initial safety ceiling is 4,194,304 samples. Configuration admission uses a 
 
 ## 3. Configuration and artifact
 
-`MacroGeographyConfiguration` currently exposes:
+`MacroGeographyConfiguration` has its own explicit schema version, independent of the Stage 4 `GenerationConfiguration` schema. Unsupported versions are rejected before allocation. It currently exposes:
 
+- configuration schema version,
 - sample columns and rows,
 - target land fraction in integer parts-per-million,
 - minimum/maximum major landmass count,
@@ -82,7 +83,7 @@ Landmass classification and drainage are deterministic transforms and consume no
 
 Land/sea and broad relief/mountain signals use fixed 9×5 coarse random lattices with integer bilinear interpolation. Land/sea scores are sorted descending, with row-major index as tie-breaker, and the rounded target count is assigned as land. This provides an exact target count and avoids independent per-sample white-noise fragmentation. Connected land components use four-neighbour adjacency. Components are sorted by descending area and then minimum row-major index; IDs begin at one. A generated major-component count outside the requested range is an explicit failure.
 
-Elevation uses integer units only. Land samples are at or above sea level; sea samples are below sea level. No floating-point operations participate in generation or hashing.
+Elevation uses signed 32-bit integer macro-elevation units with zero fractional bits (one integer step per abstract macro-elevation unit); no metre/kilometre conversion is implied. Land samples are at or above sea level; sea samples are below sea level. No floating-point operations participate in generation or hashing.
 
 Mountain candidates are selected from a broad coarse ridge signal and the macro elevation threshold. Four-neighbour connected mountain candidates are grouped and assigned stable belt IDs by descending area, then minimum row-major index. These are macro belt regions, not a geological or tectonic simulation.
 
