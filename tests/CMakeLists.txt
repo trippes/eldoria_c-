@@ -9,6 +9,16 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(Catch2)
 
+add_executable(eldoria_core_tests
+    core/core_foundation_tests.cpp
+)
+target_link_libraries(eldoria_core_tests PRIVATE eldoria::core Catch2::Catch2WithMain)
+target_compile_features(eldoria_core_tests PRIVATE cxx_std_20)
+set_target_properties(eldoria_core_tests PROPERTIES CXX_EXTENSIONS OFF)
+
+include(Catch)
+catch_discover_tests(eldoria_core_tests)
+
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 
 add_executable(eldoria_time_tests
@@ -35,5 +45,4 @@ target_compile_features(eldoria_time_tests PRIVATE cxx_std_20)
 target_compile_definitions(eldoria_time_tests PRIVATE ELDORIA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 set_target_properties(eldoria_time_tests PROPERTIES CXX_EXTENSIONS OFF)
 
-include(Catch)
 catch_discover_tests(eldoria_time_tests)
