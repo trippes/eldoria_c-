@@ -22,10 +22,10 @@ Akış türetimi çağrı sırasına, RNG tüketim miktarına, thread sırasına
 Desteklenen config schema sürümü şu an 1'dir. Bilinmeyen sürümler sessizce kabul edilmez.
 
 ## Stage, context ve output sözleşmesi
-Her \`GenerationStage\` kararlı bir metinsel kimlik, açık bağımlılık listesi ve \`execute(GenerationContext&)\` fonksiyonu sağlar. Stage'ler RNG'yi globalden almaz; kendi kararlı kimliğiyle context üzerinden üretir. Tipli çıktılar açık anahtarlı context artifact deposuna yazılır. Output anahtarları ikinci kez yazılamaz; bulunmayan anahtar ve tür uyuşmazlığı Core Error sözleşmesiyle raporlanır.
+Her \`GenerationStage\` kararlı bir metinsel kimlik, açık bağımlılık listesi ve \`execute(GenerationContext&)\` fonksiyonu sağlar. Stage'ler RNG'yi globalden almaz; kendi kararlı kimliğiyle context üzerinden üretir. Tipli çıktılar açık anahtarlı context artifact deposuna move-in olarak yazılır ve paylaşımlı yaşam süresiyle tutulur; move-only büyük veri türleri de saklanabilir. Output anahtarları ikinci kez yazılamaz; bulunmayan anahtar ve tür uyuşmazlığı Core Error sözleşmesiyle raporlanır.
 
 ## Deterministik graph
-Graph çalıştırılmadan önce config, stage kimlikleri, bağımlılıklar, yinelenen bağımlılıklar ve döngüler doğrulanır. Geçerli graph Kahn topolojik sıralamasıyla yürütülür; aynı anda hazır olan düğümler leksikografik stage ID sırasıyla seçilir. İlk uygulama tek iş parçacıklı ve fail-fast'tir. Bir stage hata verdiğinde sonraki stage'ler çalıştırılmaz; hata Core Error ve stage kimliğini içeren Diagnostic ile raporlanır.
+Graph çalıştırılmadan önce config, stage kimlikleri, bağımlılıklar, yinelenen bağımlılıklar ve döngüler doğrulanır. Geçerli graph Kahn topolojik sıralamasıyla yürütülür; aynı anda hazır olan düğümler leksikografik stage ID sırasıyla seçilir. İlk uygulama tek iş parçacıklı ve fail-fast'tir. Bir stage veya graph doğrulaması hata verdiğinde sonraki stage'ler çalıştırılmaz; hata Core Error ve stage/graph bağlamını içeren Diagnostic ile raporlanır.
 
 ## Test ve kabul kanıtı
 Generation testleri seed türetme, alan bağımsızlığı, config sürümü ve World Definition doğrulaması, World Instance metadata'sı, graph sırası, duplicate/missing/cycle hataları, fail-fast diagnostic, typed output ve farklı seed davranışlarını kapsar.

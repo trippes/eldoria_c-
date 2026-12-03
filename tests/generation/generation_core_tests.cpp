@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <initializer_list>
 #include <string>
 #include <string_view>
@@ -105,11 +106,14 @@ TEST_CASE("Generation graph rejects duplicate IDs, repeated and missing dependen
     const GenerationGraph graph;
     GenerationContext duplicate_context{valid_configuration()};
     const std::vector<const GenerationStage*> duplicates{&duplicate_a, &duplicate_b};
-    REQUIRE_FALSE(graph.execute(duplicates, duplicate_context));
+    const auto duplicate_result = graph.execute(duplicates, duplicate_context);
+    REQUIRE_FALSE(duplicate_result);
+    REQUIRE_FALSE(duplicate_context.diagnostics().empty());
     GenerationContext repeated_context{valid_configuration()};
     const TestStage base{"base", {}};
     const std::vector<const GenerationStage*> repeated{&base, &duplicate_dependency};
     REQUIRE_FALSE(graph.execute(repeated, repeated_context));
+    REQUIRE_FALSE(repeated_context.diagnostics().empty());
     GenerationContext missing_context{valid_configuration()};
     const std::vector<const GenerationStage*> missing_graph{&missing};
     const auto missing_result = graph.execute(missing_graph, missing_context);
@@ -120,6 +124,7 @@ TEST_CASE("Generation graph rejects duplicate IDs, repeated and missing dependen
     const auto cycle_result = graph.execute(cycle, cycle_context);
     REQUIRE_FALSE(cycle_result);
     REQUIRE(cycle_result.error().code == eldoria::core::ErrorCode::invalid_state);
+    REQUIRE_FALSE(cycle_context.diagnostics().empty());
 }
 TEST_CASE("Generation graph reports stage failure and stops later execution") {
     std::vector<std::string> executed;
@@ -167,6 +172,10 @@ TEST_CASE("Generation context exposes typed outputs and stage-scoped RNG") {
     REQUIRE_FALSE(first.put_output<int>("sample", 9));
     REQUIRE_FALSE(first.put_output<int>("", 9));
     REQUIRE_FALSE(first.create_rng(""));
+    REQUIRE(first.put_output<std::unique_ptr<int>>("move-only", std::make_unique<int>(7)));
+    const auto move_only = first.output<std::unique_ptr<int>>("move-only");
+    REQUIRE(move_only);
+    REQUIRE(*move_only.value().get() == 7);
 }
 TEST_CASE("Different world seeds produce controlled, repeatable stage outputs") {
     const auto generate = [](WorldSeed seed) {
