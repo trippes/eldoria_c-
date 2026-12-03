@@ -20,7 +20,7 @@ ADR-0001 selected a hierarchical regional world model but left physical world ge
 8. `WorldDefinition` is the root ownership record. It contains a finite `WorldBounds` address extent and chunk dimensions. World bounds align to chunk dimensions. This is an address-space boundary, not a physical globe or coastline boundary.
 9. ContinentRecord, GeographicRegionRecord, and LocalAreaRecord each carry exactly one direct parent ID and their own bounds. ChunkRecord carries ChunkId, LocalAreaId, and a world-qualified ChunkAddress. IDs are identities; addresses and bounds are locations.
 10. Child validation checks the exact parent ID and full bounds containment. Sibling validation requires the same parent, distinct IDs, and non-overlapping bounds; shared edges are valid.
-11. LocalArea bounds align to chunk dimensions. A chunk therefore belongs wholly to one LocalArea. World-aware neighbor lookup rejects a neighbor outside WorldBounds with `ErrorCode::out_of_range`; it does not wrap.
+11. LocalArea bounds align to chunk dimensions. A chunk therefore belongs wholly to one LocalArea. World-aware neighbor lookup rejects an out-of-world source address and any neighbor outside WorldBounds with `ErrorCode::out_of_range`; it does not wrap.
 12. Validators do not create a registry, allocate IDs, resolve parent IDs, or perform transactional storage. The owning World Foundation storage layer supplies actual parent records and applies pairwise sibling checks when records are inserted or updated.
 13. The `eldoria::world` target depends on Core only. Physical projection, polygon boundaries, and procedural geography remain future design concerns.
 

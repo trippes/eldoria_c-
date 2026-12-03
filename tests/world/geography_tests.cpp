@@ -139,6 +139,10 @@ TEST_CASE("World bounds are finite, chunk-aligned and reject out-of-world neighb
 
     REQUIRE_FALSE(neighbor_chunk(
         world, {WorldId{8}, {0, 0}}, ChunkDirection::north));
+    const auto outside_source = neighbor_chunk(
+        world, {WorldId{7}, {2, 0}}, ChunkDirection::west);
+    REQUIRE_FALSE(outside_source);
+    REQUIRE(outside_source.error().code == eldoria::core::ErrorCode::out_of_range);
 
     const WorldDefinition misaligned{
         WorldId{9}, {{-31, -16}, {32, 16}}, {16, 8}};

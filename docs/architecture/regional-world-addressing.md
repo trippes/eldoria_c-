@@ -30,7 +30,7 @@ Chunk identity and address remain distinct. `ChunkRecord` contains a `ChunkId`, 
 
 Bounds are axis-aligned and half-open: minimum inclusive, maximum exclusive. World bounds must be valid and aligned to the world's positive chunk width and height. This makes the addressable world edge coincide with a chunk edge.
 
-The world-aware `neighbor_chunk(world, address, direction)` overload first validates the world definition and world identity, then rejects a neighbor outside the finite addressable chunk range with `ErrorCode::out_of_range`. It never wraps to the opposite edge. The lower-level world-qualified neighbor function remains available for coordinate arithmetic that is not constrained by a finite World Definition; it checks signed integer overflow only.
+The world-aware `neighbor_chunk(world, address, direction)` overload first validates the world definition and world identity, then rejects both an out-of-world source address and a neighbor outside the finite addressable chunk range with `ErrorCode::out_of_range`. It never wraps to the opposite edge. The lower-level world-qualified neighbor function remains available for coordinate arithmetic that is not constrained by a finite World Definition; it checks signed integer overflow only.
 
 A future world topology may introduce wrapping or another edge transition only through an explicit, separately reviewed contract. Physical projection and topology are not inferred from `WorldBounds`.
 

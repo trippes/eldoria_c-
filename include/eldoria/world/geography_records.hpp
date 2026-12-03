@@ -165,9 +165,6 @@ template <typename ParentId, typename Id>
         return core::Result<ChunkAddress>::failure({
             core::ErrorCode::invalid_argument, "Chunk address belongs to a different world"});
 
-    const auto neighbor = neighbor_chunk(address, direction);
-    if (!neighbor) return neighbor;
-
     const auto dimensions = world.chunk_dimensions;
     const auto first_x = detail::floor_quotient(world.bounds.min.x, dimensions.width);
     const auto first_y = detail::floor_quotient(world.bounds.min.y, dimensions.height);
@@ -175,6 +172,15 @@ template <typename ParentId, typename Id>
         world.bounds.max.x - 1, dimensions.width);
     const auto last_y = detail::floor_quotient(
         world.bounds.max.y - 1, dimensions.height);
+
+    const auto source = address.coordinate;
+    if (source.x < first_x || source.x > last_x
+        || source.y < first_y || source.y > last_y)
+        return core::Result<ChunkAddress>::failure({
+            core::ErrorCode::out_of_range, "Source chunk is outside world bounds"});
+
+    const auto neighbor = neighbor_chunk(address, direction);
+    if (!neighbor) return neighbor;
     const auto coordinate = neighbor.value().coordinate;
     if (coordinate.x < first_x || coordinate.x > last_x
         || coordinate.y < first_y || coordinate.y > last_y)
