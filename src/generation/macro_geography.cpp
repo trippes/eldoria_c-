@@ -494,8 +494,9 @@ public:
         }
 
         if (id_ == "MacroGeographyAssembly") {
-            return context.put_output<MacroGeography>("macro_geography",
-                std::move(state->artifact));
+            auto artifact = std::make_shared<MacroGeography>(std::move(state->artifact));
+            return context.put_output<std::shared_ptr<MacroGeography>>(
+                "macro_geography", std::move(artifact));
         }
         return fail(core::ErrorCode::unsupported, "Unknown macro geography generation stage");
     }
@@ -729,9 +730,10 @@ core::Result<MacroGeography> generate_macro_geography(
     try {
         const auto report = graph.execute(stage_refs, context);
         if (!report) return core::Result<MacroGeography>::failure(report.error());
-        const auto output = context.output<MacroGeography>("macro_geography");
+        const auto output = context.output<std::shared_ptr<MacroGeography>>("macro_geography");
         if (!output) return core::Result<MacroGeography>::failure(output.error());
-        return core::Result<MacroGeography>::success(output.value().get());
+        auto artifact = output.value().get();
+        return core::Result<MacroGeography>::success(std::move(*artifact));
     } catch (const std::bad_alloc&) {
         return core::Result<MacroGeography>::failure({
             core::ErrorCode::out_of_range,
