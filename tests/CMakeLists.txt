@@ -1,34 +1,28 @@
 include(FetchContent)
-
 FetchContent_Declare(
     Catch2
     GIT_REPOSITORY https://github.com/catchorg/Catch2.git
     GIT_TAG v3.8.1
     GIT_SHALLOW TRUE
 )
-
 FetchContent_MakeAvailable(Catch2)
-
-list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
-
-add_executable(eldoria_core_tests
-    core/core_foundation_tests.cpp
-)
+list(APPEND CMAKE_MODULE_PATH \${catch2_SOURCE_DIR}/extras)
+add_executable(eldoria_core_tests core/core_foundation_tests.cpp)
 target_link_libraries(eldoria_core_tests PRIVATE eldoria::core Catch2::Catch2WithMain)
 target_compile_features(eldoria_core_tests PRIVATE cxx_std_20)
 set_target_properties(eldoria_core_tests PROPERTIES CXX_EXTENSIONS OFF)
-
 include(Catch)
 catch_discover_tests(eldoria_core_tests)
-
-add_executable(eldoria_world_tests
-    world/geography_tests.cpp
-)
+add_executable(eldoria_world_tests world/geography_tests.cpp)
 target_link_libraries(eldoria_world_tests PRIVATE eldoria::world Catch2::Catch2WithMain)
 target_compile_features(eldoria_world_tests PRIVATE cxx_std_20)
 set_target_properties(eldoria_world_tests PROPERTIES CXX_EXTENSIONS OFF)
 catch_discover_tests(eldoria_world_tests)
-
+add_executable(eldoria_generation_tests generation/generation_core_tests.cpp)
+target_link_libraries(eldoria_generation_tests PRIVATE eldoria::generation Catch2::Catch2WithMain)
+target_compile_features(eldoria_generation_tests PRIVATE cxx_std_20)
+set_target_properties(eldoria_generation_tests PROPERTIES CXX_EXTENSIONS OFF)
+catch_discover_tests(eldoria_generation_tests)
 add_executable(eldoria_time_tests
     simulation/world_clock_tests.cpp
     simulation/simulation_runtime_tests.cpp
@@ -42,15 +36,8 @@ add_executable(eldoria_time_tests
     simulation/save_game_tests.cpp
     simulation/world_session_tests.cpp
 )
-
-target_link_libraries(eldoria_time_tests
-    PRIVATE
-        eldoria::simulation
-        Catch2::Catch2WithMain
-)
-
+target_link_libraries(eldoria_time_tests PRIVATE eldoria::simulation Catch2::Catch2WithMain)
 target_compile_features(eldoria_time_tests PRIVATE cxx_std_20)
-target_compile_definitions(eldoria_time_tests PRIVATE ELDORIA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_compile_definitions(eldoria_time_tests PRIVATE ELDORIA_SOURCE_DIR="\${PROJECT_SOURCE_DIR}")
 set_target_properties(eldoria_time_tests PROPERTIES CXX_EXTENSIONS OFF)
-
 catch_discover_tests(eldoria_time_tests)
