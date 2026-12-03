@@ -17,6 +17,9 @@ TEST_CASE("Climate fixed-point units and enum codes are stable") {
     REQUIRE(static_cast<std::uint8_t>(Biome::alpine) == biome_catalog_size);
     REQUIRE_FALSE(is_land_biome(Biome::none));
     REQUIRE(is_land_biome(Biome::alpine));
+    REQUIRE_FALSE(is_valid_climate_season(static_cast<ClimateSeason>(255U)));
+    REQUIRE_FALSE(is_valid_wind_direction(static_cast<WindDirection>(255U)));
+    REQUIRE_FALSE(is_valid_biome(static_cast<Biome>(255U)));
 }
 TEST_CASE("Default climate configuration validates") {
     const ClimateConfig configuration{};
@@ -47,6 +50,12 @@ TEST_CASE("Climate configuration rejects unsupported versions and invalid coeffi
     REQUIRE_FALSE(configuration.validate());
     configuration = ClimateConfig{};
     configuration.maximum_precipitation_milli = 100U;
+    REQUIRE_FALSE(configuration.validate());
+    configuration = ClimateConfig{};
+    configuration.ocean_moisture_milli = configuration.maximum_precipitation_milli + 1U;
+    REQUIRE_FALSE(configuration.validate());
+    configuration = ClimateConfig{};
+    configuration.distance_moisture_loss_milli = configuration.maximum_precipitation_milli + 1U;
     REQUIRE_FALSE(configuration.validate());
     configuration = ClimateConfig{};
     configuration.seasons[1].prevailing_wind = static_cast<WindDirection>(255U);
@@ -91,4 +100,13 @@ TEST_CASE("Climate artifact validates grid, fixed-point ranges, and land sea sep
     auto invalid_seed_version = artifact;
     invalid_seed_version.seed_derivation_version = "unknown";
     REQUIRE_FALSE(invalid_seed_version.validate());
+    auto invalid_macro_schema = artifact;
+    invalid_macro_schema.macro_geography_schema_version += 1U;
+    REQUIRE_FALSE(invalid_macro_schema.validate());
+    auto invalid_macro_config_schema = artifact;
+    invalid_macro_config_schema.macro_geography_configuration_schema_version += 1U;
+    REQUIRE_FALSE(invalid_macro_config_schema.validate());
+    auto invalid_generator_version = artifact;
+    invalid_generator_version.generator_version.major = 0U;
+    REQUIRE_FALSE(invalid_generator_version.validate());
 }
