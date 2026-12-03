@@ -109,12 +109,12 @@ TEST_CASE("Canonical geography hash matches a fixed little-endian golden fixture
     geography.columns = 2U;
     geography.rows = 1U;
     geography.samples = {
-        {1U, 0U, 123, 1U, LandmassKind::major,
+        {1U, 0U, 0U, 123, 1U, LandmassKind::major,
             DrainageTerminal::ocean_outlet, true, false},
-        {0U, 0U, -1, no_downstream_sample, LandmassKind::fragment,
+        {0U, 0U, 0U, -1, no_downstream_sample, LandmassKind::fragment,
             DrainageTerminal::none, false, false}
     };
-    REQUIRE(geography.content_hash() == 0x933E6F9A522240FCULL);
+    REQUIRE(geography.content_hash() == 0x394043786AC0A73CULL);
 }
 
 TEST_CASE("Macro geography generation is deterministic and hashes canonical fields") {
@@ -152,6 +152,7 @@ TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain
             ++land_count;
             if (sample.is_mountain) ++mountain_count;
             REQUIRE(sample.landmass_id > 0U);
+            REQUIRE(sample.is_mountain ? sample.mountain_belt_id > 0U : sample.mountain_belt_id == 0U);
             REQUIRE(sample.elevation >= 0);
             REQUIRE((sample.landmass_kind == LandmassKind::major
                 || sample.landmass_kind == LandmassKind::island
@@ -160,6 +161,7 @@ TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain
         } else {
             REQUIRE(sample.landmass_id == 0U);
             REQUIRE_FALSE(sample.is_mountain);
+            REQUIRE(sample.mountain_belt_id == 0U);
             REQUIRE(sample.elevation < 0);
         }
     }
