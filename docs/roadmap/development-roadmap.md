@@ -58,19 +58,28 @@ Kabul:
 - Debug ve Release yapılandırmaları doğrulanmalı,
 - CI aynı temel kontrolleri çalıştırmalıdır.
 
-## Aşama 2 — Core temeli
+## Aşama 2 — Core temeli (UYGULAMA TAMAMLANDI — CI DOĞRULAMASI BEKLENİYOR)
 
-Kapsam:
-- temel türler ve kimlikler,
-- matematik temelleri,
-- deterministik rastgele sayı üretimi,
-- zaman soyutlamaları,
-- hata ve tanılama altyapısı.
+**Durum:** Kod ve mimari belgelendirme mevcut dalda uygulandı. Aşama, dört zorunlu CI yapılandırmasının son commit üzerinde başarılı olduğu doğrulanmadan kapatılmış sayılmaz.
+
+Kapsam ve uygulama:
+- Ortak 64 bit StrongId türü; ActorId, ActionId ve EventId için geriye dönük uyumlu kullanım.
+- Genel integral toplama, çıkarma, çarpma ve daraltıcı dönüşüm için taşma kontrollü yardımcılar.
+- Floating-point Vector2 temel matematiği; dünya koordinatı, grid, fizik veya çarpışma sistemi kapsam dışıdır.
+- PCG32 algoritması Core katmanına taşındı; pcg32-xsh-rr-v1 sürümü, durum devamlılığı ve Simulation uyumluluk adları korundu.
+- Mevcut WorldTick ve MonotonicClock soyutlamaları korundu; WorldClock ilerletme yetkisi ve zaman çekirdeği değişmezleri değiştirilmedi.
+- Ortak Error, Diagnostic ve Result sözleşmeleri eklendi; mevcut modül sonuçları topluca dönüştürülmedi.
+- Core'a bağımlı olmayan bağımsız eldoria_core_tests hedefi eklendi.
 
 Kabul:
-- modüller Core'u kullanabilmeli,
-- Core üst seviye oyun modüllerine bağımlı olmamalı,
-- deterministik ve sınır durum testleri geçmelidir.
+- Core, Simulation ve App katmanlarına bağımlı olmamalıdır.
+- ActorId, ActionId ve EventId farklı güçlü türler olmalı; mevcut kullanım biçimleri korunmalıdır.
+- İşaretli/işaretsiz aritmetik ve dönüşüm sınırları çıktı değerini bozmadan reddedilmelidir.
+- Vector2, Result, Diagnostic ve RNG devamlılığı otomatik testlerle doğrulanmalıdır.
+- Mevcut zaman çekirdeği ve simülasyon testleri gerileme olmadan geçmelidir.
+- Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release CI yapılandırmalarının tamamı başarılı olmalıdır.
+
+Ayrıntılı sözleşmeler: [Core Foundation mimari belgesi](../architecture/core-foundation.md).
 
 
 
