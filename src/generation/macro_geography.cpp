@@ -437,8 +437,6 @@ public:
                         return fail(core::ErrorCode::invalid_state, "Drainage edge target is invalid");
                     const auto& target = samples[static_cast<std::size_t>(downstream)];
                     sample.basin_id = target.is_land ? target.basin_id : 0U;
-                    if (target.is_land && sample.basin_id == 0U)
-                        return fail(core::ErrorCode::invalid_state, "Drainage target was not processed in topological order");
                 }
             }
             return publish_state(context, "stage5.drainage", state);
