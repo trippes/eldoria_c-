@@ -47,10 +47,12 @@ TEST_CASE("Macro sample partitions cover signed half-open WorldBounds exactly") 
     config.minimum_major_landmass_samples = 4U;
 
     const auto generated = generate_macro_geography(generation, config);
+    if (!generated) FAIL(generated.error().message);
     REQUIRE(generated);
     const auto& geography = generated.value();
     const auto first = geography.sample_bounds(0U, 0U);
     const auto last = geography.sample_bounds(62U, 30U);
+    if (!first) FAIL(first.error().message);
     REQUIRE(first);
     REQUIRE(last);
     REQUIRE(first.value().min == generation.world_definition.bounds.min);
@@ -120,7 +122,9 @@ TEST_CASE("Macro geography generation is deterministic and hashes canonical fiel
     const auto config = macro_configuration();
     const auto first = generate_macro_geography(generation, config);
     const auto second = generate_macro_geography(generation, config);
+    if (!first) FAIL(first.error().message);
     REQUIRE(first);
+    if (!second) FAIL(second.error().message);
     REQUIRE(second);
     REQUIRE(first.value().validate());
     REQUIRE(second.value().validate());
@@ -137,6 +141,7 @@ TEST_CASE("Macro geography generation is deterministic and hashes canonical fiel
 TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain fields") {
     const auto generated = generate_macro_geography(
         generation_configuration(), macro_configuration());
+    if (!generated) FAIL(generated.error().message);
     REQUIRE(generated);
     const auto& samples = generated.value().samples;
     std::uint64_t land_count{0U};
@@ -167,6 +172,7 @@ TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain
 TEST_CASE("Drainage edges remain in bounds and strictly decrease a deterministic ordering") {
     const auto generated = generate_macro_geography(
         generation_configuration(), macro_configuration());
+    if (!generated) FAIL(generated.error().message);
     REQUIRE(generated);
     const auto& samples = generated.value().samples;
     for (std::size_t index = 0; index < samples.size(); ++index) {
@@ -215,7 +221,8 @@ TEST_CASE("Seed corpus preserves land fraction and structural invariants") {
     const auto config = macro_configuration();
     for (const std::uint64_t seed : {1ULL, 2ULL, 3ULL, 17ULL, 42ULL, 99ULL, 1234567ULL}) {
         const auto generated = generate_macro_geography(generation_configuration(seed), config);
-        REQUIRE(generated);
+        if (!generated) FAIL(generated.error().message);
+    REQUIRE(generated);
         REQUIRE(generated.value().validate());
         std::uint64_t land_count{0U};
         for (const auto& sample : generated.value().samples)
@@ -241,7 +248,8 @@ TEST_CASE("Macro geography benchmark profiles complete within the configured mem
         config.maximum_major_landmasses = 128U;
         config.memory_budget_bytes = 256U * 1024U * 1024U;
         const auto generated = generate_macro_geography(generation, config);
-        REQUIRE(generated);
+        if (!generated) FAIL(generated.error().message);
+    REQUIRE(generated);
         REQUIRE(generated.value().validate());
         REQUIRE(generated.value().samples.size()
             == static_cast<std::size_t>(columns) * rows);
