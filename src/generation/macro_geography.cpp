@@ -607,9 +607,18 @@ core::Result<world::GridPosition> MacroGeography::sample_center(
 }
 
 core::Result<void> MacroGeography::validate() const {
-    if (!world_id || !world_bounds.valid() || columns == 0U || rows == 0U)
+    if (!world_id || !world_bounds.valid() || columns == 0U || rows == 0U
+        || schema_version != macro_geography_schema_version) {
         return core::Result<void>::failure({core::ErrorCode::invalid_argument,
-            "Macro geography identity, bounds, or dimensions are invalid"});
+            "Macro geography identity, bounds, dimensions, or schema are invalid"});
+    }
+    std::uint64_t world_width{0U}, world_height{0U};
+    if (!axis_extent(world_bounds.min.x, world_bounds.max.x, world_width)
+        || !axis_extent(world_bounds.min.y, world_bounds.max.y, world_height)
+        || columns > world_width || rows > world_height) {
+        return core::Result<void>::failure({core::ErrorCode::invalid_state,
+            "Macro sample lattice cannot partition the WorldBounds without empty cells"});
+    }
     const auto expected = static_cast<std::uint64_t>(columns) * rows;
     if (expected != samples.size())
         return core::Result<void>::failure({core::ErrorCode::invalid_state,
@@ -617,7 +626,10 @@ core::Result<void> MacroGeography::validate() const {
     for (std::size_t i = 0; i < samples.size(); ++i) {
         const auto& sample = samples[i];
         if (sample.is_land) {
-            if (sample.landmass_id == 0U
+            const bool valid_landmass_kind = sample.landmass_kind == LandmassKind::major
+                || sample.landmass_kind == LandmassKind::island
+                || sample.landmass_kind == LandmassKind::fragment;
+            if (sample.landmass_id == 0U || !valid_landmass_kind
                 || (sample.is_mountain != (sample.mountain_belt_id != 0U))) {
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
                     "Land sample has an invalid landmass or mountain-belt classification"});
@@ -625,23 +637,51 @@ core::Result<void> MacroGeography::validate() const {
             if (sample.elevation < 0)
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
                     "Land sample elevation must not be below sea level"});
+            const bool valid_terminal = sample.drainage_terminal == DrainageTerminal::none
+                || sample.drainage_terminal == DrainageTerminal::ocean_outlet
+                || sample.drainage_terminal == DrainageTerminal::boundary_outlet
+                || sample.drainage_terminal == DrainageTerminal::closed_basin;
+            if (!valid_terminal)
+                return core::Result<void>::failure({core::ErrorCode::invalid_state,
+                    "Land sample has an unknown drainage terminal code"});
             if (sample.downstream_sample_index != no_downstream_sample) {
                 if (sample.downstream_sample_index >= samples.size())
                     return core::Result<void>::failure({core::ErrorCode::out_of_range,
                         "Drainage edge points outside the macro sample field"});
-                const auto& target = samples[static_cast<std::size_t>(sample.downstream_sample_index)];
-                if (!target.is_land && sample.drainage_terminal != DrainageTerminal::ocean_outlet)
+                const auto target_index = sample.downstream_sample_index;
+                const auto& target = samples[static_cast<std::size_t>(target_index)];
+                const auto source_x = static_cast<std::uint64_t>(i % columns);
+                const auto source_y = static_cast<std::uint64_t>(i / columns);
+                const auto target_x = target_index % columns;
+                const auto target_y = target_index / columns;
+                const auto distance = (source_x > target_x ? source_x - target_x : target_x - source_x)
+                    + (source_y > target_y ? source_y - target_y : target_y - source_y);
+                if (distance != 1U)
                     return core::Result<void>::failure({core::ErrorCode::invalid_state,
-                        "Only ocean outlet edges may target sea samples"});
-                if (target.is_land && !(target.elevation < sample.elevation
-                    || (target.elevation == sample.elevation
-                        && sample.downstream_sample_index < i)))
-                    return core::Result<void>::failure({core::ErrorCode::invalid_state,
-                        "Drainage edge does not strictly decrease the elevation/index order"});
+                        "Drainage edge must target a four-neighbour sample"});
+                if (!target.is_land) {
+                    if (sample.drainage_terminal != DrainageTerminal::ocean_outlet
+                        || sample.basin_id != 0U)
+                        return core::Result<void>::failure({core::ErrorCode::invalid_state,
+                            "Only ocean outlet edges may target sea samples"});
+                } else {
+                    if (sample.drainage_terminal != DrainageTerminal::none
+                        || !(target.elevation < sample.elevation
+                            || (target.elevation == sample.elevation && target_index < i))
+                        || target.basin_id != sample.basin_id) {
+                        return core::Result<void>::failure({core::ErrorCode::invalid_state,
+                            "Drainage edge must strictly decrease and preserve its downstream basin"});
+                    }
+                }
             } else if (sample.drainage_terminal == DrainageTerminal::none
                 || sample.drainage_terminal == DrainageTerminal::ocean_outlet) {
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
                     "Land sample is missing a valid drainage edge or terminal"});
+            } else if ((sample.drainage_terminal == DrainageTerminal::boundary_outlet
+                    || sample.drainage_terminal == DrainageTerminal::closed_basin)
+                && sample.basin_id == 0U) {
+                return core::Result<void>::failure({core::ErrorCode::invalid_state,
+                    "Closed and boundary terminals require a non-zero basin ID"});
             }
         } else {
             if (sample.landmass_id != 0U || sample.mountain_belt_id != 0U
@@ -733,9 +773,9 @@ core::Result<MacroGeography> generate_macro_geography(
     };
     std::array<const GenerationStage*, 9> stage_refs{};
     for (std::size_t i = 0; i < stages.size(); ++i) stage_refs[i] = &stages[i];
-    GenerationContext context{generation};
     const GenerationGraph graph;
     try {
+        GenerationContext context{generation};
         const auto report = graph.execute(stage_refs, context);
         if (!report) return core::Result<MacroGeography>::failure(report.error());
         const auto output = context.output<std::shared_ptr<MacroGeography>>("macro_geography");
