@@ -1,0 +1,8 @@
+Checks: >-
+  -*,
+  bugprone-*,
+  performance-*,
+  portability-*
+WarningsAsErrors: ''
+HeaderFilterRegex: '^(include|src)/'
+FormatStyle: file
