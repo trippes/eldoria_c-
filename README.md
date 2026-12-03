@@ -7,6 +7,7 @@ Bu depo, Eldoria oyununun C++ uygulamasını içerir. Oyunun dünya simülasyonu
 ## Mevcut geliştirme durumu
 
 - **Dünya Zamanı Çekirdeği: Aşama 1–8 tamamlandı.**
+- **Core Foundation (Aşama 2):** Uygulama ve bağımsız Core testleri eklendi; son commit için dört platform/yapılandırma CI doğrulaması bekleniyor.
 - Çekirdek, mevcut onaylanmış kapsamıyla kapatılmıştır; yeni bir zaman çekirdeği aşaması tanımlanmamıştır.
 - Aşamaların plan, teknik tasarım, uygulama/kabul ve tarihsel doğrulama kayıtları [Birleşik Dünya Zamanı Çekirdeği Belgesi](docs/architecture/world-time-core-complete.md) içinde bir araya getirilmiştir.
 - Bağlayıcı mimari değişmezler [ADR-0006](docs/decisions/ADR-0006-development-stage-governance-and-core-invariants.md), zaman ve aksiyon kararları ise [ADR-0005](docs/decisions/ADR-0005-world-time-and-action-time.md) içinde tutulur.
@@ -114,6 +115,8 @@ ctest --preset release
 ```
 
 ## Mimari belgeler
+
+- [Core Foundation](docs/architecture/core-foundation.md): genel türler, kimlikler, temel matematik, deterministik RNG, hata/tanı sözleşmeleri ve Core bağımlılık sınırı.
 
 - [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Belgesi](docs/architecture/world-time-core-complete.md): Aşama 1–8'in tek kanonik teknik başvuru noktası.
 - [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](docs/decisions/ADR-0005-world-time-and-action-time.md): Zaman ve aksiyonlarla ilgili temel mimari kararlar.
