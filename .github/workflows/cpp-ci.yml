@@ -28,6 +28,13 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }} --parallel 2
       - name: Run automated tests
         run: ctest --preset ${{ matrix.preset }}
+      - name: Upload macro geography benchmark reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macro-geography-${{ runner.os }}-${{ matrix.preset }}
+          path: build/${{ matrix.preset }}/macro-geography-*.txt
+          if-no-files-found: warn
   build-and-test-windows:
     name: ${{ matrix.preset }} / Windows (MSYS2 UCRT64)
     runs-on: windows-latest
@@ -57,3 +64,10 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }} --parallel 2
       - name: Run automated tests
         run: ctest --preset ${{ matrix.preset }}
+      - name: Upload macro geography benchmark reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macro-geography-${{ runner.os }}-${{ matrix.preset }}
+          path: build/${{ matrix.preset }}/macro-geography-*.txt
+          if-no-files-found: warn
