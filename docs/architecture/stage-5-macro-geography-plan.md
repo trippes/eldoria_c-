@@ -191,9 +191,9 @@ GY-05 ancak aşağıdakilerin tümü kanıtlandığında tamamlanır:
 - GY-07–GY-08: habitat ve doğal kaynak dağılımı, GY-05 coğrafyasına ve GY-06 iklim/biyom sonuçlarına bağlanır.
 - GY-09: uzak bölge simülasyonunu coğrafi artifact'lerden ayırır; GY-05'in kendisi runtime simulation LOD çözmez.
 
-## 13. Açık kararlar — uygulama öncesi kapatılacak
+## 13. Uygulama öncesi açık kararlar — tarihsel kayıt (tamamı kapatıldı)
 
-Aşağıdaki kararlar bu planın bilinçli olarak kodda varsaymadığı noktalardır:
+Aşağıdaki maddeler, GY-05 uygulaması başlamadan önce açık bırakılmış karar alanlarının tarihsel listesidir. Bunlar artık açık iş veya bekleyen karar değildir; uygulama sırasında ADR-0008 ve sürümlü yapılandırma sözleşmesiyle kapatılmıştır:
 - Makro sample resolution'ın World Definition, Generation Configuration veya profil tarafından nasıl tanımlanacağı.
 - Grid'in fiziksel ölçü birimine bağlanıp bağlanmayacağı ve bunun dünya başına sabitliği.
 - LandSeaField üretim yöntemi ve kullanıcıya sunulacak parametre yüzeyi.
@@ -206,28 +206,28 @@ Aşağıdaki kararlar bu planın bilinçli olarak kodda varsaymadığı noktalar
 Kararlar uygulama sırasında ADR-0008 ve sürümlü yapılandırma sözleşmesiyle kayıt altına alındı; örtük ve gelişigüzel sabitlerden kaçınıldı.
 
 
-## 14. Mimari denetim bulguları ve uygulama öncesi karar önerileri
+## 14. Mimari denetim bulguları ve uygulama öncesi karar önerileri — tarihsel kayıt
 
-Bu bölüm, planın mimari incelemesinde belirlenen belirsizlikleri ve uygulamaya geçmeden önce izlenecek karar yolunu kaydeder. Buradaki öneriler, ilgili ADR/config kararı kabul edilene kadar bağlayıcı uygulama ayrıntısı değildir. GY-05 kodlaması başlamadan önce bu maddelerin karar kayıtlarıyla kapatılması gerekir.
+Bu bölüm, GY-05 planının uygulama öncesi mimari denetiminde belirlenen belirsizlikleri ve o tarihte önerilen karar yolunu tarihsel olarak kaydeder. Buradaki öneriler güncel talimat veya açık iş değildir: ilgili kararlar ADR-0008 ile kabul edilmiş, uygulama sözleşmesine aktarılmış ve GY-05 tamamlanmıştır. Aşağıdaki alt bölümler geçmiş planlama bağlamını korumak içindir.
 
 ### 14.1 Makro çözünürlük ve fiziksel ölçek
 
 **Bulgu:** Makro örnekleme çözünürlüğünün chunk dimensions ile aynı olmak zorunda olmadığı doğru biçimde belirtilmiştir; ancak örnekleme ızgarasının WorldBounds ile nasıl eşleneceği, çözünürlüğün hangi katmanda sahiplenileceği ve örneklerin chunk/world adreslerine nasıl aktarılacağı henüz kesin değildir.
 
-**Önerilen karar:**
+**Tarihsel öneri (uygulama öncesi):**
 - Makro örnekleme çözünürlüğü, World Definition'ın adresleme sınırlarını değiştirmeyen, sürümlü Generation Configuration alanı olarak tanımlansın.
 - WorldBounds ile makro örnekleme alanı arasında açık ve deterministik bir dönüşüm sözleşmesi kurulsun. Örnekleme boyutları, hücre merkezi/kenarı kuralı, kapsama ve yuvarlama davranışı belgelenip test edilsin.
 - Grid birimlerinin metre/kilometre karşılığı bu aşamada zorunlu tutulmasın. Fiziksel ölçek gerektiren sonraki sistemler için açık bir world-scale parametresi gerekirse ayrı karar alınsın.
 - Makro örnekleme çözünürlüğü ile chunk boyutu birbirinden bağımsız kalsın; chunk aktarımı yalnızca tanımlı örnekleme/indeksleme politikasıyla yapılsın.
 - Aşırı büyük boyutlar, integer taşması ve bellek tahsisi sınırları config doğrulamasında reddedilsin.
 
-**Kapatma kanıtı:** ADR veya mimari karar kaydı; örnekleme eşleme şeması; sınır/yuvarlama testleri; küçük, orta ve büyük dünya için bellek hesabı.
+**Kapanışta doğrulanan konu:** ADR veya mimari karar kaydı; örnekleme eşleme şeması; sınır/yuvarlama testleri; küçük, orta ve büyük dünya için bellek hesabı.
 
 ### 14.2 Kıta hedefleri, bağlı bileşenler ve küçük kara parçaları
 
 **Bulgu:** Bağlı bileşen sınıflandırması tek başına istenen kıta sayısını veya kıta boyutu dağılımını garanti etmez. LandSeaField'in rastlantısal çıktısı çok sayıda küçük ada, dar boğaz veya istenmeyen parçalı kara üretebilir.
 
-**Önerilen karar:**
+**Tarihsel öneri (uygulama öncesi):**
 - Önce kara/deniz alanı üretiminin hedef kara oranı ve dünya profiliyle ilişkisi tanımlansın; kıta sayısı garantisi ile yalnızca hedef/aralık yaklaşımı birbirinden açıkça ayrılsın.
 - Bağlı bileşen tanımı için komşuluk kuralı (4-komşu/8-komşu veya seçilen grid topolojisinin eşdeğeri) sabitlensin ve sürümlensin.
 - Minimum kara kütlesi eşiği, küçük ada/fragment sınıfları ve kıta adaylarının seçimi açık config semantiğine bağlansın.
@@ -235,13 +235,13 @@ Bu bölüm, planın mimari incelemesinde belirlenen belirsizlikleri ve uygulamay
 - Kıta kimlikleri bileşen alanı ve kararlı geometrik sıralama gibi açık bir kanonik kuralla verilsin; hash-map/unordered-container dolaşım sırası kullanılmasın.
 - İmkânsız profiller (ör. dünya alanına sığmayan minimum kıta alanları) açık validation Diagnostic üretmeli.
 
-**Kapatma kanıtı:** Kıta/ada semantiğini tanımlayan karar kaydı; komşuluk ve etiketleme testleri; farklı seed'lerden oluşan corpus üzerinde kıta sayısı, alan dağılımı ve fragment metrikleri.
+**Kapanışta doğrulanan konu:** Kıta/ada semantiğini tanımlayan karar kaydı; komşuluk ve etiketleme testleri; farklı seed'lerden oluşan corpus üzerinde kıta sayısı, alan dağılımı ve fragment metrikleri.
 
 ### 14.3 Drenaj, akış yönü ve havza kuralları
 
 **Bulgu:** Cycle kontrolü gerekli olmakla birlikte tek başına yeterli değildir. Düz yükselti alanları, eşit yükseklikli komşular, kapalı havzalar ve world boundary outlet davranışı deterministik bir akış modeli olmadan belirsiz kalır.
 
-**Önerilen karar:**
+**Tarihsel öneri (uygulama öncesi):**
 - Drenaj algoritması seçilmeden önce GY-05'in üreteceği veri sözleşmesi tanımlansın: her kara örneği için akış yönü mü, downstream bağlantısı mı, yoksa yalnızca havza üyeliği mi tutulacağı açık olsun.
 - Flat terrain ve eşit yükselti durumlarında cycle üretmeyen deterministik tie-break/flat-resolution kuralı belirlensin.
 - Kapalı havzalar geçerli terminal durum olarak desteklenecek mi, yoksa her havza bir outlet'e bağlanacak mı karara bağlansın. İki davranış aynı sürümde örtük biçimde karıştırılmasın.
@@ -249,13 +249,13 @@ Bu bölüm, planın mimari incelemesinde belirlenen belirsizlikleri ve uygulamay
 - Akış grafiğinin acyclic olması, geçerli downstream hedefleri, terminal node semantiği ve her havzanın tutarlı outlet/closed-basin durumuna sahip olması otomatik invariant olsun.
 - Bu aşamada debi, yağış, erozyon veya fiziksel hidrodinamik hesaplanmasın.
 
-**Kapatma kanıtı:** Drenaj semantiği ve algoritma kararı; düz alan, çukur, eşit yükseklik, sınır ve kapalı havza testleri; cycle-free graph doğrulaması.
+**Kapanışta doğrulanan konu:** Drenaj semantiği ve algoritma kararı; düz alan, çukur, eşit yükseklik, sınır ve kapalı havza testleri; cycle-free graph doğrulaması.
 
 ### 14.4 Canonical artifact ve platformlar arası deterministik hash
 
 **Bulgu:** Aynı girdide aynı artifact/hash beklentisi belirtilmiştir; fakat canonical serialization henüz tanımlı değildir. Bellek içi nesne temsili veya ham struct byte'ları taşınabilir hash sözleşmesi olamaz.
 
-**Önerilen karar:**
+**Tarihsel öneri (uygulama öncesi):**
 - Hash, bellek içi struct belleği üzerinden değil, açıkça tanımlanmış canonical artifact temsili üzerinden hesaplansın.
 - Alan sırası, integer genişliği ve işaretliliği, byte order, enum kodlaması, optional alanların temsili ve sürüm başlığı belgelenip sabitlensin.
 - Hash girdisi WorldId, generator/schema sürümleri, config ve seed'i kapsayacaksa bunun kapsamı açıkça belirtilecek; içerik hash'i ile üretim kimliği/metadata hash'i gerekirse ayrılacak.
@@ -263,13 +263,13 @@ Bu bölüm, planın mimari incelemesinde belirlenen belirsizlikleri ve uygulamay
 - Hash algoritması ve canonical format sürümlensin. Hash değişimi format/algoritma değişikliğiyle açıklanabilir olmalı.
 - Serialization/persistence bu aşamanın kapsamına alınmıyorsa bile testlerde kullanılacak canonical byte encoding veya canonical field traversal tanımlansın.
 
-**Kapatma kanıtı:** Canonical format/Hash ADR'si; aynı fixture için Ubuntu ve Windows'ta eşit hash testleri; alan sırası ve sürüm değişikliği regresyon testleri.
+**Kapanışta doğrulanan konu:** Canonical format/Hash ADR'si; aynı fixture için Ubuntu ve Windows'ta eşit hash testleri; alan sırası ve sürüm değişikliği regresyon testleri.
 
 ### 14.5 Performans ve bellek kabul bütçeleri
 
 **Bulgu:** Benchmark zorunluluğu vardır; ancak hedef dünya boyutları, tepe bellek bütçesi ve CI eşikleri henüz belirlenmemiştir. Ölçüm yapılmadan keyfî eşik koymak da, yalnızca ölçüm raporlayıp regresyonu engellememek de yeterli değildir.
 
-**Önerilen karar:**
+**Tarihsel öneri (uygulama öncesi):**
 - Önce küçük/orta/büyük benchmark profillerinin örnekleme boyutları ve beklenen kullanım senaryoları tanımlansın.
 - Her aşama için çalışma süresi, peak resident memory veya platformlar arası karşılaştırılabilir bellek metriği, artifact boyutu ve örnek başına maliyet kaydedilsin.
 - İlk uygulama baseline'ı ölçüldükten sonra hedef donanım ve CI runner özelliklerine göre toleranslı regresyon eşikleri belirlensin.
@@ -277,11 +277,11 @@ Bu bölüm, planın mimari incelemesinde belirlenen belirsizlikleri ve uygulamay
 - 4 GB RAM hedef profili için toplam bellek bütçesi ve geçici buffer tepe noktası açıkça raporlansın; yalnızca son artifact boyutu yeterli ölçüt sayılmasın.
 - Streaming/parallel execution bu aşamada zorunlu değildir; ancak benchmark sonuçları ileride tiled üretime geçiş ihtiyacını gösterecek şekilde kaydedilsin.
 
-**Kapatma kanıtı:** Tekrarlanabilir benchmark profilleri, baseline raporu, bellek tepe noktası ve gerekçelendirilmiş regresyon eşikleri.
+**Kapanışta doğrulanan konu:** Tekrarlanabilir benchmark profilleri, baseline raporu, bellek tepe noktası ve gerekçelendirilmiş regresyon eşikleri.
 
-### 14.6 Uygulama öncesi karar kapısı (tarihsel plan)
+### 14.6 Uygulama öncesi karar kapısı — tarihsel kayıt (kapatıldı)
 
-Uygulama öncesinde aşağıdaki karar alanları ADR-0008 ve uygulama sözleşmesiyle kapatıldı. Bu liste, planlama aşamasındaki karar kapısının tarihsel kaydıdır:
+GY-05 uygulamasından önce aşağıdaki karar alanları ADR-0008 ve uygulama sözleşmesiyle kapatıldı. Liste yalnızca planlama aşamasındaki karar kapısının tarihsel kaydıdır; bekleyen karar içermez:
 
 1. Makro çözünürlük sahibi, WorldBounds eşleme ve örnekleme indeksleme kuralı.
 2. Kara/deniz üretim parametreleri, bağlı bileşen komşuluğu, kıta/ada sınıflandırma semantiği.
@@ -291,7 +291,7 @@ Uygulama öncesinde aşağıdaki karar alanları ADR-0008 ve uygulama sözleşme
 
 GY-03/4 sözleşmelerine ilişkin koruma ilkesi uygulamada da sürdürüldü; mevcut adresleme ve Generation Core yeniden tasarlanmadı.
 
-**Planlama denetimi sonucu (uygulama öncesi):** Mimari plan uygulamaya geçiş için uygun bulundu. Bu bölümün sonundaki eski PLANLANDI ifadesi, tamamlanma sonrasında geçerli değildir.
+**Tarihsel planlama denetimi sonucu:** Mimari plan uygulamaya geçiş için uygun bulundu. Bu değerlendirme GY-05 tamamlanmadan önce yapılmıştır; güncel durum GY-05'in tamamlandığı ve kabul edildiğidir.
 
 ## 15. Uygulama sonrası durum ve devir
 
