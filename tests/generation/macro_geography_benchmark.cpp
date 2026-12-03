@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
 
     std::uint64_t peak_bytes{0U};
     const bool peak_available = peak_memory_bytes(peak_bytes);
-    constexpr std::uint64_t canonical_header_bytes = 60U;
+    constexpr std::uint64_t canonical_header_bytes = 62U;
     constexpr std::uint64_t canonical_sample_bytes = 28U;
     const auto canonical_bytes = canonical_header_bytes
         + static_cast<std::uint64_t>(result.value().samples.size()) * canonical_sample_bytes;
