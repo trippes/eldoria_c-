@@ -58,7 +58,8 @@ template <typename T>
 }
 
 template <typename To, typename From>
-    requires (std::is_integral_v<To> && std::is_integral_v<From>)
+    requires (std::is_integral_v<To> && std::is_integral_v<From>
+        && !std::is_same_v<To, bool> && !std::is_same_v<From, bool>)
 [[nodiscard]] constexpr bool try_cast(From value, To& output) noexcept
 {
     if (!std::in_range<To>(value)) return false;
