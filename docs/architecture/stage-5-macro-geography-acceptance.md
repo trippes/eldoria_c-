@@ -1,4 +1,4 @@
-# Stage 5 — Macro Geography Acceptance Record
+# GY-05 — Macro Geography Acceptance Record
 
 - Status: ACCEPTED
 - Repository: trippes/eldoria_c-
@@ -22,7 +22,7 @@ The following documents were read from docs/foundation:
 - docs/architecture/regional-world-addressing.md
 - docs/decisions/ADR-0007-world-grid-addressing.md
 
-The working branch's Stage 3/Stage 4 addressing, identity, generation context, generation graph, seed derivation, CMake targets, Catch2 tests and CI workflows were also inspected. Stage 3 and Stage 4 implementations were not rewritten.
+The working branch's GY-03/GY-04 addressing, identity, generation context, generation graph, seed derivation, CMake targets, Catch2 tests and CI workflows were also inspected. GY-03 and GY-04 implementations were not rewritten.
 
 ## 3. Context7 technical verification
 
@@ -32,7 +32,7 @@ Context7 was used for technical documentation validation, not as an architecture
 - CMake target dependency and CTest registration practices were checked.
 - Catch2 3.8.1 TEST_CASE, REQUIRE/CHECK assertions, expression handling and catch_discover_tests integration were checked.
 
-Repository implementation choices remain governed by the Stage 5 architecture plan and ADR-0008.
+Repository implementation choices remain governed by the GY-05 architecture plan and ADR-0008.
 
 ## 4. Accepted architecture decisions
 
@@ -47,7 +47,7 @@ ADR-0008 closes the five implementation decision areas:
 
 ## 5. Implemented generation DAG
 
-The implementation is integrated with the existing Stage 4 GenerationGraph. It does not introduce a second graph or RNG implementation.
+The implementation is integrated with the existing GY-04 GenerationGraph. It does not introduce a second graph or RNG implementation.
 
 1. InputValidation
 2. MacroDomainPartition
@@ -106,7 +106,7 @@ The final working-branch tree contains no Python .py/.pyi files, no pyproject.to
 
 | # | Acceptance criterion | Result |
 |---:|---|---|
-| 1 | Existing Stage 4 GenerationGraph integration | PASS |
+| 1 | Existing GY-04 GenerationGraph integration | PASS |
 | 2 | Deterministic land/sea distribution | PASS |
 | 3 | Multiple continents and landmass classes | PASS |
 | 4 | Macro relief and mountain belts | PASS |
@@ -116,15 +116,15 @@ The final working-branch tree contains no Python .py/.pyi files, no pyproject.to
 | 8 | Small, medium and large benchmarks | PASS |
 | 9 | Four required GitHub Actions configurations | PASS |
 | 10 | Ruff scope inspected and result reported | PASS — no Python scope |
-| 11 | Stage 3/Stage 4 regression tests | PASS |
+| 11 | GY-03/GY-04 regression tests | PASS |
 | 12 | Implementation documentation matches code | PASS |
 
 ## 11. Final evidence and remaining boundaries
 
 Final four-way CI run: https://github.com/trippes/eldoria_c-/actions/runs/47139170997
 
-The twelve benchmark reports and the seed-corpus report are uploaded by that workflow. The working-branch implementation and this acceptance record are the Stage 5 completion evidence.
+The twelve benchmark reports and the seed-corpus report are uploaded by that workflow. The working-branch implementation and this acceptance record are the GY-05 completion evidence.
 
 The canonical roadmap remains on docs/foundation and was not modified because that branch was explicitly designated as an architecture reference rather than the working branch. No roadmap status was changed on another branch.
 
-The remaining limitations are intentional scope boundaries: macro-continent AABBs are envelopes rather than exact polygon geometry; wall-clock thresholds need a stable hardware baseline; and the user's physical low-memory machine still requires a direct local benchmark. None of these invalidates the stated Stage 5 acceptance criteria.
+The remaining limitations are intentional scope boundaries: macro-continent AABBs are envelopes rather than exact polygon geometry; wall-clock thresholds need a stable hardware baseline; and the user's physical low-memory machine still requires a direct local benchmark. None of these invalidates the stated GY-05 acceptance criteria.
