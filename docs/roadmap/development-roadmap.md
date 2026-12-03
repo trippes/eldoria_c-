@@ -38,7 +38,10 @@ Aynı dünya altyapısı üç başlangıç biçimini destekleyecektir:
 
 Bu destek, ilk dünya üretim prototipinde World Definition ile World Instance/Save Game ayrımının doğrulanmasını gerektirir. Çok oyunculu ortak canlı dünya bu kapsamda değildir.
 
-## Aşama 1 — Proje iskeleti ve geliştirme altyapısı
+## Aşama 1 — Proje iskeleti ve geliştirme altyapısı (TAMAMLANDI — 2026-12-03)
+
+**Durum: TAMAMLANDI.** Minimal `eldoria_app` hedefi, `.clang-format` ve `.clang-tidy` yapılandırmaları eklendi; README kullanım notları güncellendi. GitHub Actions üzerinde Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release yapılandırmalarının configure, build ve CTest adımları başarılıdır. [CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47071052924).
+
 
 Kapsam:
 - CMake tabanlı C++20 proje iskeleti,
