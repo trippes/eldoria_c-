@@ -219,6 +219,21 @@ TEST_CASE("Macro geography produces coherent land, relief, landmass and mountain
     REQUIRE(maximum_landmass_id > 1U);
     REQUIRE(mountain_count > 0U);
     REQUIRE(maximum_mountain_belt_id > 0U);
+    for (std::uint32_t y = 0; y < generated.value().rows; ++y) {
+        for (std::uint32_t x = 0; x < generated.value().columns; ++x) {
+            const auto index = static_cast<std::size_t>(y) * generated.value().columns + x;
+            const auto& sample = samples[index];
+            if (!sample.is_land) continue;
+            if (x + 1U < generated.value().columns) {
+                const auto& east = samples[index + 1U];
+                if (east.is_land) REQUIRE(east.landmass_id == sample.landmass_id);
+            }
+            if (y + 1U < generated.value().rows) {
+                const auto& south = samples[index + generated.value().columns];
+                if (south.is_land) REQUIRE(south.landmass_id == sample.landmass_id);
+            }
+        }
+    }
 }
 
 TEST_CASE("Drainage edges remain in bounds and strictly decrease a deterministic ordering") {
