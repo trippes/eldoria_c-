@@ -50,7 +50,15 @@ TEST_CASE("Core Result carries either a value or a structured error")
 {
     using eldoria::core::Error;
     using eldoria::core::ErrorCode;
+    using eldoria::core::Diagnostic;
+    using eldoria::core::DiagnosticSeverity;
     using eldoria::core::Result;
+
+    const Diagnostic diagnostic{
+        DiagnosticSeverity::warning, ErrorCode::out_of_range, "near limit", "Core.Numeric"};
+    REQUIRE(diagnostic.severity == DiagnosticSeverity::warning);
+    REQUIRE(diagnostic.code == ErrorCode::out_of_range);
+    REQUIRE(diagnostic.context == "Core.Numeric");
 
     const auto success = Result<int>::success(17);
     REQUIRE(success.has_value());
