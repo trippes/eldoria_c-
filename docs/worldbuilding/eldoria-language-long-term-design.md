@@ -5,7 +5,7 @@
 - Depo: `trippes/eldoria_c-`
 - Hedef dal: `feature/world-time-core`
 - Öncelik: Oyun temelleri tamamlandıktan sonra ele alınacak
-- İlişkili belge: [Aşama 5 — Dünya Takvimi Geliştirme Planı](stage-5-world-calendar-plan.md)
+- İlişkili belge: [Aşama 5 — Dünya Takvimi Geliştirme Planı](../architecture/world-time-core-complete.md#3-kaynak-belge-docsarchitecturestage-5-world-calendar-planmd)
 
 ## 1. Amaç ve zamanlama
 
