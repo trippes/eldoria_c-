@@ -326,6 +326,15 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
         }
         REQUIRE(major_components >= config.minimum_major_landmasses);
         REQUIRE(major_components <= config.maximum_major_landmasses);
+        REQUIRE(generated.value().continents.size() == major_components);
+        for (std::size_t continent_index = 0;
+             continent_index < generated.value().continents.size(); ++continent_index) {
+            const auto& continent = generated.value().continents[continent_index];
+            REQUIRE(continent.id.value == continent_index + 1U);
+            REQUIRE(continent.parent_id == generated.value().world_id);
+            REQUIRE(continent.bounds.valid());
+            REQUIRE(generated.value().world_bounds.contains_bounds(continent.bounds));
+        }
         REQUIRE(island_components > 0U);
         REQUIRE(mountain_count > 0U);
         REQUIRE(maximum_mountain_belt_id > 0U);
