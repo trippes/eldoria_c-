@@ -32,7 +32,7 @@ sample(i) = [minimum + boundary(i), minimum + boundary(i + 1))
 
 The first `r` intervals receive one additional grid address. All arithmetic for extents and signed-coordinate reconstruction is checked or performed in unsigned arithmetic before conversion. The representative coordinate is the lower integer midpoint: `start + (length - 1) / 2`. Empty partitions and sample counts larger than an axis extent are rejected.
 
-The initial safety ceiling is 4,194,304 samples. Configuration admission uses a conservative 88-byte-per-sample working-set estimate plus the maximum configured `MacroContinentSummary` storage and checks it against the configured memory budget before allocation. This is an admission estimate, not a measured peak-RSS result; benchmark measurements remain a closure requirement.
+The initial safety ceiling is 4,194,304 samples. Configuration admission uses a conservative 88-byte-per-sample working-set estimate plus the maximum configured `MacroContinentSummary` storage and checks it against the configured memory budget before allocation. This is an admission estimate; measured peak RSS/working-set results are recorded in Section 9.
 
 ## 3. Configuration and artifact
 
@@ -125,7 +125,7 @@ The Catch2 generation test target includes:
 - independent RNG-domain behavior,
 - multi-seed land-fraction corpus.
 
-Three separate CTest benchmark processes exercise 128×64, 512×256 and 2048×1024. Each process verifies committed content and metadata hash fixtures for its profile, then records wall time, peak process RSS/working set (including temporary buffers), canonical artifact bytes, in-memory sample/summary bytes, and hashes to a report file. The runner enforces a 256 MiB peak-process-memory ceiling. The initial baseline on the previous integrated CI revision measured 139–149 MB for the large profile; final-revision measurements must be recorded again. The seven-seed regression test also writes land fraction, landmass and mountain-belt counts/area bounds, overlapping continent-envelope pairs, mountain coverage, elevation range and drainage terminal counts to `macro-geography-seed-corpus.txt`; CI uploads this corpus report with the benchmark files. The existing CI workflow uploads reports for each platform/configuration. Wall-clock time is reported but has no hard gate yet because runner variance has not been characterized.
+Three separate CTest benchmark processes exercise 128×64, 512×256 and 2048×1024. Each process verifies committed content and metadata hash fixtures for its profile, then records wall time, peak process RSS/working set (including temporary buffers), canonical artifact bytes, in-memory sample/summary bytes, and hashes to a report file. The runner enforces a 256 MiB peak-process-memory ceiling. The final accepted large-profile peak process memory measured 129.2–131.0 MB across the four runner/configuration combinations. The seven-seed regression test also writes land fraction, landmass and mountain-belt counts/area bounds, overlapping continent-envelope pairs, mountain coverage, elevation range and drainage terminal counts to `macro-geography-seed-corpus.txt`; CI uploads this corpus report with the benchmark files. The existing CI workflow uploads reports for each platform/configuration. Wall-clock time is reported but has no hard gate yet because runner variance has not been characterized.
 
 All four CI configurations must pass on the final commit: Ubuntu Debug/Release and Windows MSYS2 UCRT64 Debug/Release. Ruff remains out of scope if the repository contains no Python sources or Ruff configuration; that scope must be checked again at closure.
 
@@ -151,7 +151,7 @@ The canonical content and generation metadata hashes were identical in Ubuntu De
 
 The seven-seed regression corpus reported a stable 399,902 ppm land fraction in every seed. It produced 3–8 total landmasses, 2–5 major continents, 1–3 islands, 0–1 fragments, 2–6 mountain belts, and 2–74 mountain samples. Elevation ranged from 0 to 10,341 integer macro-elevation units. Per-seed drainage terminal counts ranged from 165–214 ocean outlets, 51–62 boundary outlets and 61–90 closed basins. The corpus also observed 0–1 overlapping continent-envelope pairs per seed, confirming that MacroContinentSummary envelopes are not hierarchy sibling bounds.
 
-The regression CSV and all twelve benchmark reports are uploaded as CI artifacts. The runner also enforces golden content and metadata hashes for all three benchmark profiles.
+The comma-delimited seed-corpus report and all twelve benchmark reports are uploaded as CI artifacts. The runner also enforces golden content and metadata hashes for all three benchmark profiles.
 
 ## 10. Ruff scope
 
