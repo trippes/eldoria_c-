@@ -9,7 +9,7 @@ namespace eldoria::core::math
 /// Two-dimensional vector for arithmetic scalar types.
 /// Coordinates are value types; world/grid semantics belong to higher layers.
 template <typename T>
-    requires std::is_arithmetic_v<T>
+    requires std::is_floating_point_v<T>
 struct Vector2 final
 {
     T x{};
@@ -56,6 +56,5 @@ struct Vector2 final
 
 using Vector2f = Vector2<float>;
 using Vector2d = Vector2<double>;
-using Vector2i = Vector2<int>;
 
 } // namespace eldoria::core::math
