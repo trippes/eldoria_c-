@@ -49,6 +49,12 @@ struct MacroGeographySample final {
     bool is_mountain{false};
 };
 
+struct MacroContinentSummary final {
+    world::ContinentId id{};
+    std::uint64_t sample_count{0U};
+    world::GridBounds bounds{}; // Half-open envelope; may overlap other continent envelopes.
+};
+
 struct MacroGeography final {
     world::WorldId world_id{};
     world::WorldBounds world_bounds{};
@@ -58,7 +64,7 @@ struct MacroGeography final {
     std::uint64_t seed{0U};
     std::uint32_t generation_configuration_schema_version{current_configuration_schema_version};
     std::uint32_t macro_configuration_schema_version{macro_geography_configuration_schema_version};
-    std::vector<world::ContinentRecord> continents;
+    std::vector<MacroContinentSummary> continents;
     std::vector<MacroGeographySample> samples;
 
     [[nodiscard]] std::uint64_t content_hash() const noexcept;
