@@ -1,5 +1,6 @@
 #include "eldoria/core/error.hpp"
 #include "eldoria/core/math/vector2.hpp"
+#include "eldoria/core/numeric/checked_arithmetic.hpp"
 #include "eldoria/core/random/deterministic_rng.hpp"
 #include "eldoria/core/strong_id.hpp"
 #include "eldoria/simulation/action_system.hpp"
@@ -9,6 +10,9 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <string_view>
 #include <cstdint>
 #include <type_traits>
 
@@ -102,4 +106,34 @@ TEST_CASE("Simulation RNG compatibility name resolves to the Core implementation
     eldoria::simulation::DeterministicRng simulation_rng{99U, 3U};
     eldoria::core::random::DeterministicRng core_rng{99U, 3U};
     REQUIRE(simulation_rng.next_u64() == core_rng.next_u64());
+}
+
+TEST_CASE("Core checked arithmetic rejects overflow without changing output")
+{
+    using eldoria::core::numeric::try_add;
+    using eldoria::core::numeric::try_cast;
+    using eldoria::core::numeric::try_multiply;
+    using eldoria::core::numeric::try_subtract;
+
+    int signed_result = 77;
+    REQUIRE(try_add(20, 22, signed_result));
+    REQUIRE(signed_result == 42);
+    REQUIRE_FALSE(try_add(std::numeric_limits<int>::max(), 1, signed_result));
+    REQUIRE(signed_result == 42);
+    REQUIRE_FALSE(try_subtract(std::numeric_limits<int>::min(), 1, signed_result));
+    REQUIRE(signed_result == 42);
+    REQUIRE_FALSE(try_multiply(std::numeric_limits<int>::min(), -1, signed_result));
+    REQUIRE(signed_result == 42);
+
+    unsigned int unsigned_result = 9;
+    REQUIRE_FALSE(try_subtract(0U, 1U, unsigned_result));
+    REQUIRE(unsigned_result == 9U);
+    REQUIRE_FALSE(try_multiply(std::numeric_limits<unsigned int>::max(), 2U, unsigned_result));
+    REQUIRE(unsigned_result == 9U);
+
+    std::uint8_t narrow = 5;
+    REQUIRE_FALSE(try_cast<std::uint8_t>(300U, narrow));
+    REQUIRE(narrow == 5);
+    REQUIRE(try_cast<std::uint8_t>(42U, narrow));
+    REQUIRE(narrow == 42);
 }
