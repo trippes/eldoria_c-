@@ -131,7 +131,7 @@ TEST_CASE("Canonical geography hash matches a fixed little-endian golden fixture
     geography.columns = 2U;
     geography.rows = 1U;
     geography.continents = {
-        {eldoria::world::ContinentId{1U}, geography.world_id, {{-1, 0}, {1, 1}}}
+        {eldoria::world::ContinentId{1U}, 1U, {{-1, 0}, {1, 1}}}
     };
     geography.samples = {
         {1U, eldoria::world::ContinentId{1U}, 0U, 0U, 123, 1U,
@@ -331,7 +331,7 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
              continent_index < generated.value().continents.size(); ++continent_index) {
             const auto& continent = generated.value().continents[continent_index];
             REQUIRE(continent.id.value == continent_index + 1U);
-            REQUIRE(continent.parent_id == generated.value().world_id);
+            REQUIRE(continent.sample_count > 0U);
             REQUIRE(continent.bounds.valid());
             REQUIRE(generated.value().world_bounds.contains_bounds(continent.bounds));
         }
