@@ -107,6 +107,14 @@ int main(int argc, char** argv) {
         + static_cast<std::uint64_t>(result.value().samples.size()) * canonical_sample_bytes;
     const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
         finished - started).count();
+    if (!peak_available) {
+        std::cerr << "Peak process memory measurement is unavailable on this runner\n";
+        return 1;
+    }
+    if (peak_bytes > configuration.memory_budget_bytes) {
+        std::cerr << "Peak process memory exceeded the 256 MiB benchmark ceiling\n";
+        return 1;
+    }
 
     std::ofstream report{argv[2], std::ios::out | std::ios::trunc};
     if (!report) {
@@ -118,11 +126,9 @@ int main(int argc, char** argv) {
            << "rows=" << profile->rows << '\n'
            << "sample_count=" << result.value().samples.size() << '\n'
            << "elapsed_ms=" << elapsed_ms << '\n'
-           << "peak_process_memory_bytes=";
-    if (peak_available) report << peak_bytes;
-    else report << "unavailable";
-    report << '\n'
-           << "canonical_artifact_bytes=" << canonical_bytes << '\n'
+           << "peak_process_memory_bytes=" << peak_bytes << '\n'
+           << "memory_budget_bytes=" << configuration.memory_budget_bytes << '\n'
+           << "memory_budget_passed=true\n'           << "canonical_artifact_bytes=" << canonical_bytes << '\n'
            << "in_memory_sample_bytes="
            << result.value().samples.size() * sizeof(eldoria::generation::MacroGeographySample) << '\n'
            << "content_hash=" << result.value().content_hash() << '\n'
