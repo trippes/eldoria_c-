@@ -22,6 +22,7 @@ add_executable(eldoria_generation_tests
     generation/generation_core_tests.cpp
     generation/macro_geography_tests.cpp
     generation/climate_config_tests.cpp
+    generation/climate_fields_tests.cpp
 )
 target_link_libraries(eldoria_generation_tests PRIVATE eldoria::generation Catch2::Catch2WithMain)
 target_compile_features(eldoria_generation_tests PRIVATE cxx_std_20)
