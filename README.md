@@ -76,6 +76,16 @@ Güncel `feature/world-time-core` dalındaki 2 Aralık 2026 tarihli C++ CI çal�
 
 CI, CMake yapılandırma, derleme ve CTest adımlarını kapsar. Aşamaların ayrıntılı test listeleri, tarihsel kabul kayıtları ve kapsam sınırları için [birleşik teknik belgeye](docs/architecture/world-time-core-complete.md) bakın.
 
+## Uygulama hedefi
+
+CMake, `eldoria_app` adlı minimal uygulama yürütülebilirini üretir. Bu hedef şu an yalnızca proje iskeletini doğrulayan başlangıç kabuğudur; oyun döngüsü, pencere sistemi veya renderer içermez.
+
+## Kod kalite yapılandırması
+
+- `.clang-format` ortak C++ biçimlendirme kurallarını tanımlar.
+- `.clang-tidy` bugprone, performance ve portability analiz gruplarını yapılandırır.
+- Bu dosyalar analiz araçlarının yapılandırmasıdır; mevcut CI iş akışı henüz clang-format/clang-tidy çalıştırmıyor.
+
 ## Gereksinimler
 
 - C++20 uyumlu derleyici
