@@ -1,22 +1,29 @@
 cmake_minimum_required(VERSION 3.25)
 project(Eldoria VERSION 0.1.0 DESCRIPTION "Eldoria living-world simulation" LANGUAGES CXX)
 option(ELDORIA_BUILD_TESTS "Build Eldoria automated tests" ON)
+
 add_library(eldoria_core INTERFACE)
 add_library(eldoria::core ALIAS eldoria_core)
 target_compile_features(eldoria_core INTERFACE cxx_std_20)
-target_include_directories(eldoria_core INTERFACE $<BUILD_INTERFACE:\${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_include_directories(eldoria_core INTERFACE
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+)
+
 add_library(eldoria_world INTERFACE)
 add_library(eldoria::world ALIAS eldoria_world)
 target_link_libraries(eldoria_world INTERFACE eldoria::core)
+
 add_library(eldoria_generation src/generation/generation_graph.cpp)
 add_library(eldoria::generation ALIAS eldoria_generation)
 target_link_libraries(eldoria_generation PUBLIC eldoria::world)
 target_compile_features(eldoria_generation PUBLIC cxx_std_20)
 set_target_properties(eldoria_generation PROPERTIES CXX_EXTENSIONS OFF)
+
 add_executable(eldoria_app src/app/main.cpp)
 target_link_libraries(eldoria_app PRIVATE eldoria::core)
 target_compile_features(eldoria_app PRIVATE cxx_std_20)
 set_target_properties(eldoria_app PROPERTIES CXX_EXTENSIONS OFF)
+
 add_library(eldoria_simulation
     src/simulation/simulation_pipeline.cpp
     src/simulation/simulation_runtime.cpp
@@ -29,8 +36,9 @@ add_library(eldoria_simulation
 add_library(eldoria::simulation ALIAS eldoria_simulation)
 target_link_libraries(eldoria_simulation PUBLIC eldoria::core)
 target_compile_features(eldoria_simulation PUBLIC cxx_std_20)
-target_compile_definitions(eldoria_simulation PUBLIC "ELDORIA_VERSION=\\"\${PROJECT_VERSION}\\"")
+target_compile_definitions(eldoria_simulation PUBLIC "ELDORIA_VERSION=\"${PROJECT_VERSION}\"")
 set_target_properties(eldoria_simulation PROPERTIES CXX_EXTENSIONS OFF)
+
 if(ELDORIA_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)

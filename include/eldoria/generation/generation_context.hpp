@@ -45,7 +45,7 @@ public:
     void add_diagnostic(core::Diagnostic diagnostic) { diagnostics_.push_back(std::move(diagnostic)); }
     [[nodiscard]] const std::vector<core::Diagnostic>& diagnostics() const noexcept { return diagnostics_; }
 private:
-    const GenerationConfiguration& configuration_;
+    GenerationConfiguration configuration_;
     WorldInstance world_instance_;
     std::unordered_map<std::string, std::any> outputs_;
     std::vector<core::Diagnostic> diagnostics_;

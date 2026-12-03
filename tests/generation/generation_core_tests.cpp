@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <initializer_list>
 #include <string>
 #include <string_view>
@@ -45,7 +46,7 @@ TEST_CASE("Named generation streams are stable and independent of request order"
     REQUIRE(terrain_first.value() == terrain_second.value());
     REQUIRE(climate_first.value() == climate_second.value());
     REQUIRE(terrain_first.value() != climate_first.value());
-    REQUIRE(terrain_first.value().stream_id <= (UINT64_MAX >> 1U));
+    REQUIRE(terrain_first.value().stream_id <= (std::numeric_limits<std::uint64_t>::max() >> 1U));
     REQUIRE_FALSE(seed.derive_stream("").has_value());
     REQUIRE(GenerationSeed::derivation_version == "eldoria-fnv1a64-splitmix64-v1");
 }

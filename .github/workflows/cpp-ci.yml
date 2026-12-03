@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   build-and-test-ubuntu:
-    name: \${{ matrix.preset }} / Ubuntu
+    name: ${{ matrix.preset }} / Ubuntu
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -23,13 +23,13 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Configure CMake
-        run: cmake --preset \${{ matrix.preset }}
+        run: cmake --preset ${{ matrix.preset }}
       - name: Build
-        run: cmake --build --preset \${{ matrix.preset }} --parallel 2
+        run: cmake --build --preset ${{ matrix.preset }} --parallel 2
       - name: Run automated tests
-        run: ctest --preset \${{ matrix.preset }}
+        run: ctest --preset ${{ matrix.preset }}
   build-and-test-windows:
-    name: \${{ matrix.preset }} / Windows (MSYS2 UCRT64)
+    name: ${{ matrix.preset }} / Windows (MSYS2 UCRT64)
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -52,8 +52,8 @@ jobs:
             mingw-w64-ucrt-x86_64-ninja
             git
       - name: Configure CMake
-        run: cmake --preset \${{ matrix.preset }}
+        run: cmake --preset ${{ matrix.preset }}
       - name: Build
-        run: cmake --build --preset \${{ matrix.preset }} --parallel 2
+        run: cmake --build --preset ${{ matrix.preset }} --parallel 2
       - name: Run automated tests
-        run: ctest --preset \${{ matrix.preset }}
+        run: ctest --preset ${{ matrix.preset }}
