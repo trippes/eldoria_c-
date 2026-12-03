@@ -9,20 +9,23 @@
 
 ## 1. Bu belgenin otoritesi
 
+
+> **Adlandırma notu:** Bu belgedeki Aşama 1–8 numaraları yalnızca **Zaman Çekirdeği Tarihsel Aşamaları (ZÇ-01–ZÇ-08)** anlamına gelir. Bunlar `development-roadmap.md` içindeki **Genel Yol Haritası (GY)** aşamaları değildir. Örneğin ZÇ-05 Dünya Takvimi, GY-05 Kıtalar ve Büyük Ölçekli Coğrafya'dan tamamen farklı bir çalışmadır. Aşağıdaki özgün kaynak başlıkları tarihsel kayıt bütünlüğü için korunmuştur.
+
 Bu dosya, Eldoria C++ dünya zamanı çekirdeği için tek kanonik mimari başvuru noktasıdır. Zaman çekirdeğiyle ilgili yeni geliştirme, hata düzeltmesi, entegrasyon veya inceleme çalışmalarında öncelikle bu belge kullanılmalıdır.
 
 Aşağıdaki bölümlerde eski belgelerin içerikleri tarihsel kayıtları ve teknik ayrıntıları korunarak bir araya getirilmiştir. İçeriklerin özgün aşama başlıkları, commit kimlikleri, test sonuçları, kapsam sınırları ve o tarihteki kabul durumları değiştirilmemiştir. Birleştirme işlemi, eski belgelerde yazan tarihsel durumları geriye dönük olarak değiştirmez.
 
 ### 1.1. Aşama durumu
 
-| Aşama | Konu | Birleşik dosyadaki kayıt |
+| Tarihsel kimlik | Konu | Birleşik dosyadaki kayıt |
 |---:|---|---|
-| 1–3 | Runtime, tick yürütme, deterministik temel ve ortak çekirdek sözleşmeleri | Bölüm 2'deki genel teknik tasarım |
-| 4 | Deterministik zamanlanmış olay sistemi | Bölüm 3 |
-| 5 | Dünya takvimi | Bölüm 4 |
-| 6 | Olay tabanlı zaman atlaması | Bölüm 5 |
-| 7 | Aksiyon zaman altyapısı | Bölüm 6 |
-| 8 | Save/Load entegrasyonu | Bölüm 7 |
+| ZÇ-01–ZÇ-03 | Runtime, tick yürütme, deterministik temel ve ortak çekirdek sözleşmeleri | Bölüm 2'deki genel teknik tasarım |
+| ZÇ-04 | Deterministik zamanlanmış olay sistemi | Bölüm 3 |
+| ZÇ-05 | Dünya takvimi | Bölüm 4 |
+| ZÇ-06 | Olay tabanlı zaman atlaması | Bölüm 5 |
+| ZÇ-07 | Aksiyon zaman altyapısı | Bölüm 6 |
+| ZÇ-08 | Save/Load entegrasyonu | Bölüm 7 |
 
 ### 1.2. Gelecekteki çalışma kuralları
 
