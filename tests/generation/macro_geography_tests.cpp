@@ -180,6 +180,8 @@ TEST_CASE("Generated geography and metadata hashes match the cross-platform gold
     const auto generated = generate_macro_geography(generation, config);
     if (!generated) FAIL(generated.error().message);
     REQUIRE(generated);
+    REQUIRE(generated.value().content_hash() == 8012015083033248816ULL);
+    REQUIRE(generated.value().metadata_hash(generation, config) == 1008415760837724474ULL);
 
     auto other_world = generation;
     other_world.world_definition.id = eldoria::world::WorldId{2U};
