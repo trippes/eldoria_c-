@@ -8,7 +8,7 @@
 - **Son uygulama commit'i:** `238a72fce10b6cd8ebf6048c2be25b53d3f3ccb7`
 - **Mimari plan:** [GY-05 — Makro Coğrafya Planı](stage-5-macro-geography-plan.md)
 - **Uygulama sözleşmesi:** [Makro Coğrafya Üretimi](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/macro-geography-generation.md)
-- **Teknik karar kaydı:** [ADR-0008 — Makro Coğrafya Sözleşmeleri](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/decisions/ADR-0008-macro-geography-contracts.md)
+- **Teknik karar kaydı:** [ADR-0008 — Makro Coğrafya Sözleşmeleri](https://github.com/trippes/eldoria_c-/blob/docs/foundation/docs/decisions/ADR-0008-macro-geography-contracts.md)
 - **Ayrıntılı kabul kaydı:** [GY-05 Kabul Kaydı](https://github.com/trippes/eldoria_c-/blob/feature/procedural-generation-core/docs/architecture/stage-5-macro-geography-acceptance.md)
 
 ## 1. Yönetici özeti
