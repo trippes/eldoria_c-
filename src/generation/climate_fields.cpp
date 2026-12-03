@@ -15,7 +15,6 @@ namespace eldoria::generation {
 namespace {
 
 constexpr std::uint64_t parts_per_million = 1000000ULL;
-constexpr std::uint64_t half_parts_per_million = 500000ULL;
 
 template <typename T>
 [[nodiscard]] core::Result<T> failure(core::ErrorCode code, const char* message) {
@@ -54,6 +53,10 @@ core::Result<ClimateGeographicFields> generate_climate_geographic_fields(
     const auto geography_valid = geography.validate();
     if (!geography_valid)
         return core::Result<ClimateGeographicFields>::failure(geography_valid.error());
+    if (geography.generation_configuration_schema_version != current_configuration_schema_version)
+        return failure<ClimateGeographicFields>(
+            core::ErrorCode::unsupported,
+            "Macro geography uses an unsupported generation configuration schema");
 
     std::size_t expected_count{0U};
     if (!core::numeric::try_multiply(
@@ -161,6 +164,10 @@ generate_seasonal_temperature_fields(
     const auto geography_valid = geography.validate();
     if (!geography_valid)
         return core::Result<std::vector<SeasonalTemperatureValues>>::failure(geography_valid.error());
+    if (geography.generation_configuration_schema_version != current_configuration_schema_version)
+        return failure<std::vector<SeasonalTemperatureValues>>(
+            core::ErrorCode::unsupported,
+            "Macro geography uses an unsupported generation configuration schema");
 
     if (context.configuration().seed.value() != geography.seed
         || context.world_definition().id != geography.world_id
