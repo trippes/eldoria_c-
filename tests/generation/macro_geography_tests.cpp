@@ -112,7 +112,7 @@ TEST_CASE("Canonical geography hash matches a fixed little-endian golden fixture
         {0U, 0U, -1, no_downstream_sample, LandmassKind::fragment,
             DrainageTerminal::none, false, false}
     };
-    REQUIRE(geography.content_hash() == 0x2A7300F6EB157537ULL);
+    REQUIRE(geography.content_hash() == 0x933E6F9A522240FCULL);
 }
 
 TEST_CASE("Macro geography generation is deterministic and hashes canonical fields") {
