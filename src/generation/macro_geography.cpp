@@ -711,6 +711,15 @@ core::Result<void> MacroGeography::validate() const {
                         "Major land sample does not reference a valid ContinentRecord"});
                 }
                 ++continent_sample_counts[static_cast<std::size_t>(sample.continent_id.value)];
+                const auto cell_bounds = get_sample_bounds(world_bounds, columns, rows,
+                    static_cast<std::uint32_t>(i % columns),
+                    static_cast<std::uint32_t>(i / columns));
+                if (!cell_bounds
+                    || !continents[static_cast<std::size_t>(sample.continent_id.value - 1U)]
+                        .bounds.contains_bounds(cell_bounds.value())) {
+                    return core::Result<void>::failure({core::ErrorCode::invalid_state,
+                        "ContinentRecord bounds do not contain all of their macro samples"});
+                }
             } else if (sample.continent_id) {
                 return core::Result<void>::failure({core::ErrorCode::invalid_state,
                     "Island and fragment samples must not claim a ContinentId"});
