@@ -291,6 +291,25 @@ TEST_CASE("Seed corpus preserves land fraction, component distribution and drain
         REQUIRE(observed_ppm >= 399000U);
         REQUIRE(observed_ppm <= 401000U);
         REQUIRE(maximum_landmass_id >= 2U);
+        std::vector<std::uint64_t> component_areas(maximum_landmass_id + 1U, 0U);
+        std::vector<LandmassKind> component_kinds(
+            maximum_landmass_id + 1U, LandmassKind::fragment);
+        for (const auto& sample : generated.value().samples) {
+            if (!sample.is_land) continue;
+            ++component_areas[sample.landmass_id];
+            component_kinds[sample.landmass_id] = sample.landmass_kind;
+        }
+        std::uint64_t major_components{0U};
+        std::uint64_t island_components{0U};
+        for (std::uint32_t id = 1U; id <= maximum_landmass_id; ++id) {
+            REQUIRE(component_areas[id] > 0U);
+            if (id > 1U) REQUIRE(component_areas[id - 1U] >= component_areas[id]);
+            if (component_kinds[id] == LandmassKind::major) ++major_components;
+            if (component_kinds[id] == LandmassKind::island) ++island_components;
+        }
+        REQUIRE(major_components >= config.minimum_major_landmasses);
+        REQUIRE(major_components <= config.maximum_major_landmasses);
+        REQUIRE(island_components > 0U);
         REQUIRE(mountain_count > 0U);
         REQUIRE(minimum_elevation >= 0);
         REQUIRE(maximum_elevation <= static_cast<std::int32_t>(
