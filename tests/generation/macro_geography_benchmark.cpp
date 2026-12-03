@@ -128,7 +128,8 @@ int main(int argc, char** argv) {
            << "elapsed_ms=" << elapsed_ms << '\n'
            << "peak_process_memory_bytes=" << peak_bytes << '\n'
            << "memory_budget_bytes=" << configuration.memory_budget_bytes << '\n'
-           << "memory_budget_passed=true\n'           << "canonical_artifact_bytes=" << canonical_bytes << '\n'
+           << "memory_budget_passed=true" << '\n'
+           << "canonical_artifact_bytes=" << canonical_bytes << '\n'
            << "in_memory_sample_bytes="
            << result.value().samples.size() * sizeof(eldoria::generation::MacroGeographySample) << '\n'
            << "content_hash=" << result.value().content_hash() << '\n'
