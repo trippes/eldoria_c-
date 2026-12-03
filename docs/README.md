@@ -1,33 +1,46 @@
-# Eldoria Documentation
+# Eldoria C++ — Belgeler
 
-Bu dizin, Eldoria C++ projesinin mimari kararlarını, teknik standartlarını ve geliştirme planını içerir.
+Bu dizin, Eldoria C++ projesinin mimari sözleşmelerini, karar kayıtlarını, teknik standartlarını ve aşama yol haritasını içerir. Tamamlanmış aşamalar güncel çalışma talimatı değil, doğrulanmış tarihsel kayıt olarak okunmalıdır.
 
-## Mimari
+## Başlangıç ve genel mimari
 
-- [Mimari Tasarım Belgesi](architecture/eldoria-architecture.md)
+- [Eldoria mimarisi](architecture/eldoria-architecture.md)
+- [Core Foundation](architecture/core-foundation.md)
+- [Teknik standartlar](standards/technical-standards.md)
+- [Geliştirme yol haritası](roadmap/development-roadmap.md)
 
-## Teknik standartlar
+## Kanonik teknik kayıtlar
 
-- [Teknik Standartlar](standards/technical-standards.md)
+| Alan | Kanonik belge | Durum |
+|---|---|---|
+| Dünya zamanı, takvim, scheduler, time-skip, aksiyon zamanı ve zaman çekirdeği save/load sözleşmeleri | [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma](architecture/world-time-core-complete.md) | Aşama 1–8 tamamlandı |
+| Bölgesel kimlikler, dünya grid'i, chunk adresleme ve sınırlar | [Bölgesel Dünya Koordinatları ve Adresleme](architecture/regional-world-addressing.md) | Aşama 3 tamamlandı |
+| Seed/stream türetimi, Generation Configuration, stage/context/artifact ve deterministik DAG | [Prosedürel Üretim Çekirdeği — Uygulama Kaydı](architecture/procedural-generation-core-implementation.md) | Aşama 4 tamamlandı |
+| Aşama 4 tasarım kapsamı ve kabul şartları | [Prosedürel Üretim Çekirdeği — Plan](architecture/procedural-generation-core-plan.md) | Uygulama kaydıyla birlikte okunmalı; plan uygulama durumunun kanıtı değildir |
+| Makro coğrafya üretim algoritmaları | [Makro Coğrafya Üretimi](architecture/macro-geography-generation.md) | Aşama 5 tamamlandı |
+| Makro coğrafya kabul kanıtları | [Aşama 5 Kabul Kaydı](architecture/stage-5-macro-geography-acceptance.md) | Kabul/test kanıtları |
+| Makro coğrafya kapanış, ölçüm ve devir | [Aşama 5 Kapanış Raporu](architecture/stage-5-macro-geography-closure-report.md) | Kapanış kaydı |
+| Bölgesel dünya adresleme kararı | [ADR-0007](decisions/ADR-0007-world-grid-addressing.md) | Bağlayıcı karar |
+| Makro coğrafya sözleşmeleri | [ADR-0008](decisions/ADR-0008-macro-geography-contracts.md) | Bağlayıcı karar |
 
-## Mimari karar kayıtları
+## Mimari karar kayıtları (ADR)
 
 - [ADR-0001: Bölgesel Dünya Modeli](decisions/ADR-0001-regional-world-model.md)
 - [ADR-0002: Hibrit Dünya Simülasyonu](decisions/ADR-0002-hybrid-world-simulation.md)
 - [ADR-0003: Görsel Altyapının Paralel Geliştirilmesi](decisions/ADR-0003-parallel-rendering.md)
-
-## Dünya oturumu ve zaman kararları
-
-- [ADR-0004: Bağımsız, Ortak ve Senaryo Tabanlı Dünya Oturumları](decisions/ADR-0004-world-session-modes.md)
+- [ADR-0004: Dünya Oturumu Modları](decisions/ADR-0004-world-session-modes.md)
 - [ADR-0005: Dünya Zamanı ve Aksiyon Süreleri](decisions/ADR-0005-world-time-and-action-time.md)
-- [ADR-0006: Geliştirme Aşamaları ve Dünya Zamanı Değişmezleri](decisions/ADR-0006-development-stage-governance-and-core-invariants.md)
+- [ADR-0006: Aşama Yönetişimi ve Çekirdek Değişmezleri](decisions/ADR-0006-development-stage-governance-and-core-invariants.md)
+- [ADR-0007: Dünya Grid Adresleme](decisions/ADR-0007-world-grid-addressing.md)
+- [ADR-0008: Makro Coğrafya Sözleşmeleri](decisions/ADR-0008-macro-geography-contracts.md)
 
-## Dünya zamanı çekirdeği — tek kanonik kaynak
+## Dünya kurgu/lore
 
-- [Dünya Zamanı Çekirdeği: Birleşik Mimari ve Tamamlanma Dosyası](architecture/world-time-core-complete.md)
+- [Eldoria Dilinin Uzun Vadeli Tasarımı](worldbuilding/eldoria-language-long-term-design.md)
 
-Zaman çekirdeğinin genel tasarımı ve Aşama 1–8 plan, tasarım, teknik inceleme ve kabul kayıtları bu tek belgede birleştirilmiştir. Eski aşama dosyaları bağlantı uyumluluğu ve Git geçmişi için yönlendirme kaydı olarak tutulur. Yeni çalışmalar birleşik belgeyi esas almalıdır.
+## Belge düzeni ilkesi
 
-## Yol haritası
-
-- [Geliştirme Yol Haritası](roadmap/development-roadmap.md)
+- Her sistem için güncel teknik sözleşme tek bir kanonik belgede tutulur.
+- Planlar kapsam ve niyet kaydıdır; tamamlanma durumu uygulama/kabul raporları ve CI kanıtlarıyla belirlenir.
+- ADR'ler tarihsel ve bağlayıcı kararları korur; teknik uygulama ayrıntılarının kopyası hâline getirilmez.
+- Tamamlanmış aşamaların eski, yalnızca yönlendirme yapan kısa dosyaları tutulmaz. Git geçmişi commit kayıtlarında korunur.
