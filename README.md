@@ -9,6 +9,7 @@ Bu depo, Eldoria oyununun C++ uygulamasını içerir. Oyunun dünya simülasyonu
 - **Dünya Zamanı Çekirdeği: Aşama 1–8 tamamlandı.**
 - **Core Foundation (Aşama 2): TAMAMLANDI.** Uygulama, bağımsız Core testleri ve dört zorunlu CI yapılandırmasının doğrulaması başarılıdır.
 - **Bölgesel dünya koordinatları ve adresleme (Aşama 3): TAMAMLANDI.** Coğrafi güçlü kimlikler, ebeveyn-çocuk kayıtları, sonlu dünya sınırları, grid/chunk adresleme ve komşuluk sözleşmeleri uygulandı; dört zorunlu CI yapılandırması başarılı oldu.
+- **Prosedürel üretim çekirdeği (Aşama 4): UYGULANDI; son commit için dört platform CI doğrulaması sürüyor.** Seed/alt akış türetme, Generation Configuration, stage arayüzü, deterministik graph, World Instance metadata zarfı ve bağımsız Catch2 hedefi eklendi. Dünya algoritmaları bu aşamanın kapsamı dışındadır.
 - Çekirdek, mevcut onaylanmış kapsamıyla kapatılmıştır; yeni bir zaman çekirdeği aşaması tanımlanmamıştır.
 - Aşamaların plan, teknik tasarım, uygulama/kabul ve tarihsel doğrulama kayıtları [Birleşik Dünya Zamanı Çekirdeği Belgesi](docs/architecture/world-time-core-complete.md) içinde bir araya getirilmiştir.
 - Bağlayıcı mimari değişmezler [ADR-0006](docs/decisions/ADR-0006-development-stage-governance-and-core-invariants.md), zaman ve aksiyon kararları ise [ADR-0005](docs/decisions/ADR-0005-world-time-and-action-time.md) içinde tutulur.
@@ -80,7 +81,7 @@ CI, CMake yapılandırma, derleme ve CTest adımlarını kapsar. Aşamaların ay
 
 ## Uygulama hedefi
 
-CMake, `eldoria_app` adlı minimal uygulama yürütülebilirini üretir. Bu hedef şu an yalnızca proje iskeletini doğrulayan başlangıç kabuğudur; oyun döngüsü, pencere sistemi veya renderer içermez.
+CMake, `eldoria_app` adlı minimal uygulama yürütülebilirini ve `eldoria::generation` adlı bağımsız prosedürel üretim kütüphanesini üretir. Generation, `eldoria::world` ve dolaylı olarak `eldoria::core` katmanlarına bağlıdır; SimulationRuntime, WorldClock, App, SDL veya renderer katmanlarına bağlı değildir. `eldoria_app` hâlen yalnızca proje iskeletini doğrulayan başlangıç kabuğudur.
 
 ## Kod kalite yapılandırması
 
@@ -117,12 +118,8 @@ ctest --preset release
 
 ## Mimari belgeler
 
-- [Core Foundation](docs/architecture/core-foundation.md): genel türler, kimlikler, temel matematik, deterministik RNG, hata/tanı sözleşmeleri ve Core bağımlılık sınırı.
-- [Bölgesel Dünya Koordinatları ve Adresleme](docs/architecture/regional-world-addressing.md): coğrafi kimlikler, ebeveyn-çocuk sahipliği, grid/chunk dönüşümleri, komşuluk ve sınır sözleşmeleri.
-- [ADR-0007 — Dünya Yerel Grid Adresleme](docs/decisions/ADR-0007-world-grid-addressing.md): Aşama 3'ün bağlayıcı adresleme ve coğrafi sahiplik kararları.
+- [Aşama 4 — Prosedürel Üretim Çekirdeği Uygulama Kaydı](docs/architecture/procedural-generation-core-implementation.md): seed/stream türetme, yapılandırma ve sürümleme, stage/context, deterministik graph, test kapsamı ve bilinen sınırlar.
+- [Geliştirme Yol Haritası](https://github.com/trippes/eldoria_c-/blob/docs/foundation/docs/roadmap/development-roadmap.md) ve [Aşama 4 Uygulama Planı](https://github.com/trippes/eldoria_c-/blob/docs/foundation/docs/architecture/procedural-generation-core-plan.md), bu dalda kod değişikliği yapılmadan kullanılan bağlayıcı mimari referanslardır.
+- [Core Foundation](https://github.com/trippes/eldoria_c-/blob/docs/foundation/docs/architecture/core-foundation.md) ve [Bölgesel Dünya Koordinatları ve Adresleme](https://github.com/trippes/eldoria_c-/blob/docs/foundation/docs/architecture/regional-world-addressing.md), mevcut Core/World sözleşmelerinin referanslarıdır.
 
-- [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Belgesi](docs/architecture/world-time-core-complete.md): Aşama 1–8'in tek kanonik teknik başvuru noktası.
-- [ADR-0005 — Dünya Zamanı ve Aksiyon Süreleri](docs/decisions/ADR-0005-world-time-and-action-time.md): Zaman ve aksiyonlarla ilgili temel mimari kararlar.
-- [ADR-0006 — Geliştirme Aşamaları Yönetimi ve Dünya Zamanı Değişmezleri](docs/decisions/ADR-0006-development-stage-governance-and-core-invariants.md): Aşama yönetimi, kabul disiplini ve değiştirilemez çekirdek kuralları.
-
-Zaman çekirdeğiyle ilgili yeni çalışmalar önce kanonik belge ve ADR kayıtlarıyla karşılaştırılmalıdır. Tamamlanmış aşamalar, açık bir mimari gerekçe ve karar olmadan yeniden başlatılmamalı veya tekrar uygulanmamalıdır.
+Uygulama kodu yalnızca `feature/procedural-generation-core` dalında tutulur. `docs/foundation` yalnızca mimari ve yol haritası referansıdır.
