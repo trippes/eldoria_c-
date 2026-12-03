@@ -6,7 +6,6 @@ using namespace eldoria::generation;
 TEST_CASE("Climate fixed-point units and enum codes are stable") {
     REQUIRE(climate_fixed_scale == 1000);
     REQUIRE(climate_season_count == 4U);
-    REQUIRE(climate_fixed_scale == 1000);
     REQUIRE(static_cast<std::uint8_t>(climate_rounding) == 0U);
     REQUIRE(static_cast<std::uint8_t>(climate_overflow) == 0U);
     REQUIRE(static_cast<std::uint8_t>(ClimateSeason::spring) == 0U);
@@ -86,6 +85,8 @@ TEST_CASE("Climate artifact validates grid, fixed-point ranges, and land sea sep
     artifact.samples[1].biome = Biome::alpine;
     REQUIRE(artifact.validate());
     REQUIRE(artifact.format_version == climate_biomes_format_version);
+    REQUIRE(artifact.content_hash == 0U);
+    REQUIRE(artifact.metadata_hash == 0U);
     auto invalid_format = artifact;
     invalid_format.format_version += 1U;
     REQUIRE_FALSE(invalid_format.validate());
