@@ -9,6 +9,8 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(Catch2)
 
+list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
+
 add_executable(eldoria_core_tests
     core/core_foundation_tests.cpp
 )
@@ -18,8 +20,6 @@ set_target_properties(eldoria_core_tests PROPERTIES CXX_EXTENSIONS OFF)
 
 include(Catch)
 catch_discover_tests(eldoria_core_tests)
-
-list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 
 add_executable(eldoria_time_tests
     simulation/world_clock_tests.cpp
