@@ -33,7 +33,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: macro-geography-${{ runner.os }}-${{ matrix.preset }}
-          path: build/${{ matrix.preset }}/macro-geography-*.txt
+          path: |
+            build/${{ matrix.preset }}/macro-geography-*.txt
+            build/${{ matrix.preset }}/tests/macro-geography-seed-corpus.txt
           if-no-files-found: warn
   build-and-test-windows:
     name: ${{ matrix.preset }} / Windows (MSYS2 UCRT64)
@@ -69,5 +71,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: macro-geography-${{ runner.os }}-${{ matrix.preset }}
-          path: build/${{ matrix.preset }}/macro-geography-*.txt
+          path: |
+            build/${{ matrix.preset }}/macro-geography-*.txt
+            build/${{ matrix.preset }}/tests/macro-geography-seed-corpus.txt
           if-no-files-found: warn
