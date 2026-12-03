@@ -58,9 +58,9 @@ Kabul:
 - Debug ve Release yapılandırmaları doğrulanmalı,
 - CI aynı temel kontrolleri çalıştırmalıdır.
 
-## Aşama 2 — Core temeli (UYGULAMA TAMAMLANDI — CI DOĞRULAMASI BEKLENİYOR)
+## Aşama 2 — Core temeli (TAMAMLANDI — 2026-12-03)
 
-**Durum:** Kod ve mimari belgelendirme mevcut dalda uygulandı. Aşama, dört zorunlu CI yapılandırmasının son commit üzerinde başarılı olduğu doğrulanmadan kapatılmış sayılmaz.
+**Durum: TAMAMLANDI.** Kod ve mimari belgelendirme tamamlandı. Son kod commit'i `3ce2277` üzerinde Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release CI yapılandırmalarının tamamı başarılı oldu. CMake yapılandırma, derleme ve otomatik test adımları dört işte de geçti. [Son CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47077238101).
 
 Kapsam ve uygulama:
 - Ortak 64 bit StrongId türü; ActorId, ActionId ve EventId için geriye dönük uyumlu kullanım.
