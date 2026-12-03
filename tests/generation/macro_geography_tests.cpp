@@ -100,6 +100,21 @@ TEST_CASE("Macro geography rejects invalid dimensions, empty partitions, and uns
     REQUIRE_FALSE(validate_macro_geography_configuration(world, config));
 }
 
+TEST_CASE("Canonical geography hash matches a fixed little-endian golden fixture") {
+    MacroGeography geography{};
+    geography.world_id = eldoria::world::WorldId{7U};
+    geography.world_bounds = {{-1, 0}, {1, 1}};
+    geography.columns = 2U;
+    geography.rows = 1U;
+    geography.samples = {
+        {1U, 0U, 123, 1U, LandmassKind::major,
+            DrainageTerminal::ocean_outlet, true, false},
+        {0U, 0U, -1, no_downstream_sample, LandmassKind::fragment,
+            DrainageTerminal::none, false, false}
+    };
+    REQUIRE(geography.content_hash() == 0x2A7300F6EB157537ULL);
+}
+
 TEST_CASE("Macro geography generation is deterministic and hashes canonical fields") {
     const auto generation = generation_configuration();
     const auto config = macro_configuration();
