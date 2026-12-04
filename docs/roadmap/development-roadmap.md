@@ -188,6 +188,8 @@ Kapsam sınırları: kıta AABB zarfları kesin poligon değildir; iklim, biyom,
 
 **Durum: SIRADAKİ AŞAMA.** GY-06 iklim ve biyom üretimi tamamlanıp kabul edilmiştir. GY-07, `ClimateBiomes` artifact'ını habitat ve ekolojik uygunluk girdisi olarak kullanmalı; GY-06'nın deterministik üretim ve artifact sözleşmesini yeniden uygulamamalıdır.
 
+**Onaylanmış kanonik teknik sözleşme:** [GY-07 Ekoloji ve Canlı Sistemleri — Detaylı Teknik Sözleşme](../architecture/stage-7-ecology-living-systems-contract.md). Sözleşme; `community` bitki temsili, `population` hayvan temsili, `macro` çözünürlük, `procedural` tür kataloğu, `adjacent` popülasyon yayılımı ve `hybrid` günlük/mevsimsel güncelleme modelini bağlayıcı hale getirir. Teknik veri modeli, Generation/Simulation sınırı, WorldClock/WorldCalendar entegrasyonu, deterministiklik, performans/bellek, testler ve kabul ölçütleri bu belgede tanımlıdır.
+
 Kapsam:
 - bitki toplulukları,
 - hayvan popülasyonları,
@@ -196,7 +198,8 @@ Kapsam:
 
 Kabul:
 - popülasyonlar zaman adımlarıyla değişebilmeli,
-- temel ekolojik sınırlar ve geçişler test edilmelidir.
+- temel ekolojik sınırlar ve geçişler test edilmelidir,
+- GY-07 teknik sözleşmesindeki tüm ayrıntılı kabul ölçütleri kanıtlanmalıdır.
 
 ## GY-08 — Kaynaklar ve doğal döngüler
 
