@@ -80,6 +80,47 @@ TEST_CASE("Prevailing wind transports ocean moisture directionally") {
     REQUIRE(west.value()[1][0] == 0U);
 }
 
+TEST_CASE("Mountain barriers reduce transported moisture on the leeward side") {
+    auto flat = make_precip_geography();
+    auto mountain = flat;
+    mountain.samples[2].elevation = 1000;
+    mountain.samples[2].is_mountain = true;
+    mountain.samples[2].mountain_belt_id = 1U;
+
+    ClimateConfig configuration{};
+    configuration.ocean_moisture_milli = 10000U;
+    configuration.distance_moisture_loss_milli = 10000U;
+    configuration.wind_moisture_transport_ppm = 1000000U;
+    configuration.rain_shadow_retention_ppm = 200000U;
+    configuration.orographic_lift_numerator = 0U;
+    configuration.precipitation_variation_amplitude_milli = 0U;
+    for (auto& season : configuration.seasons)
+        season.prevailing_wind = WindDirection::east;
+
+    auto flat_geo = generate_climate_geographic_fields(flat, configuration);
+    auto mountain_geo = generate_climate_geographic_fields(mountain, configuration);
+    REQUIRE(flat_geo);
+    REQUIRE(mountain_geo);
+    auto flat_context = make_precip_context(flat);
+    auto mountain_context = make_precip_context(mountain);
+    auto flat_precipitation = generate_seasonal_precipitation_fields(
+        flat, configuration, flat_geo.value(), flat_context);
+    auto mountain_precipitation = generate_seasonal_precipitation_fields(
+        mountain, configuration, mountain_geo.value(), mountain_context);
+    REQUIRE(flat_precipitation);
+    REQUIRE(mountain_precipitation);
+
+    // The windward sample is unchanged; moisture is reduced only after crossing the ridge.
+    REQUIRE(mountain_precipitation.value()[1][0] ==
+        flat_precipitation.value()[1][0]);
+    REQUIRE(mountain_precipitation.value()[2][0] ==
+        flat_precipitation.value()[2][0]);
+    REQUIRE(mountain_precipitation.value()[3][0] <
+        flat_precipitation.value()[3][0]);
+    REQUIRE(mountain_precipitation.value()[4][0] <
+        flat_precipitation.value()[4][0]);
+}
+
 TEST_CASE("Orographic uplift increases precipitation on rising terrain") {
     auto flat = make_precip_geography();
     auto mountain = flat;
