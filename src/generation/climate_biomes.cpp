@@ -174,21 +174,25 @@ std::uint64_t calculate_climate_configuration_hash(const ClimateConfig& configur
     return hash;
 }
 
-std::uint32_t derive_seasonal_aridity(
-    std::int32_t temperature, std::uint32_t precipitation) noexcept {
+struct SeasonalAridityInput final {
+    std::int32_t temperature_milli;
+    std::uint32_t precipitation_milli;
+};
+
+std::uint32_t derive_seasonal_aridity(const SeasonalAridityInput& input) noexcept {
     constexpr std::uint64_t minimum_demand_ppm = 250000U;
     constexpr std::uint64_t variable_demand_ppm = 750000U;
     constexpr std::uint64_t temperature_range =
         static_cast<std::uint64_t>(maximum_temperature_milli - minimum_temperature_milli);
     const auto normalized_temperature = static_cast<std::uint64_t>(
-        static_cast<std::int64_t>(temperature) - minimum_temperature_milli);
+        static_cast<std::int64_t>(input.temperature_milli) - minimum_temperature_milli);
     const auto demand_ppm = minimum_demand_ppm
         + normalized_temperature * variable_demand_ppm / temperature_range;
     const auto moisture_demand = static_cast<std::uint64_t>(
         maximum_precipitation_milli) * demand_ppm / maximum_aridity_ppm;
-    if (precipitation >= moisture_demand) return 0U;
+    if (input.precipitation_milli >= moisture_demand) return 0U;
     return static_cast<std::uint32_t>(
-        (moisture_demand - precipitation) * maximum_aridity_ppm / moisture_demand);
+        (moisture_demand - input.precipitation_milli) * maximum_aridity_ppm / moisture_demand);
 }
 
 using ClimateStageFunction = core::Result<void> (*)(
@@ -216,14 +220,14 @@ private:
 
 core::Result<void> validate_climate_inputs(
     ClimatePipelineState& state, GenerationContext& context) {
-    const auto config = state.climate_configuration.validate();
+    auto config = state.climate_configuration.validate();
     if (!config) return config;
     const auto input = context.output<MacroGeography>("macro_geography");
     if (!input) return core::Result<void>::failure(input.error());
     state.geography = &input.value().get();
-    const auto geography = state.geography->validate();
+    auto geography = state.geography->validate();
     if (!geography) return geography;
-    const auto macro_config = validate_macro_geography_configuration(
+    auto macro_config = validate_macro_geography_configuration(
         context.configuration().world_definition, state.geography_configuration);
     if (!macro_config) return macro_config;
     if (state.geography->world_id != context.world_definition().id
@@ -300,8 +304,8 @@ core::Result<void> assemble_climate_artifact(
             output.seasons[season].temperature_milli = state.temperatures[index][season];
             output.seasons[season].precipitation_milli = state.precipitation[index][season];
             output.seasons[season].aridity_ppm = geography_sample.is_land
-                ? derive_seasonal_aridity(state.temperatures[index][season],
-                    state.precipitation[index][season]) : 0U;
+                ? derive_seasonal_aridity({state.temperatures[index][season],
+                    state.precipitation[index][season]}) : 0U;
         }
     }
 
@@ -309,7 +313,7 @@ core::Result<void> assemble_climate_artifact(
     if (!content_hash) return core::Result<void>::failure(content_hash.error());
     artifact.content_hash = content_hash.value();
     artifact.metadata_hash = artifact.calculate_metadata_hash();
-    const auto valid = artifact.validate();
+    auto valid = artifact.validate();
     if (!valid) return valid;
     return context.put_output("climate_biomes", std::move(artifact));
 }
