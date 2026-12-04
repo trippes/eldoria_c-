@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <span>
 #include <vector>
 namespace eldoria::generation {
 inline constexpr std::uint16_t climate_biomes_format_version = 1U;
@@ -37,11 +38,12 @@ struct ClimateBiomes final {
     std::uint64_t seed{0U};
     std::uint64_t macro_geography_content_hash{0U};
     std::uint64_t macro_geography_metadata_hash{0U};
+    std::uint64_t climate_configuration_hash{0U};
     // Populated by the canonical serialization/hash stage (Gate 5).
     std::uint64_t content_hash{0U};
     std::uint64_t metadata_hash{0U};
     std::vector<ClimateBiomesSample> samples;
-    [[nodiscard]] core::Result<void> validate() const {
+    /// Canonical little-endian bytes; excludes hashes to avoid self-reference.\n    [[nodiscard]] core::Result<std::vector<std::uint8_t>> canonical_bytes() const;\n    [[nodiscard]] core::Result<std::uint64_t> calculate_content_hash() const;\n    [[nodiscard]] std::uint64_t calculate_metadata_hash() const noexcept;\n    [[nodiscard]] core::Result<void> validate() const {
         if (!world_id || !world_bounds.valid() || columns == 0U || rows == 0U)
             return core::Result<void>::failure({core::ErrorCode::invalid_argument,
                 "Climate artifact identity or dimensions are invalid"});
