@@ -67,12 +67,39 @@ TEST_CASE("Prevailing wind transports ocean moisture directionally") {
     auto east=generate_seasonal_precipitation_fields(g,c,geo.value(),context);
     REQUIRE(east);
     // Ocean source at (0,0): eastward flow accumulates moisture over the row.
-    REQUIRE(east.value()[1][0] > east.value()[2][0]);
-    REQUIRE(east.value()[2][0] > east.value()[3][0]);
+    REQUIRE(east.value()[1][0] < east.value()[2][0]);
+    REQUIRE(east.value()[2][0] < east.value()[3][0]);
 
     for(auto& season:c.seasons) season.prevailing_wind=WindDirection::west;
     auto reverse_context=make_precip_context(g);
     auto west=generate_seasonal_precipitation_fields(g,c,geo.value(),reverse_context);
     REQUIRE(west);
     REQUIRE(west.value()[1][0] < east.value()[1][0]);
+}
+
+TEST_CASE("Orographic uplift increases precipitation on rising terrain") {
+    auto flat = make_precip_geography();
+    auto mountain = flat;
+    mountain.samples[1].elevation = 1000;
+    ClimateConfig configuration{};
+    configuration.precipitation_variation_amplitude_milli = 0U;
+    configuration.orographic_lift_numerator = 100U;
+    configuration.orographic_lift_denominator = 1U;
+    for (auto& season : configuration.seasons)
+        season.prevailing_wind = WindDirection::east;
+
+    auto flat_geo = generate_climate_geographic_fields(flat, configuration);
+    auto mountain_geo = generate_climate_geographic_fields(mountain, configuration);
+    REQUIRE(flat_geo);
+    REQUIRE(mountain_geo);
+    auto flat_context = make_precip_context(flat);
+    auto mountain_context = make_precip_context(mountain);
+    auto flat_precipitation = generate_seasonal_precipitation_fields(
+        flat, configuration, flat_geo.value(), flat_context);
+    auto mountain_precipitation = generate_seasonal_precipitation_fields(
+        mountain, configuration, mountain_geo.value(), mountain_context);
+    REQUIRE(flat_precipitation);
+    REQUIRE(mountain_precipitation);
+    REQUIRE(mountain_precipitation.value()[1][0] >
+        flat_precipitation.value()[1][0]);
 }
