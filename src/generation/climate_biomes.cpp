@@ -58,7 +58,7 @@ core::Result<std::vector<std::uint8_t>> ClimateBiomes::canonical_bytes() const {
         return core::Result<std::vector<std::uint8_t>>::failure(valid.error());
     try {
         std::vector<std::uint8_t> bytes;
-        bytes.reserve(64U + samples.size() * 50U);
+        if (samples.size() > (bytes.max_size() - 64U) / 50U)\n            return core::Result<std::vector<std::uint8_t>>::failure({\n                core::ErrorCode::overflow, "Canonical climate serialization size overflows"});\n        bytes.reserve(64U + samples.size() * 50U);
         for (const unsigned char character : std::string_view{"ELDCLIM1"})
             append_byte(bytes, character);
         append_little_endian(bytes, format_version);
