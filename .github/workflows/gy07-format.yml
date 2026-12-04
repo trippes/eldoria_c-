@@ -22,10 +22,13 @@ jobs:
           clang-format -i \
             include/eldoria/ecology/species_catalog.hpp \
             include/eldoria/ecology/ecology_state.hpp \
+            include/eldoria/ecology/ecology_generation.hpp \
             src/ecology/species_catalog.cpp \
             src/ecology/ecology_state.cpp \
+            src/ecology/ecology_generation.cpp \
             tests/ecology/species_catalog_tests.cpp \
             tests/ecology/ecology_state_tests.cpp \
+            tests/ecology/ecology_generation_tests.cpp \
             tests/ecology/macro_neighbor_tests.cpp \
             include/eldoria/generation/macro_geography.hpp \
             src/generation/macro_geography.cpp

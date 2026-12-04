@@ -1,0 +1,7 @@
+#include "eldoria/ecology/ecology_generation.hpp"
+#include <catch2/catch_test_macros.hpp>
+using namespace eldoria::ecology;
+TEST_CASE("Initial ecology generation rejects mismatched climate and geography") {
+ generation::MacroGeography g{}; generation::ClimateBiomes c{};
+ CHECK_FALSE(generate_initial_ecology(g,c));
+}

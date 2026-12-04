@@ -6,7 +6,6 @@ on:
       - feature/procedural-generation-core
       - feature/climate-biomes
       - feature/ekoloji-ve-canli-sistemleri
-      - feature/ekoloji-ve-canli-sistemleri
   pull_request:
     branches:
       - feature/world-time-core
@@ -109,7 +108,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes clang-format clang-tidy
       - name: Check GY-07 formatting
-        run: clang-format --dry-run --Werror src/ecology/species_catalog.cpp src/ecology/ecology_state.cpp tests/ecology/species_catalog_tests.cpp tests/ecology/ecology_state_tests.cpp
+        run: clang-format --dry-run --Werror src/ecology/species_catalog.cpp src/ecology/ecology_state.cpp src/ecology/ecology_generation.cpp tests/ecology/species_catalog_tests.cpp tests/ecology/ecology_generation_tests.cpp tests/ecology/ecology_state_tests.cpp
       - name: Configure compilation database
         run: cmake --preset debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
       - name: Run clang-tidy on GY-06 implementation
@@ -120,4 +119,5 @@ jobs:
             src/generation/biome_classification.cpp \
             src/generation/climate_biomes.cpp \
             src/ecology/species_catalog.cpp \
-            src/ecology/ecology_state.cpp
+            src/ecology/ecology_state.cpp \
+            src/ecology/ecology_generation.cpp

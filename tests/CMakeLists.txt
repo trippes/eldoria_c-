@@ -88,3 +88,9 @@ target_link_libraries(eldoria_ecology_state_tests PRIVATE eldoria::ecology Catch
 target_compile_features(eldoria_ecology_state_tests PRIVATE cxx_std_20)
 set_target_properties(eldoria_ecology_state_tests PROPERTIES CXX_EXTENSIONS OFF)
 catch_discover_tests(eldoria_ecology_state_tests)
+
+add_executable(eldoria_ecology_generation_tests ecology/ecology_generation_tests.cpp)
+target_link_libraries(eldoria_ecology_generation_tests PRIVATE eldoria::ecology eldoria::generation Catch2::Catch2WithMain)
+target_compile_features(eldoria_ecology_generation_tests PRIVATE cxx_std_20)
+set_target_properties(eldoria_ecology_generation_tests PROPERTIES CXX_EXTENSIONS OFF)
+catch_discover_tests(eldoria_ecology_generation_tests)
