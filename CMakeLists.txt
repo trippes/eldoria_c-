@@ -34,13 +34,6 @@ target_link_libraries(eldoria_generation PUBLIC eldoria::world eldoria::ecology)
 target_compile_features(eldoria_generation PUBLIC cxx_std_20)
 set_target_properties(eldoria_generation PROPERTIES CXX_EXTENSIONS OFF)
 
-add_library(eldoria_ecology src/ecology/species_catalog.cpp
-    src/ecology/ecology_state.cpp
-    src/ecology/ecology_generation.cpp)
-add_library(eldoria::ecology ALIAS eldoria_ecology)
-target_link_libraries(eldoria_ecology PUBLIC eldoria::core)
-target_compile_features(eldoria_ecology PUBLIC cxx_std_20)
-set_target_properties(eldoria_ecology PROPERTIES CXX_EXTENSIONS OFF)
 
 add_executable(eldoria_app src/app/main.cpp)
 target_link_libraries(eldoria_app PRIVATE eldoria::core)
