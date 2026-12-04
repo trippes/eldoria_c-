@@ -247,7 +247,9 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
         if (!core::numeric::try_multiply(consumer.count,
                                          static_cast<std::uint64_t>(species->food_demand_ppm),
                                          demand_base) ||
-            !core::numeric::try_add(demand_base, static_cast<std::uint64_t>(consumer.food_demand_remainder), demand_numerator))
+            !core::numeric::try_add(demand_base,
+                                    static_cast<std::uint64_t>(consumer.food_demand_remainder),
+                                    demand_numerator))
             return core::Result<void>::failure(
                 {core::ErrorCode::overflow, "Food demand accumulator overflow"});
         auto demand = demand_numerator / scale;
@@ -296,7 +298,9 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
         if (!core::numeric::try_multiply(population.count,
                                          static_cast<std::uint64_t>(species->reproduction_rate_ppm),
                                          birth_base) ||
-            !core::numeric::try_add(birth_base, static_cast<std::uint64_t>(population.reproduction_remainder), birth_numerator))
+            !core::numeric::try_add(birth_base,
+                                    static_cast<std::uint64_t>(population.reproduction_remainder),
+                                    birth_numerator))
             return core::Result<void>::failure(
                 {core::ErrorCode::overflow, "Birth accumulator overflow"});
         const auto births = birth_numerator / scale;
@@ -305,7 +309,9 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
             std::min<std::uint64_t>(scale, species->mortality_rate_ppm + starvation[i] / 2U);
         std::uint64_t death_base{}, death_numerator{};
         if (!core::numeric::try_multiply(population.count, death_rate, death_base) ||
-            !core::numeric::try_add(death_base, static_cast<std::uint64_t>(population.mortality_remainder), death_numerator))
+            !core::numeric::try_add(death_base,
+                                    static_cast<std::uint64_t>(population.mortality_remainder),
+                                    death_numerator))
             return core::Result<void>::failure(
                 {core::ErrorCode::overflow, "Mortality accumulator overflow"});
         const auto deaths = death_numerator / scale;
@@ -424,7 +430,8 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
         if (!core::numeric::try_multiply(population_snapshot[i],
                                          static_cast<std::uint64_t>(species->spread_rate_ppm),
                                          spread_base) ||
-            !core::numeric::try_add(spread_base, static_cast<std::uint64_t>(source.spread_remainder), spread_numerator))
+            !core::numeric::try_add(
+                spread_base, static_cast<std::uint64_t>(source.spread_remainder), spread_numerator))
             return core::Result<void>::failure(
                 {core::ErrorCode::overflow, "Migration accumulator overflow"});
         auto movers = spread_numerator / scale;

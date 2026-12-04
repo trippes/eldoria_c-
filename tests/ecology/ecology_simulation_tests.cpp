@@ -1,6 +1,6 @@
 #include "eldoria/simulation/ecology_simulation.hpp"
-#include <catch2/catch_test_macros.hpp>
 #include <algorithm>
+#include <catch2/catch_test_macros.hpp>
 #include <numeric>
 #include <string>
 using namespace eldoria::ecology;
@@ -107,21 +107,24 @@ TEST_CASE("Daily ecology rejects skipped and repeated world days")
         advance_ecology_day(f.state, f.catalog, f.geography, f.climate, 1U, WorldSeason::spring));
 }
 
-TEST_CASE("Plant biomass spreads only to suitable adjacent macro samples") {
+TEST_CASE("Plant biomass spreads only to suitable adjacent macro samples")
+{
     Fixture f;
     f.catalog.plants.front().growth_rate_ppm = 0U;
     f.catalog.plants.front().spread_rate_ppm = 500000U;
     f.catalog.animals.front().food_demand_ppm = 0U;
     f.catalog.animals.front().reproduction_rate_ppm = 0U;
     f.catalog.animals.front().spread_rate_ppm = 0U;
-    REQUIRE(advance_ecology_day(f.state, f.catalog, f.geography, f.climate, 1U, WorldSeason::spring));
+    REQUIRE(
+        advance_ecology_day(f.state, f.catalog, f.geography, f.climate, 1U, WorldSeason::spring));
     REQUIRE(f.state.plants.size() == 2U);
     CHECK(f.state.plants[0].sample_index == 0U);
     CHECK(f.state.plants[1].sample_index == 1U);
     CHECK(f.state.plants[0].biomass == 50U);
     CHECK(f.state.plants[1].biomass == 50U);
 }
-TEST_CASE("Predation consumes only explicitly catalogued prey species") {
+TEST_CASE("Predation consumes only explicitly catalogued prey species")
+{
     Fixture f;
     f.catalog.animals.front().food_demand_ppm = 0U;
     f.catalog.animals.front().reproduction_rate_ppm = 0U;
@@ -138,16 +141,19 @@ TEST_CASE("Predation consumes only explicitly catalogued prey species") {
     predator.carrying_need_ppm = 100000U;
     predator.prey_species.push_back(AnimalSpeciesId{22U});
     f.catalog.animals.push_back(predator);
-    f.state.populations.push_back({PopulationId{102U}, 0U, AnimalSpeciesId{33U},
-        1U, 10U, 0U, 0U, 0U, 0U});
+    f.state.populations.push_back(
+        {PopulationId{102U}, 0U, AnimalSpeciesId{33U}, 1U, 10U, 0U, 0U, 0U, 0U});
     f.catalog.canonical_hash = species_catalog_hash(f.catalog);
-    REQUIRE(advance_ecology_day(f.state, f.catalog, f.geography, f.climate, 1U, WorldSeason::spring));
-    const auto prey = std::find_if(f.state.populations.begin(), f.state.populations.end(),
-        [](const auto& p) { return p.species_id == AnimalSpeciesId{22U}; });
+    REQUIRE(
+        advance_ecology_day(f.state, f.catalog, f.geography, f.climate, 1U, WorldSeason::spring));
+    const auto prey =
+        std::find_if(f.state.populations.begin(), f.state.populations.end(),
+                     [](const auto &p) { return p.species_id == AnimalSpeciesId{22U}; });
     REQUIRE(prey != f.state.populations.end());
     CHECK(prey->count == 9U);
 }
-TEST_CASE("Registered ecology system advances only on WorldClock day boundaries") {
+TEST_CASE("Registered ecology system advances only on WorldClock day boundaries")
+{
     Fixture f;
     WorldCalendarDefinition definition{};
     definition.id = "gy07-test-calendar";
@@ -155,15 +161,14 @@ TEST_CASE("Registered ecology system advances only on WorldClock day boundaries"
         definition.months.push_back({"Month" + std::to_string(i + 1U)});
     for (unsigned i = 0; i < 30U; ++i)
         definition.day_names.push_back("Day" + std::to_string(i + 1U));
-    definition.seasons = {
-        {WorldSeason::spring, "Spring", 1U, 3U},
-        {WorldSeason::summer, "Summer", 4U, 6U},
-        {WorldSeason::autumn, "Autumn", 7U, 9U},
-        {WorldSeason::winter, "Winter", 10U, 12U}};
+    definition.seasons = {{WorldSeason::spring, "Spring", 1U, 3U},
+                          {WorldSeason::summer, "Summer", 4U, 6U},
+                          {WorldSeason::autumn, "Autumn", 7U, 9U},
+                          {WorldSeason::winter, "Winter", 10U, 12U}};
     WorldCalendar calendar{definition, WorldCalendarEpoch{}};
     SimulationPipeline pipeline;
-    REQUIRE(register_ecology_daily_system(pipeline, f.state, f.catalog, f.geography,
-        f.climate, calendar, definition.ticks_per_day()));
+    REQUIRE(register_ecology_daily_system(pipeline, f.state, f.catalog, f.geography, f.climate,
+                                          calendar, definition.ticks_per_day()));
     const auto ticks = definition.ticks_per_day();
     auto before = pipeline.execute_tick({ticks - 2U, ticks - 1U, SimulationStep{1U}});
     REQUIRE(before.succeeded());
@@ -173,15 +178,17 @@ TEST_CASE("Registered ecology system advances only on WorldClock day boundaries"
     CHECK(f.state.last_processed_day == 1U);
 }
 
-TEST_CASE("Ecology completes a deterministic 360-day seasonal run") {
+TEST_CASE("Ecology completes a deterministic 360-day seasonal run")
+{
     Fixture first;
     Fixture second;
-    for (std::uint64_t day = 1U; day <= 360U; ++day) {
+    for (std::uint64_t day = 1U; day <= 360U; ++day)
+    {
         const auto season = static_cast<WorldSeason>((day - 1U) / 90U);
-        REQUIRE(advance_ecology_day(first.state, first.catalog, first.geography,
-            first.climate, day, season));
-        REQUIRE(advance_ecology_day(second.state, second.catalog, second.geography,
-            second.climate, day, season));
+        REQUIRE(advance_ecology_day(first.state, first.catalog, first.geography, first.climate, day,
+                                    season));
+        REQUIRE(advance_ecology_day(second.state, second.catalog, second.geography, second.climate,
+                                    day, season));
         REQUIRE(validate_ecology_state(first.state));
     }
     CHECK(first.state.last_processed_day == 360U);
