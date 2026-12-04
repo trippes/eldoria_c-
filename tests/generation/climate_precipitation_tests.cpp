@@ -147,3 +147,80 @@ TEST_CASE("Orographic uplift increases precipitation on rising terrain") {
     REQUIRE(mountain_precipitation.value()[1][0] >
         flat_precipitation.value()[1][0]);
 }
+
+
+TEST_CASE("Ocean distance reduces local moisture deterministically") {
+    auto geography = make_precip_geography();
+    ClimateConfig configuration{};
+    configuration.ocean_moisture_milli = 10000U;
+    configuration.distance_moisture_loss_milli = 2000U;
+    configuration.wind_moisture_transport_ppm = 0U;
+    configuration.precipitation_variation_amplitude_milli = 0U;
+    for (auto& season : configuration.seasons)
+        season.prevailing_wind = WindDirection::calm;
+
+    auto fields = generate_climate_geographic_fields(geography, configuration);
+    REQUIRE(fields);
+    auto context = make_precip_context(geography);
+    auto precipitation = generate_seasonal_precipitation_fields(
+        geography, configuration, fields.value(), context);
+    REQUIRE(precipitation);
+
+    // On the ocean's row, land cells are one, two, and three four-neighbour
+    // steps from the source. Local moisture therefore decreases by 2000 per step.
+    REQUIRE(precipitation.value()[1][0] > precipitation.value()[2][0]);
+    REQUIRE(precipitation.value()[2][0] > precipitation.value()[3][0]);
+}
+
+TEST_CASE("All eight prevailing wind directions transport moisture downwind") {
+    const auto make_central_ocean_geography = [] {
+        auto geography = make_precip_geography();
+        geography.samples[0].is_land = true;
+        geography.samples[0].elevation = 0;
+        geography.samples[11] = MacroGeographySample{};
+        geography.samples[11].elevation = -1;
+        return geography;
+    };
+    struct DirectionCase final {
+        WindDirection direction;
+        int dx;
+        int dy;
+    };
+    const DirectionCase directions[] = {
+        {WindDirection::north, 0, -1},
+        {WindDirection::northeast, 1, -1},
+        {WindDirection::east, 1, 0},
+        {WindDirection::southeast, 1, 1},
+        {WindDirection::south, 0, 1},
+        {WindDirection::southwest, -1, 1},
+        {WindDirection::west, -1, 0},
+        {WindDirection::northwest, -1, -1},
+    };
+
+    for (const auto& direction : directions) {
+        auto geography = make_central_ocean_geography();
+        ClimateConfig configuration{};
+        configuration.ocean_moisture_milli = 10000U;
+        configuration.distance_moisture_loss_milli = 10000U;
+        configuration.wind_moisture_transport_ppm = 1000000U;
+        configuration.rain_shadow_retention_ppm = 1000000U;
+        configuration.orographic_lift_numerator = 0U;
+        configuration.precipitation_variation_amplitude_milli = 0U;
+        for (auto& season : configuration.seasons)
+            season.prevailing_wind = direction.direction;
+
+        auto geographic_fields = generate_climate_geographic_fields(
+            geography, configuration);
+        REQUIRE(geographic_fields);
+        auto context = make_precip_context(geography);
+        auto precipitation = generate_seasonal_precipitation_fields(
+            geography, configuration, geographic_fields.value(), context);
+        REQUIRE(precipitation);
+
+        const auto target_x = static_cast<std::size_t>(3 + direction.dx);
+        const auto target_y = static_cast<std::size_t>(1 + direction.dy);
+        const auto target_index = target_y * 8U + target_x;
+        CAPTURE(static_cast<int>(direction.direction));
+        REQUIRE(precipitation.value()[target_index][0] > 0U);
+    }
+}
