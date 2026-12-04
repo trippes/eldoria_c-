@@ -27,7 +27,7 @@ struct Profile final
     std::uint32_t rows;
 };
 
-[[nodiscard]] bool peak_memory_bytes(std::uint64_t& output) noexcept
+[[nodiscard]] bool peak_memory_bytes(std::uint64_t &output) noexcept
 {
 #if defined(_WIN32)
     PROCESS_MEMORY_COUNTERS counters{};
@@ -47,14 +47,11 @@ struct Profile final
     return true;
 }
 
-[[nodiscard]] const Profile* find_profile(std::string_view name) noexcept
+[[nodiscard]] const Profile *find_profile(std::string_view name) noexcept
 {
     static constexpr Profile profiles[] = {
-        {"small", 128U, 64U},
-        {"medium", 512U, 256U},
-        {"large", 2048U, 1024U}
-    };
-    for (const auto& profile : profiles)
+        {"small", 128U, 64U}, {"medium", 512U, 256U}, {"large", 2048U, 1024U}};
+    for (const auto &profile : profiles)
     {
         if (profile.name == name)
             return &profile;
@@ -64,7 +61,7 @@ struct Profile final
 
 } // namespace
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     if (argc != 3)
     {
@@ -72,7 +69,7 @@ int main(int argc, char** argv)
         return 2;
     }
 
-    const auto* profile = find_profile(argv[1]);
+    const auto *profile = find_profile(argv[1]);
     if (profile == nullptr)
     {
         std::cerr << "Unknown climate/biomes benchmark profile\n";
@@ -83,13 +80,11 @@ int main(int argc, char** argv)
         eldoria::generation::GenerationSeed{0x123456789ABCDEF0ULL},
         {eldoria::world::WorldId{1U},
          {{0, 0},
-          {static_cast<std::int64_t>(profile->columns),
-           static_cast<std::int64_t>(profile->rows)}},
+          {static_cast<std::int64_t>(profile->columns), static_cast<std::int64_t>(profile->rows)}},
          {1, 1}},
         eldoria::generation::current_configuration_schema_version,
         "eldoria.stage6.benchmark",
-        {1, 0, 0}
-    };
+        {1, 0, 0}};
 
     eldoria::generation::MacroGeographyConfiguration geography_configuration{};
     geography_configuration.columns = profile->columns;
@@ -104,8 +99,8 @@ int main(int argc, char** argv)
     geography_configuration.memory_budget_bytes = 256U * 1024U * 1024U;
 
     const auto geography_started = std::chrono::steady_clock::now();
-    auto geography = eldoria::generation::generate_macro_geography(
-        generation, geography_configuration);
+    auto geography =
+        eldoria::generation::generate_macro_geography(generation, geography_configuration);
     const auto geography_finished = std::chrono::steady_clock::now();
     if (!geography)
     {
@@ -114,11 +109,10 @@ int main(int argc, char** argv)
     }
 
     const auto geography_sample_count = geography.value().samples.size();
-    const auto geography_sample_bytes = geography_sample_count
-        * sizeof(eldoria::generation::MacroGeographySample);
+    const auto geography_sample_bytes =
+        geography_sample_count * sizeof(eldoria::generation::MacroGeographySample);
     eldoria::generation::GenerationContext context{generation};
-    const auto input_inserted = context.put_output(
-        "macro_geography", std::move(geography.value()));
+    const auto input_inserted = context.put_output("macro_geography", std::move(geography.value()));
     if (!input_inserted)
     {
         std::cerr << "Unable to install typed MacroGeography input: "
@@ -138,8 +132,8 @@ int main(int argc, char** argv)
     }
 
     const auto calculated_hash = climate.value().calculate_content_hash();
-    if (!calculated_hash || calculated_hash.value() != climate.value().content_hash
-        || climate.value().metadata_hash != climate.value().calculate_metadata_hash())
+    if (!calculated_hash || calculated_hash.value() != climate.value().content_hash ||
+        climate.value().metadata_hash != climate.value().calculate_metadata_hash())
     {
         std::cerr << "Climate artifact hash verification failed\n";
         return 1;
@@ -152,19 +146,18 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    const auto geography_elapsed_ms =
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            geography_finished - geography_started).count();
+    const auto geography_elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                          geography_finished - geography_started)
+                                          .count();
     const auto climate_elapsed_ms =
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            climate_finished - climate_started).count();
+        std::chrono::duration_cast<std::chrono::milliseconds>(climate_finished - climate_started)
+            .count();
     const auto total_elapsed_ms =
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            climate_finished - geography_started).count();
-    const auto climate_sample_bytes = climate.value().samples.size()
-        * sizeof(eldoria::generation::ClimateBiomesSample);
-    const auto estimated_artifact_sample_bytes =
-        geography_sample_bytes + climate_sample_bytes;
+        std::chrono::duration_cast<std::chrono::milliseconds>(climate_finished - geography_started)
+            .count();
+    const auto climate_sample_bytes =
+        climate.value().samples.size() * sizeof(eldoria::generation::ClimateBiomesSample);
+    const auto estimated_artifact_sample_bytes = geography_sample_bytes + climate_sample_bytes;
 
     std::ofstream report{argv[2], std::ios::out | std::ios::trunc};
     if (!report)
@@ -184,10 +177,10 @@ int main(int argc, char** argv)
            << "macro_geography_sample_bytes=" << geography_sample_bytes << '\n'
            << "climate_biomes_sample_bytes=" << climate_sample_bytes << '\n'
            << "estimated_artifact_sample_bytes=" << estimated_artifact_sample_bytes << '\n'
-           << "sizeof_macro_geography_sample="
-           << sizeof(eldoria::generation::MacroGeographySample) << '\n'
-           << "sizeof_climate_biomes_sample="
-           << sizeof(eldoria::generation::ClimateBiomesSample) << '\n'
+           << "sizeof_macro_geography_sample=" << sizeof(eldoria::generation::MacroGeographySample)
+           << '\n'
+           << "sizeof_climate_biomes_sample=" << sizeof(eldoria::generation::ClimateBiomesSample)
+           << '\n'
            << "content_hash=" << climate.value().content_hash << '\n'
            << "metadata_hash=" << climate.value().metadata_hash << '\n';
     report.close();
@@ -197,7 +190,7 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    std::cout << "Wrote " << profile->name
-              << " climate/biomes benchmark report to " << argv[2] << '\n';
+    std::cout << "Wrote " << profile->name << " climate/biomes benchmark report to " << argv[2]
+              << '\n';
     return 0;
 }
