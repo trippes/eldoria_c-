@@ -55,8 +55,8 @@ struct Report
              const ecology::EcologyState *state = nullptr)
     {
         output << profile << ',' << operation << ',' << ms << ',' << peak_memory_bytes() << ','
-               << bytes << ',' << (state ? state->plants.size() + state->populations.size() : 0U) << ','
-               << (state ? state->plants.size() : 0U) << ','
+               << bytes << ',' << (state ? state->plants.size() + state->populations.size() : 0U)
+               << ',' << (state ? state->plants.size() : 0U) << ','
                << (state ? state->populations.size() : 0U) << '\n';
         output.flush();
     }
@@ -71,7 +71,9 @@ template <class F> double measure(F &&f)
 generation::GenerationConfiguration make_generation(std::uint64_t seed)
 {
     return {generation::GenerationSeed{seed},
-            {world::WorldId{7U}, {{0, 0}, {static_cast<std::int32_t>(columns), static_cast<std::int32_t>(rows)}}, {16U, 8U}},
+            {world::WorldId{7U},
+             {{0, 0}, {static_cast<std::int32_t>(columns), static_cast<std::int32_t>(rows)}},
+             {16U, 8U}},
             generation::current_configuration_schema_version,
             "eldoria.gy07.benchmark",
             {1U, 0U, 0U}};
@@ -93,7 +95,8 @@ generation::MacroGeographyConfiguration make_macro(std::uint32_t columns, std::u
 }
 bool run_profile(const Profile &profile, Report &report)
 {
-    const auto gen = make_generation(0xE1D0AULL + profile.columns + profile.rows, profile.columns, profile.rows);
+    const auto gen =
+        make_generation(0xE1D0AULL + profile.columns + profile.rows, profile.columns, profile.rows);
     const auto mc = make_macro(profile.columns, profile.rows);
     auto macro_result = generation::generate_macro_geography(gen, mc);
     if (!macro_result)

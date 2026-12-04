@@ -81,29 +81,39 @@ std::uint64_t stable_population_id(std::uint64_t seed, std::uint64_t cell,
         }
     return hash == 0U ? 1U : hash;
 }
-core::Result<void> refresh_season(EcologyState &state,const SpeciesCatalog &catalog,
-                                  const generation::ClimateBiomes &climate,std::uint8_t season,
+core::Result<void> refresh_season(EcologyState &state, const SpeciesCatalog &catalog,
+                                  const generation::ClimateBiomes &climate, std::uint8_t season,
                                   std::uint64_t day)
 {
-    for(auto &community:state.plants){
-        if(community.sample_index>=climate.samples.size())
-            return core::Result<void>::failure({core::ErrorCode::out_of_range,"Plant habitat sample outside climate artifact"});
-        const auto *species=find_plant(catalog,community.species_id);
-        if(!species)return core::Result<void>::failure({core::ErrorCode::not_found,"Plant species missing during seasonal refresh"});
-        const auto score=plant_score(*species,climate.samples[community.sample_index],season);
-        community.habitat={classify_score(score),score};
-        community.stress_ppm=static_cast<std::uint32_t>(scale-score);
+    for (auto &community : state.plants)
+    {
+        if (community.sample_index >= climate.samples.size())
+            return core::Result<void>::failure(
+                {core::ErrorCode::out_of_range, "Plant habitat sample outside climate artifact"});
+        const auto *species = find_plant(catalog, community.species_id);
+        if (!species)
+            return core::Result<void>::failure(
+                {core::ErrorCode::not_found, "Plant species missing during seasonal refresh"});
+        const auto score = plant_score(*species, climate.samples[community.sample_index], season);
+        community.habitat = {classify_score(score), score};
+        community.stress_ppm = static_cast<std::uint32_t>(scale - score);
     }
-    for(auto &population:state.populations){
-        if(population.sample_index>=climate.samples.size())
-            return core::Result<void>::failure({core::ErrorCode::out_of_range,"Animal habitat sample outside climate artifact"});
-        const auto *species=find_animal(catalog,population.species_id);
-        if(!species)return core::Result<void>::failure({core::ErrorCode::not_found,"Animal species missing during seasonal refresh"});
-        const auto score=animal_score(*species,climate.samples[population.sample_index],season);
-        population.habitat={classify_score(score),score};
-        population.carrying_capacity=std::max<std::uint64_t>(1U,static_cast<std::uint64_t>(species->carrying_need_ppm)*score/scale);
+    for (auto &population : state.populations)
+    {
+        if (population.sample_index >= climate.samples.size())
+            return core::Result<void>::failure(
+                {core::ErrorCode::out_of_range, "Animal habitat sample outside climate artifact"});
+        const auto *species = find_animal(catalog, population.species_id);
+        if (!species)
+            return core::Result<void>::failure(
+                {core::ErrorCode::not_found, "Animal species missing during seasonal refresh"});
+        const auto score = animal_score(*species, climate.samples[population.sample_index], season);
+        population.habitat = {classify_score(score), score};
+        population.carrying_capacity = std::max<std::uint64_t>(
+            1U, static_cast<std::uint64_t>(species->carrying_need_ppm) * score / scale);
     }
-    state.season_index=season;state.last_season_transition_day=day;
+    state.season_index = season;
+    state.last_season_transition_day = day;
     return core::Result<void>::success();
 }
 } // namespace
@@ -143,8 +153,7 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
         if (!species)
             return core::Result<void>::failure(
                 {core::ErrorCode::not_found, "Plant community references missing species"});
-        const auto suitability =
-            community.habitat.score_ppm;
+        const auto suitability = community.habitat.score_ppm;
         if (suitability < 200000U)
         {
             const auto loss = std::max<std::uint32_t>(1U, community.biomass / 20U);
@@ -355,15 +364,18 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
                     ? static_cast<std::uint32_t>(static_cast<std::uint64_t>(transfer.amount) *
                                                  scale / species->biomass_capacity)
                     : 0U;
-            next.plants.push_back({transfer.target.first, PlantSpeciesId{transfer.target.second},
-                                   density, density * 3U / 4U, transfer.amount, 0U, 0U,
-                                   static_cast<std::uint32_t>(scale - transfer.suitability),
-                                   HabitatSuitability{classify_score(transfer.suitability), transfer.suitability}});
+            next.plants.push_back(
+                {transfer.target.first, PlantSpeciesId{transfer.target.second}, density,
+                 density * 3U / 4U, transfer.amount, 0U, 0U,
+                 static_cast<std::uint32_t>(scale - transfer.suitability),
+                 HabitatSuitability{classify_score(transfer.suitability), transfer.suitability}});
             plant_index.emplace(transfer.target, next.plants.size() - 1U);
         }
-        else {
+        else
+        {
             next.plants[target->second].biomass += transfer.amount;
-            next.plants[target->second].habitat = {classify_score(transfer.suitability), transfer.suitability};
+            next.plants[target->second].habitat = {classify_score(transfer.suitability),
+                                                   transfer.suitability};
         }
     }
     const auto original_populations = next.populations.size();
@@ -450,9 +462,11 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
                  HabitatSuitability{classify_score(transfer.suitability), transfer.suitability}});
             population_index.emplace(transfer.target, next.populations.size() - 1U);
         }
-        else {
+        else
+        {
             next.populations[target->second].count += transfer.amount;
-            next.populations[target->second].habitat = {classify_score(transfer.suitability), transfer.suitability};
+            next.populations[target->second].habitat = {classify_score(transfer.suitability),
+                                                        transfer.suitability};
         }
     }
     next.plants.erase(std::remove_if(next.plants.begin(), next.plants.end(),

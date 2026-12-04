@@ -1,11 +1,11 @@
 #include "eldoria/simulation/persistence/ecology_snapshot_participant.hpp"
 #include <algorithm>
 #include <cstdio>
-#include <map>
 #include <limits>
-#include <unordered_map>
+#include <map>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 namespace eldoria::simulation::persistence
 {
 namespace
@@ -214,56 +214,120 @@ ecology::SpeciesCatalog read_catalog(Reader &r)
         throw std::invalid_argument("Species catalog canonical validation failed");
     return c;
 }
-void write_state(Writer& w,const ecology::EcologyState& s,const ecology::SpeciesCatalog& catalog)
+void write_state(Writer &w, const ecology::EcologyState &s, const ecology::SpeciesCatalog &catalog)
 {
-    std::unordered_map<std::uint64_t,std::uint64_t> plant_indices,animal_indices;
-    for(std::size_t i=0;i<catalog.plants.size();++i)plant_indices.emplace(catalog.plants[i].id.value,i);
-    for(std::size_t i=0;i<catalog.animals.size();++i)animal_indices.emplace(catalog.animals[i].id.value,i);
-    w.u32(s.schema_version);w.u32(s.macro_columns);w.u32(s.macro_rows);w.u64(s.last_processed_day);
-    w.u64(s.last_season_transition_day);w.u8(s.season_index);w.u64(s.daily_accumulator_ticks);w.u64(s.seasonal_accumulator_ticks);
-    w.var(s.plants.size());std::uint64_t previous_sample=0U;
-    for(const auto& plant:s.plants){
-        w.var(static_cast<std::uint64_t>(plant.sample_index)-previous_sample);previous_sample=plant.sample_index;
-        w.var(plant_indices.at(plant.species_id.value));w.var(plant.density_ppm);w.var(plant.cover_ppm);
-        w.var(plant.biomass);w.var(plant.growth_remainder);w.var(plant.spread_remainder);w.var(plant.stress_ppm);
-        w.var(plant.habitat.score_ppm);w.u8(static_cast<std::uint8_t>(plant.habitat.classification));
+    std::unordered_map<std::uint64_t, std::uint64_t> plant_indices, animal_indices;
+    for (std::size_t i = 0; i < catalog.plants.size(); ++i)
+        plant_indices.emplace(catalog.plants[i].id.value, i);
+    for (std::size_t i = 0; i < catalog.animals.size(); ++i)
+        animal_indices.emplace(catalog.animals[i].id.value, i);
+    w.u32(s.schema_version);
+    w.u32(s.macro_columns);
+    w.u32(s.macro_rows);
+    w.u64(s.last_processed_day);
+    w.u64(s.last_season_transition_day);
+    w.u8(s.season_index);
+    w.u64(s.daily_accumulator_ticks);
+    w.u64(s.seasonal_accumulator_ticks);
+    w.var(s.plants.size());
+    std::uint64_t previous_sample = 0U;
+    for (const auto &plant : s.plants)
+    {
+        w.var(static_cast<std::uint64_t>(plant.sample_index) - previous_sample);
+        previous_sample = plant.sample_index;
+        w.var(plant_indices.at(plant.species_id.value));
+        w.var(plant.density_ppm);
+        w.var(plant.cover_ppm);
+        w.var(plant.biomass);
+        w.var(plant.growth_remainder);
+        w.var(plant.spread_remainder);
+        w.var(plant.stress_ppm);
+        w.var(plant.habitat.score_ppm);
+        w.u8(static_cast<std::uint8_t>(plant.habitat.classification));
     }
     w.var(s.populations.size());
-    for(const auto& pop:s.populations){
-        w.u64(pop.id.value);w.var(pop.sample_index);w.var(animal_indices.at(pop.species_id.value));
-        w.var(pop.count);w.var(pop.carrying_capacity);w.var(pop.food_demand_remainder);
-        w.var(pop.reproduction_remainder);w.var(pop.mortality_remainder);w.var(pop.spread_remainder);
-        w.var(pop.habitat.score_ppm);w.u8(static_cast<std::uint8_t>(pop.habitat.classification));
+    for (const auto &pop : s.populations)
+    {
+        w.u64(pop.id.value);
+        w.var(pop.sample_index);
+        w.var(animal_indices.at(pop.species_id.value));
+        w.var(pop.count);
+        w.var(pop.carrying_capacity);
+        w.var(pop.food_demand_remainder);
+        w.var(pop.reproduction_remainder);
+        w.var(pop.mortality_remainder);
+        w.var(pop.spread_remainder);
+        w.var(pop.habitat.score_ppm);
+        w.u8(static_cast<std::uint8_t>(pop.habitat.classification));
     }
 }
-ecology::EcologyState read_state(Reader& r,const ecology::SpeciesCatalog& catalog)
+ecology::EcologyState read_state(Reader &r, const ecology::SpeciesCatalog &catalog)
 {
-    ecology::EcologyState s{};s.schema_version=r.u32();s.macro_columns=r.u32();s.macro_rows=r.u32();
-    s.last_processed_day=r.u64();s.last_season_transition_day=r.u64();s.season_index=r.u8();
-    s.daily_accumulator_ticks=r.u64();s.seasonal_accumulator_ticks=r.u64();
-    auto read_u32var=[&r](){const auto v=r.var();if(v>std::numeric_limits<std::uint32_t>::max())throw std::invalid_argument("Ecology u32 varint overflow");return static_cast<std::uint32_t>(v);};
-    auto count=r.var();if(count>20'000'000U)throw std::invalid_argument("Plant record count exceeds cap");
-    s.plants.reserve(static_cast<std::size_t>(count));std::uint64_t previous_sample=0U;
-    for(std::uint64_t i=0;i<count;++i){
-        const auto delta=r.var();if(delta>std::numeric_limits<std::uint32_t>::max()-previous_sample)throw std::invalid_argument("Plant sample delta overflow");
-        const auto sample=previous_sample+delta;previous_sample=sample;const auto species_index=r.var();
-        if(species_index>=catalog.plants.size())throw std::invalid_argument("Plant species index outside catalog");
-        ecology::PlantCommunity plant{};plant.sample_index=static_cast<ecology::MacroSampleIndex>(sample);
-        plant.species_id=catalog.plants[static_cast<std::size_t>(species_index)].id;
-        plant.density_ppm=read_u32var();plant.cover_ppm=read_u32var();plant.biomass=read_u32var();
-        plant.growth_remainder=read_u32var();plant.spread_remainder=read_u32var();plant.stress_ppm=read_u32var();
-        plant.habitat.score_ppm=read_u32var();plant.habitat.classification=static_cast<ecology::SuitabilityClass>(r.u8());
+    ecology::EcologyState s{};
+    s.schema_version = r.u32();
+    s.macro_columns = r.u32();
+    s.macro_rows = r.u32();
+    s.last_processed_day = r.u64();
+    s.last_season_transition_day = r.u64();
+    s.season_index = r.u8();
+    s.daily_accumulator_ticks = r.u64();
+    s.seasonal_accumulator_ticks = r.u64();
+    auto read_u32var = [&r]()
+    {
+        const auto v = r.var();
+        if (v > std::numeric_limits<std::uint32_t>::max())
+            throw std::invalid_argument("Ecology u32 varint overflow");
+        return static_cast<std::uint32_t>(v);
+    };
+    auto count = r.var();
+    if (count > 20'000'000U)
+        throw std::invalid_argument("Plant record count exceeds cap");
+    s.plants.reserve(static_cast<std::size_t>(count));
+    std::uint64_t previous_sample = 0U;
+    for (std::uint64_t i = 0; i < count; ++i)
+    {
+        const auto delta = r.var();
+        if (delta > std::numeric_limits<std::uint32_t>::max() - previous_sample)
+            throw std::invalid_argument("Plant sample delta overflow");
+        const auto sample = previous_sample + delta;
+        previous_sample = sample;
+        const auto species_index = r.var();
+        if (species_index >= catalog.plants.size())
+            throw std::invalid_argument("Plant species index outside catalog");
+        ecology::PlantCommunity plant{};
+        plant.sample_index = static_cast<ecology::MacroSampleIndex>(sample);
+        plant.species_id = catalog.plants[static_cast<std::size_t>(species_index)].id;
+        plant.density_ppm = read_u32var();
+        plant.cover_ppm = read_u32var();
+        plant.biomass = read_u32var();
+        plant.growth_remainder = read_u32var();
+        plant.spread_remainder = read_u32var();
+        plant.stress_ppm = read_u32var();
+        plant.habitat.score_ppm = read_u32var();
+        plant.habitat.classification = static_cast<ecology::SuitabilityClass>(r.u8());
         s.plants.push_back(plant);
     }
-    count=r.var();if(count>20'000'000U)throw std::invalid_argument("Population record count exceeds cap");
+    count = r.var();
+    if (count > 20'000'000U)
+        throw std::invalid_argument("Population record count exceeds cap");
     s.populations.reserve(static_cast<std::size_t>(count));
-    for(std::uint64_t i=0;i<count;++i){
-        ecology::AnimalPopulation pop{};pop.id={r.u64()};pop.sample_index=read_u32var();const auto species_index=r.var();
-        if(species_index>=catalog.animals.size())throw std::invalid_argument("Animal species index outside catalog");
-        pop.species_id=catalog.animals[static_cast<std::size_t>(species_index)].id;
-        pop.count=r.var();pop.carrying_capacity=r.var();pop.food_demand_remainder=r.var();
-        pop.reproduction_remainder=read_u32var();pop.mortality_remainder=read_u32var();pop.spread_remainder=read_u32var();
-        pop.habitat.score_ppm=read_u32var();pop.habitat.classification=static_cast<ecology::SuitabilityClass>(r.u8());
+    for (std::uint64_t i = 0; i < count; ++i)
+    {
+        ecology::AnimalPopulation pop{};
+        pop.id = {r.u64()};
+        pop.sample_index = read_u32var();
+        const auto species_index = r.var();
+        if (species_index >= catalog.animals.size())
+            throw std::invalid_argument("Animal species index outside catalog");
+        pop.species_id = catalog.animals[static_cast<std::size_t>(species_index)].id;
+        pop.count = r.var();
+        pop.carrying_capacity = r.var();
+        pop.food_demand_remainder = r.var();
+        pop.reproduction_remainder = read_u32var();
+        pop.mortality_remainder = read_u32var();
+        pop.spread_remainder = read_u32var();
+        pop.habitat.score_ppm = read_u32var();
+        pop.habitat.classification = static_cast<ecology::SuitabilityClass>(r.u8());
         s.populations.push_back(pop);
     }
     const auto valid = ecology::validate_ecology_state(s);
