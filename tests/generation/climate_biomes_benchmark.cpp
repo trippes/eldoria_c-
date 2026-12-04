@@ -190,6 +190,18 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    std::cout << "CLIMATE_BIOMES_BENCHMARK_REPORT\n"
+              << "profile=" << profile->name << '\n'
+              << "sample_count=" << climate.value().samples.size() << '\n'
+              << "macro_geography_elapsed_ms=" << geography_elapsed_ms << '\n'
+              << "climate_biomes_elapsed_ms=" << climate_elapsed_ms << '\n'
+              << "total_pipeline_elapsed_ms=" << total_elapsed_ms << '\n'
+              << "peak_process_memory_bytes=" << peak_bytes << '\n'
+              << "macro_geography_sample_bytes=" << geography_sample_bytes << '\n'
+              << "climate_biomes_sample_bytes=" << climate_sample_bytes << '\n'
+              << "estimated_artifact_sample_bytes=" << estimated_artifact_sample_bytes << '\n'
+              << "content_hash=" << climate.value().content_hash << '\n'
+              << "metadata_hash=" << climate.value().metadata_hash << '\n';
     std::cout << "Wrote " << profile->name << " climate/biomes benchmark report to " << argv[2]
               << '\n';
     return 0;
