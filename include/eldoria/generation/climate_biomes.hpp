@@ -94,4 +94,10 @@ struct ClimateBiomes final {
         return core::Result<void>::success();
     }
 };
+[[nodiscard]] core::Result<ClimateBiomes> generate_climate_biomes(
+    const GenerationConfiguration& generation,
+    const MacroGeography& geography,
+    const MacroGeographyConfiguration& geography_configuration,
+    const ClimateConfig& climate_configuration);
+
 } // namespace eldoria::generation
