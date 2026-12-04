@@ -185,7 +185,7 @@ TEST_CASE("All eight prevailing wind directions transport moisture downwind") {
         // The moved land sample may extend its continent's half-open envelope.
         for (auto& continent : geography.continents) {
             bool found = false;
-            world::GridBounds envelope{};
+            eldoria::world::GridBounds envelope{};
             for (std::size_t index = 0; index < geography.samples.size(); ++index) {
                 if (geography.samples[index].continent_id != continent.id) continue;
                 const auto bounds = geography.sample_bounds(
