@@ -68,7 +68,7 @@ template <class F> double measure(F &&f)
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start)
         .count();
 }
-generation::GenerationConfiguration make_generation(std::uint64_t seed)
+generation::GenerationConfiguration make_generation(std::uint64_t seed, std::uint32_t columns, std::uint32_t rows)
 {
     return {generation::GenerationSeed{seed},
             {world::WorldId{7U},
