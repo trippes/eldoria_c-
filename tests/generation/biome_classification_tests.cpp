@@ -100,6 +100,26 @@ TEST_CASE("Biome thresholds include their lower, exact, and upper boundaries") {
     REQUIRE(above.value() != Biome::tropical_rainforest);
 }
 
+TEST_CASE("Mediterranean aridity threshold boundaries are inclusive and deterministic") {
+    const ClimateConfig configuration{};
+    const auto at_minimum = classify_biome(land_sample(),
+        climate(10000, 150000U, 451000U), configuration);
+    const auto at_maximum = classify_biome(land_sample(),
+        climate(10000, 150000U, 850000U), configuration);
+    const auto below_minimum = classify_biome(land_sample(),
+        climate(10000, 150000U, 450999U), configuration);
+    const auto above_maximum = classify_biome(land_sample(),
+        climate(10000, 150000U, 850001U), configuration);
+    REQUIRE(at_minimum);
+    REQUIRE(at_maximum);
+    REQUIRE(below_minimum);
+    REQUIRE(above_maximum);
+    REQUIRE(at_minimum.value() == Biome::mediterranean_woodland_shrubland);
+    REQUIRE(at_maximum.value() == Biome::mediterranean_woodland_shrubland);
+    REQUIRE(below_minimum.value() != Biome::mediterranean_woodland_shrubland);
+    REQUIRE(above_maximum.value() != Biome::mediterranean_woodland_shrubland);
+}
+
 TEST_CASE("Alpine override and catalogue precedence are stable") {
     const ClimateConfig configuration{};
     const auto mountain = classify_biome(land_sample(true),
