@@ -20,6 +20,9 @@ Bu dizin, Eldoria C++ projesinin mimari sözleşmelerini, karar kayıtlarını, 
 | Makro coğrafya üretim algoritmaları | [Makro Coğrafya Üretimi](architecture/macro-geography-generation.md) | Aşama 5 tamamlandı |
 | Makro coğrafya kabul kanıtları | [Aşama 5 Kabul Kaydı](architecture/stage-5-macro-geography-acceptance.md) | Kabul/test kanıtları |
 | Makro coğrafya kapanış, ölçüm ve devir | [Aşama 5 Kapanış Raporu](architecture/stage-5-macro-geography-closure-report.md) | Kapanış kaydı |
+| İklim, mevsimsel sıcaklık/yağış, RNG ve 12 biyom üretim sözleşmesi | [GY-06 Mimari Planı](architecture/stage-6-climate-biomes-plan.md) | Aşama 6 tamamlandı; teknik referans |
+| GY-06 uygulama adımları ve kapanış iş akışı | [GY-06 Uygulama Talimatları](architecture/stage-6-climate-biomes-implementation-guide.md) | Tarihsel uygulama referansı; aşama kapalı |
+| GY-06 test, CI, hash ve benchmark kanıtları | [GY-06 Kabul Kaydı](architecture/stage-6-climate-biomes-acceptance.md) | Kabul ve doğrulama kanıtı |
 | Bölgesel dünya adresleme kararı | [ADR-0007](decisions/ADR-0007-world-grid-addressing.md) | Bağlayıcı karar |
 | Makro coğrafya sözleşmeleri | [ADR-0008](decisions/ADR-0008-macro-geography-contracts.md) | Bağlayıcı karar |
 
