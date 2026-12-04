@@ -250,3 +250,68 @@ TEST_CASE("All eight prevailing wind directions transport moisture downwind") {
         REQUIRE(precipitation.value()[target_index][0] > 0U);
     }
 }
+
+TEST_CASE("Seasonal prevailing winds are independent and precipitation RNG is isolated") {
+    auto geography = make_precip_geography();
+    ClimateConfig configuration{};
+    configuration.ocean_moisture_milli = 10000U;
+    configuration.distance_moisture_loss_milli = 10000U;
+    configuration.wind_moisture_transport_ppm = 1000000U;
+    configuration.rain_shadow_retention_ppm = 1000000U;
+    configuration.orographic_lift_numerator = 0U;
+    configuration.precipitation_variation_amplitude_milli = 0U;
+    configuration.seasons[0].prevailing_wind = WindDirection::east;
+    configuration.seasons[1].prevailing_wind = WindDirection::west;
+    configuration.seasons[2].prevailing_wind = WindDirection::calm;
+    configuration.seasons[3].prevailing_wind = WindDirection::north;
+
+    auto geographic_fields = generate_climate_geographic_fields(
+        geography, configuration);
+    REQUIRE(geographic_fields);
+
+    auto context_with_temperature = make_precip_context(geography);
+    const auto temperatures = generate_seasonal_temperature_fields(
+        geography, configuration, geographic_fields.value(), context_with_temperature);
+    REQUIRE(temperatures);
+    auto precipitation_after_temperature = generate_seasonal_precipitation_fields(
+        geography, configuration, geographic_fields.value(), context_with_temperature);
+    REQUIRE(precipitation_after_temperature);
+
+    auto precipitation_only_context = make_precip_context(geography);
+    auto precipitation_only = generate_seasonal_precipitation_fields(
+        geography, configuration, geographic_fields.value(), precipitation_only_context);
+    REQUIRE(precipitation_only);
+
+    REQUIRE(precipitation_after_temperature.value() == precipitation_only.value());
+    REQUIRE(precipitation_only.value()[1][0] > 0U);
+    REQUIRE(precipitation_only.value()[1][1] == 0U);
+    REQUIRE(precipitation_only.value()[1][2] == 0U);
+    REQUIRE(precipitation_only.value()[1][3] == 0U);
+}
+
+TEST_CASE("Prevailing wind does not wrap moisture across macro world edges") {
+    auto geography = make_precip_geography();
+    ClimateConfig configuration{};
+    configuration.ocean_moisture_milli = 10000U;
+    configuration.distance_moisture_loss_milli = 10000U;
+    configuration.wind_moisture_transport_ppm = 1000000U;
+    configuration.rain_shadow_retention_ppm = 1000000U;
+    configuration.orographic_lift_numerator = 0U;
+    configuration.precipitation_variation_amplitude_milli = 0U;
+    for (auto& season : configuration.seasons)
+        season.prevailing_wind = WindDirection::west;
+
+    auto geographic_fields = generate_climate_geographic_fields(
+        geography, configuration);
+    REQUIRE(geographic_fields);
+    auto context = make_precip_context(geography);
+    auto precipitation = generate_seasonal_precipitation_fields(
+        geography, configuration, geographic_fields.value(), context);
+    REQUIRE(precipitation);
+
+    // The ocean source at the west edge flows out of the finite grid; it must
+    // not re-enter at the east edge through toroidal wraparound.
+    for (std::size_t season = 0; season < climate_season_count; ++season)
+        REQUIRE(precipitation.value()[7U][season] == 0U);
+}
+
