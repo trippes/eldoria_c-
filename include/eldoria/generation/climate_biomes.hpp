@@ -43,7 +43,11 @@ struct ClimateBiomes final {
     std::uint64_t content_hash{0U};
     std::uint64_t metadata_hash{0U};
     std::vector<ClimateBiomesSample> samples;
-    /// Canonical little-endian bytes; excludes hashes to avoid self-reference.\n    [[nodiscard]] core::Result<std::vector<std::uint8_t>> canonical_bytes() const;\n    [[nodiscard]] core::Result<std::uint64_t> calculate_content_hash() const;\n    [[nodiscard]] std::uint64_t calculate_metadata_hash() const noexcept;\n    [[nodiscard]] core::Result<void> validate() const {
+    /// Canonical little-endian bytes; excludes hashes to avoid self-reference.
+    [[nodiscard]] core::Result<std::vector<std::uint8_t>> canonical_bytes() const;
+    [[nodiscard]] core::Result<std::uint64_t> calculate_content_hash() const;
+    [[nodiscard]] std::uint64_t calculate_metadata_hash() const noexcept;
+    [[nodiscard]] core::Result<void> validate() const {
         if (!world_id || !world_bounds.valid() || columns == 0U || rows == 0U)
             return core::Result<void>::failure({core::ErrorCode::invalid_argument,
                 "Climate artifact identity or dimensions are invalid"});
