@@ -70,6 +70,12 @@ TEST_CASE("Climate configuration rejects inverted biome threshold ranges") {
     configuration.biome_thresholds[4].maximum_elevation = -10;
     REQUIRE_FALSE(configuration.validate());
 }
+TEST_CASE("Climate configuration rejects inverted aridity threshold ranges") {
+    auto configuration = ClimateConfig{};
+    configuration.biome_thresholds[8U].minimum_aridity_ppm = 850001U;
+    configuration.biome_thresholds[8U].maximum_aridity_ppm = 850000U;
+    REQUIRE_FALSE(configuration.validate());
+}
 TEST_CASE("Climate artifact validates grid, fixed-point ranges, and land sea separation") {
     ClimateBiomes artifact{};
     artifact.world_id = eldoria::world::WorldId{1U};
