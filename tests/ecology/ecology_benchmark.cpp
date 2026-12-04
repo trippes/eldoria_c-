@@ -48,8 +48,8 @@ struct Report
     {
         if (!output)
             throw std::runtime_error("Cannot open ecology benchmark report");
-        output << "profile,operation,milliseconds,peak_memory_bytes,artifact_bytes,suitability_"
-                  "records,plant_communities,animal_populations\n";
+        output << "profile,operation,milliseconds,peak_memory_bytes,artifact_bytes,habitat_"
+                  "entries,plant_communities,animal_populations\n";
     }
     void row(const char *profile, const char *operation, double ms, std::uint64_t bytes,
              const ecology::EcologyState *state = nullptr)
@@ -167,6 +167,10 @@ bool run_profile(const Profile &profile, Report &report)
                 throw std::runtime_error("Snapshot roundtrip mismatch");
         });
     report.row(profile.name, "snapshot_restore", restore_ms, save_bytes, &artifact.state);
+    participants.clear();
+    participants.shrink_to_fit();
+    saved.clear();
+    saved.shrink_to_fit();
     auto one_day = artifact.state;
     const auto daily_ms = measure(
         [&]

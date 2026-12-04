@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
+#include <utility>
 using namespace eldoria::ecology;
 namespace generation = eldoria::generation;
 TEST_CASE("Initial ecology generation rejects mismatched climate and geography")

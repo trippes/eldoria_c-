@@ -16,7 +16,7 @@ struct AnimalSpeciesTag final
 using PlantSpeciesId = core::StrongId<PlantSpeciesTag>;
 using AnimalSpeciesId = core::StrongId<AnimalSpeciesTag>;
 inline constexpr std::uint32_t species_catalog_schema_version = 2U;
-inline constexpr std::uint32_t species_generator_version = 2U;
+inline constexpr std::uint32_t species_generator_version = 3U;
 inline constexpr std::uint32_t ecology_scale = 1'000'000U;
 enum class PlantGrowthForm : std::uint8_t
 {
@@ -57,7 +57,7 @@ struct AnimalSpecies final
 };
 struct SpeciesCatalogConfiguration final
 {
-    std::uint32_t plant_species_count{16U}, animal_species_count{12U},
+    std::uint32_t plant_species_count{8U}, animal_species_count{6U},
         maximum_species_per_kind{256U};
 };
 struct SpeciesCatalog final

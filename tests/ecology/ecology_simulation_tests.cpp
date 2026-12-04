@@ -68,11 +68,9 @@ struct Fixture
         catalog.canonical_hash = species_catalog_hash(catalog);
         state.macro_columns = 2U;
         state.macro_rows = 1U;
-        state.plants.push_back({0U, PlantSpeciesId{11U}, 100000U, 75000U, 100U, 0U, 0U, 0U,
-                                HabitatSuitability{SuitabilityClass::optimal, ecology_scale}});
-        state.populations.push_back({PopulationId{101U}, 0U, AnimalSpeciesId{22U}, 10U, 100U, 0U,
-                                     0U, 0U, 0U,
-                                     HabitatSuitability{SuitabilityClass::optimal, ecology_scale}});
+        state.plants.push_back({0U, PlantSpeciesId{11U}, 100000U, 75000U, 100U, 0U, 0U, 0U, HabitatSuitability{SuitabilityClass::optimal, ecology_scale}});
+        state.populations.push_back(
+            {PopulationId{101U}, 0U, AnimalSpeciesId{22U}, 10U, 100U, 0U, 0U, 0U, 0U, HabitatSuitability{SuitabilityClass::optimal, ecology_scale}});
     }
 };
 } // namespace
@@ -194,8 +192,7 @@ TEST_CASE("Ecology completes a deterministic 360-day seasonal run")
     CHECK(first.state == second.state);
 }
 
-TEST_CASE("Runtime daily schedule matches canonical sequential stepping over 360 days")
-{
+TEST_CASE("Runtime daily schedule matches canonical sequential stepping over 360 days") {
     Fixture direct;
     Fixture scheduled;
     WorldCalendarDefinition definition{};
@@ -204,21 +201,20 @@ TEST_CASE("Runtime daily schedule matches canonical sequential stepping over 360
         definition.months.push_back({"Month" + std::to_string(i + 1U)});
     for (unsigned i = 0; i < 30U; ++i)
         definition.day_names.push_back("Day" + std::to_string(i + 1U));
-    definition.seasons = {{WorldSeason::spring, "Spring", 1U, 3U},
-                          {WorldSeason::summer, "Summer", 4U, 6U},
-                          {WorldSeason::autumn, "Autumn", 7U, 9U},
-                          {WorldSeason::winter, "Winter", 10U, 12U}};
+    definition.seasons = {
+        {WorldSeason::spring, "Spring", 1U, 3U},
+        {WorldSeason::summer, "Summer", 4U, 6U},
+        {WorldSeason::autumn, "Autumn", 7U, 9U},
+        {WorldSeason::winter, "Winter", 10U, 12U}};
     WorldCalendar calendar{definition, WorldCalendarEpoch{}};
     SimulationPipeline pipeline;
     constexpr std::uint64_t compressed_test_ticks_per_day = 60U;
     REQUIRE(register_ecology_daily_system(pipeline, scheduled.state, scheduled.catalog,
-                                          scheduled.geography, scheduled.climate, calendar,
-                                          compressed_test_ticks_per_day));
+        scheduled.geography, scheduled.climate, calendar, compressed_test_ticks_per_day));
     for (std::uint64_t day = 1U; day <= 360U; ++day)
-        REQUIRE(advance_ecology_day(direct.state, direct.catalog, direct.geography, direct.climate,
-                                    day, WorldSeason::spring));
-    for (std::uint64_t tick = 1U; tick <= 360U * compressed_test_ticks_per_day; ++tick)
-    {
+        REQUIRE(advance_ecology_day(direct.state, direct.catalog, direct.geography,
+            direct.climate, day, WorldSeason::spring));
+    for (std::uint64_t tick = 1U; tick <= 360U * compressed_test_ticks_per_day; ++tick) {
         const auto result = pipeline.execute_tick({tick - 1U, tick, SimulationStep{1U}});
         REQUIRE(result.succeeded());
     }

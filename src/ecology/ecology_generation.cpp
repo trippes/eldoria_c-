@@ -100,11 +100,17 @@ generate_initial_ecology(const generation::MacroGeography &geography,
         return core::Result<EcologyGenerationArtifact>::failure(cv.error());
     if (geography.world_id != climate.world_id || geography.columns != climate.columns ||
         geography.rows != climate.rows || geography.samples.size() != climate.samples.size() ||
-        geography.seed != climate.seed)
+        geography.seed != climate.seed || geography.world_bounds.min.x != climate.world_bounds.min.x ||
+        geography.world_bounds.min.y != climate.world_bounds.min.y || geography.world_bounds.max.x != climate.world_bounds.max.x ||
+        geography.world_bounds.max.y != climate.world_bounds.max.y || climate.macro_geography_content_hash != geography.content_hash() ||
+        climate.macro_geography_schema_version != geography.schema_version ||
+        climate.macro_geography_configuration_schema_version != geography.macro_configuration_schema_version ||
+        climate.generation_configuration_schema_version != geography.generation_configuration_schema_version)
         return core::Result<EcologyGenerationArtifact>::failure(
             {core::ErrorCode::invalid_argument,
              "Macro geography and climate artifacts do not describe the same world/grid/seed"});
-    if (configuration.minimum_initial_suitability_ppm > ecology_scale ||
+    if (configuration.schema_version != ecology_generation_configuration_schema_version ||
+        configuration.minimum_initial_suitability_ppm > ecology_scale ||
         configuration.animal_establishment_threshold_ppm > ecology_scale ||
         configuration.maximum_initial_animals_per_population == 0U ||
         configuration.initial_season_index > 3U)
@@ -123,7 +129,25 @@ generate_initial_ecology(const generation::MacroGeography &geography,
     auto plant_rng = std::move(plant_rng_result).value();
     auto animal_rng = std::move(animal_rng_result).value();
     EcologyGenerationArtifact artifact{};
+    artifact.world_id = geography.world_id;
+    artifact.world_bounds = geography.world_bounds;
+    artifact.macro_columns = geography.columns;
+    artifact.macro_rows = geography.rows;
+    artifact.macro_geography_schema_version = geography.schema_version;
+    artifact.macro_configuration_schema_version = geography.macro_configuration_schema_version;
+    artifact.generation_configuration_schema_version = geography.generation_configuration_schema_version;
+    artifact.macro_geography_content_hash = geography.content_hash();
+    artifact.macro_geography_metadata_hash = climate.macro_geography_metadata_hash;
+    artifact.climate_schema_version = climate.schema_version;
+    artifact.climate_configuration_schema_version = climate.climate_configuration_schema_version;
+    artifact.climate_algorithm_version = climate.climate_algorithm_version;
+    artifact.climate_content_hash = climate.content_hash;
+    artifact.climate_metadata_hash = climate.metadata_hash;
+    artifact.ecology_configuration_schema_version = configuration.schema_version;
+    artifact.world_seed = geography.seed.value();
     artifact.species_catalog = std::move(catalog_result).value();
+    artifact.species_catalog_schema_version = artifact.species_catalog.schema_version;
+    artifact.species_generator_version = artifact.species_catalog.generator_version;
     artifact.state.macro_columns = geography.columns;
     artifact.state.season_index = configuration.initial_season_index;
     artifact.state.macro_rows = geography.rows;
@@ -178,7 +202,37 @@ generate_initial_ecology(const generation::MacroGeography &geography,
     if (!state_valid)
         return core::Result<EcologyGenerationArtifact>::failure(state_valid.error());
     auto hash = append(artifact.species_catalog.canonical_hash, ecology_state_hash(artifact.state));
+    hash = append(hash, artifact.macro_geography_content_hash);
+    hash = append(hash, artifact.climate_content_hash);
     artifact.canonical_hash = hash;
+    auto metadata = append(14695981039346656037ULL, artifact.artifact_schema_version);
+    metadata = append(metadata, artifact.ecology_configuration_schema_version);
+    metadata = append(metadata, artifact.world_id.value);
+    metadata = append(metadata, artifact.world_seed);
+    metadata = append(metadata, static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.min.x)));
+    metadata = append(metadata, static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.min.y)));
+    metadata = append(metadata, static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.max.x)));
+    metadata = append(metadata, static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.max.y)));
+    metadata = append(metadata, artifact.macro_geography_schema_version);
+    metadata = append(metadata, artifact.macro_configuration_schema_version);
+    metadata = append(metadata, artifact.generation_configuration_schema_version);
+    metadata = append(metadata, artifact.macro_geography_content_hash);
+    metadata = append(metadata, artifact.macro_geography_metadata_hash);
+    metadata = append(metadata, artifact.climate_schema_version);
+    metadata = append(metadata, artifact.climate_configuration_schema_version);
+    metadata = append(metadata, artifact.climate_algorithm_version);
+    metadata = append(metadata, artifact.climate_content_hash);
+    metadata = append(metadata, artifact.climate_metadata_hash);
+    metadata = append(metadata, artifact.species_catalog_schema_version);
+    metadata = append(metadata, artifact.species_generator_version);
+    metadata = append(metadata, configuration.species.plant_species_count);
+    metadata = append(metadata, configuration.species.animal_species_count);
+    metadata = append(metadata, configuration.species.maximum_species_per_kind);
+    metadata = append(metadata, configuration.minimum_initial_suitability_ppm);
+    metadata = append(metadata, configuration.animal_establishment_threshold_ppm);
+    metadata = append(metadata, configuration.maximum_initial_animals_per_population);
+    metadata = append(metadata, configuration.initial_season_index);
+    artifact.metadata_hash = metadata;
     return core::Result<EcologyGenerationArtifact>::success(std::move(artifact));
 }
 } // namespace eldoria::ecology
