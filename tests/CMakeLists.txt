@@ -26,6 +26,7 @@ add_executable(eldoria_generation_tests
     generation/climate_fields_tests.cpp
     generation/climate_precipitation_tests.cpp
     generation/biome_classification_tests.cpp
+    generation/climate_biomes_tests.cpp
 )
 target_link_libraries(eldoria_generation_tests PRIVATE eldoria::generation Catch2::Catch2WithMain)
 target_compile_features(eldoria_generation_tests PRIVATE cxx_std_20)
