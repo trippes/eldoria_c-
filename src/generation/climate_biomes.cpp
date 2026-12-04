@@ -228,9 +228,9 @@ core::Result<void> validate_climate_inputs(
     if (!macro_config) return macro_config;
     if (state.geography->world_id != context.world_definition().id
         || state.geography->world_bounds.min.x != context.world_definition().bounds.min.x
-        || state.geography.world_bounds.min.y != context.world_definition().bounds.min.y
-        || state.geography.world_bounds.max.x != context.world_definition().bounds.max.x
-        || state.geography.world_bounds.max.y != context.world_definition().bounds.max.y
+        || state.geography->world_bounds.min.y != context.world_definition().bounds.min.y
+        || state.geography->world_bounds.max.x != context.world_definition().bounds.max.x
+        || state.geography->world_bounds.max.y != context.world_definition().bounds.max.y
         || state.geography->seed != context.configuration().seed.value()
         || state.geography->columns != state.geography_configuration.columns
         || state.geography->rows != state.geography_configuration.rows) {
@@ -252,7 +252,7 @@ core::Result<void> build_climate_geography(
 core::Result<void> build_climate_temperatures(
     ClimatePipelineState& state, GenerationContext& context) {
     auto fields = generate_seasonal_temperature_fields(
-        state.geography, state.climate_configuration, state.geographic_fields, context);
+        *state.geography, state.climate_configuration, state.geographic_fields, context);
     if (!fields) return core::Result<void>::failure(fields.error());
     state.temperatures = std::move(fields.value());
     return core::Result<void>::success();
@@ -275,10 +275,10 @@ core::Result<void> assemble_climate_artifact(
     if (!classifications) return core::Result<void>::failure(classifications.error());
 
     ClimateBiomes artifact{};
-    artifact.world_id = state.geography.world_id;
-    artifact.world_bounds = state.geography.world_bounds;
-    artifact.columns = state.geography.columns;
-    artifact.rows = state.geography.rows;
+    artifact.world_id = state.geography->world_id;
+    artifact.world_bounds = state.geography->world_bounds;
+    artifact.columns = state.geography->columns;
+    artifact.rows = state.geography->rows;
     artifact.generator_version = context.configuration().generator_version;
     artifact.seed = context.configuration().seed.value();
     artifact.macro_geography_schema_version = state.geography->schema_version;
@@ -293,7 +293,7 @@ core::Result<void> assemble_climate_artifact(
 
     for (std::size_t index = 0U; index < artifact.samples.size(); ++index) {
         auto& output = artifact.samples[index];
-        const auto& geography_sample = state.geography.samples[index];
+        const auto& geography_sample = state.geography->samples[index];
         output.is_land = geography_sample.is_land;
         output.biome = classifications.value()[index].biome;
         for (std::size_t season = 0U; season < climate_season_count; ++season) {
