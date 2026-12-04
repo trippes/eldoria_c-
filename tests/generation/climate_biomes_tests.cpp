@@ -94,7 +94,9 @@ TEST_CASE("Climate generation graph assembles a deterministic versioned artifact
         generation, geography.value(), geography_configuration, climate_configuration);
     REQUIRE(second);
     REQUIRE(first.value().content_hash == second.value().content_hash);
+    REQUIRE(first.value().content_hash == first.value().calculate_content_hash().value());
     REQUIRE(first.value().metadata_hash == second.value().metadata_hash);
+    REQUIRE(first.value().metadata_hash == first.value().calculate_metadata_hash());
     REQUIRE(first.value().samples == second.value().samples);
     REQUIRE(first.value().validate());
 }
