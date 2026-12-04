@@ -235,11 +235,21 @@ generate_seasonal_temperature_fields(
                         core::ErrorCode::overflow, "Elevation temperature adjustment overflowed");
                 }
 
-                const auto northern = latitude >= 0;
                 const auto& season = configuration.seasons[season_index];
-                const auto seasonal_offset = northern
-                    ? season.northern_temperature_offset_milli
-                    : season.southern_temperature_offset_milli;
+                std::int64_t seasonal_offset = 0;
+                if (latitude > 0) {
+                    seasonal_offset = season.northern_temperature_offset_milli;
+                } else if (latitude < 0) {
+                    seasonal_offset = season.southern_temperature_offset_milli;
+                } else {
+                    // At the equator, use the arithmetic mean of hemispheric
+                    // seasonal offsets. Integer division rounds toward zero;
+                    // the sum is bounded by the validated ClimateConfig range.
+                    const auto offset_sum =
+                        static_cast<std::int64_t>(season.northern_temperature_offset_milli)
+                        + static_cast<std::int64_t>(season.southern_temperature_offset_milli);
+                    seasonal_offset = offset_sum / 2;
+                }
                 const auto random_offset = static_cast<std::int64_t>(random_value)
                     - static_cast<std::int64_t>(amplitude);
                 const auto temperature =
