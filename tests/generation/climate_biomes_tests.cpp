@@ -62,6 +62,7 @@ TEST_CASE("Climate artifact canonical bytes are stable and exclude stored hashes
     REQUIRE(first_bytes.value() == second_bytes.value());
     REQUIRE(first.calculate_content_hash());
     REQUIRE(first.calculate_content_hash().value() == second.calculate_content_hash().value());
+    REQUIRE(first.calculate_content_hash().value() == 0x19BC172D33CDA3ADULL);
 }
 
 TEST_CASE("Climate artifact metadata hash tracks generation provenance") {
