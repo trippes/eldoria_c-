@@ -23,12 +23,14 @@ struct BiomeThresholds final {
     std::int32_t maximum_mean_temperature_milli{maximum_temperature_milli};
     std::uint32_t minimum_annual_precipitation_milli{0U};
     std::uint32_t maximum_annual_precipitation_milli{::eldoria::generation::maximum_annual_precipitation_milli};
+    std::uint32_t minimum_aridity_ppm{0U};
     std::uint32_t maximum_aridity_ppm{::eldoria::generation::maximum_aridity_ppm};
     std::int32_t minimum_elevation{std::numeric_limits<std::int32_t>::min()};
     std::int32_t maximum_elevation{std::numeric_limits<std::int32_t>::max()};
     bool requires_mountain{false};
 };
 /// All v1 coefficients and biome thresholds are explicit configuration data.
+/// Catalogue order is the stable tie-break for overlapping non-alpine rules.
 struct ClimateConfig final {
     std::uint32_t schema_version{climate_configuration_schema_version};
     std::uint32_t algorithm_version{climate_generator_algorithm_version};
@@ -51,7 +53,35 @@ struct ClimateConfig final {
         {0, 0, WindDirection::west}, {10000, -10000, WindDirection::west},
         {0, 0, WindDirection::west}, {-10000, 10000, WindDirection::west}
     }};
-    std::array<BiomeThresholds, biome_catalog_size> biome_thresholds{};
+    // Thresholds are indexed by stable Biome code minus one.
+    std::array<BiomeThresholds, biome_catalog_size> biome_thresholds{{
+        // 1 Tropical rainforest
+        {20000, maximum_temperature_milli, 280001U, maximum_annual_precipitation_milli, 0U, 300000U},
+        // 2 Tropical seasonal forest
+        {20000, maximum_temperature_milli, 160000U, 280000U, 0U, 650000U},
+        // 3 Savanna
+        {18000, maximum_temperature_milli, 60000U, 159999U, 300000U, 900000U},
+        // 4 Hot desert
+        {18000, maximum_temperature_milli, 0U, 59999U, 600000U, maximum_aridity_ppm},
+        // 5 Cold desert
+        {-30000, 10000, 0U, 100000U, 600000U, maximum_aridity_ppm},
+        // 6 Temperate grassland / steppe
+        {-10000, 22000, 60000U, 119999U, 0U, 450000U},
+        // 7 Temperate deciduous forest
+        {5000, 22000, 160000U, 350000U, 0U, 350000U},
+        // 8 Temperate coniferous forest
+        {-5000, 18000, 120000U, 300000U, 0U, 450000U},
+        // 9 Mediterranean woodland / shrubland
+        {8000, 25000, 120000U, 250000U, 451000U, 850000U},
+        // 10 Boreal forest / taiga
+        {-25000, 5000, 100000U, 350000U, 0U, 650000U},
+        // 11 Tundra
+        {minimum_temperature_milli, -20000, 0U, 180000U, 0U, maximum_aridity_ppm},
+        // 12 Alpine: mountain samples are checked before the remaining catalogue.
+        {minimum_temperature_milli, maximum_temperature_milli, 0U, maximum_annual_precipitation_milli,
+            0U, maximum_aridity_ppm, std::numeric_limits<std::int32_t>::min(),
+            std::numeric_limits<std::int32_t>::max(), true}
+    }};
     [[nodiscard]] core::Result<void> validate() const {
         const auto fail = [](core::ErrorCode code, const char* message) {
             return core::Result<void>::failure({code, message});
@@ -96,10 +126,13 @@ struct ClimateConfig final {
             if (rule.minimum_mean_temperature_milli > rule.maximum_mean_temperature_milli
                 || rule.minimum_annual_precipitation_milli > rule.maximum_annual_precipitation_milli
                 || rule.maximum_annual_precipitation_milli > maximum_annual_precipitation_milli
+                || rule.minimum_aridity_ppm > rule.maximum_aridity_ppm
                 || rule.maximum_aridity_ppm > maximum_aridity_ppm
                 || rule.minimum_elevation > rule.maximum_elevation)
                 return fail(core::ErrorCode::invalid_argument, "Invalid biome classification threshold");
         }
+        if (!biome_thresholds[static_cast<std::size_t>(Biome::alpine) - 1U].requires_mountain)
+            return fail(core::ErrorCode::invalid_argument, "Alpine biome must require a mountain sample");
         return core::Result<void>::success();
     }
 };

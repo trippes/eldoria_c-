@@ -17,6 +17,7 @@ add_executable(eldoria_world_tests world/geography_tests.cpp)
 target_link_libraries(eldoria_world_tests PRIVATE eldoria::world Catch2::Catch2WithMain)
 target_compile_features(eldoria_world_tests PRIVATE cxx_std_20)
 set_target_properties(eldoria_world_tests PROPERTIES CXX_EXTENSIONS OFF)
+include(Catch)
 catch_discover_tests(eldoria_world_tests)
 add_executable(eldoria_generation_tests
     generation/generation_core_tests.cpp
@@ -24,6 +25,7 @@ add_executable(eldoria_generation_tests
     generation/climate_config_tests.cpp
     generation/climate_fields_tests.cpp
     generation/climate_precipitation_tests.cpp
+    generation/biome_classification_tests.cpp
 )
 target_link_libraries(eldoria_generation_tests PRIVATE eldoria::generation Catch2::Catch2WithMain)
 target_compile_features(eldoria_generation_tests PRIVATE cxx_std_20)
