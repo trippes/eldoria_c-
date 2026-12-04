@@ -2,6 +2,7 @@
 #include "eldoria/generation/biome_classification.hpp"
 #include "eldoria/generation/climate_fields.hpp"
 #include "eldoria/generation/climate_precipitation.hpp"
+#include "eldoria/generation/generation_context.hpp"
 #include "eldoria/generation/generation_graph.hpp"
 #include "eldoria/generation/generation_stage.hpp"
 
@@ -125,7 +126,7 @@ std::uint64_t ClimateBiomes::calculate_metadata_hash() const noexcept {
 
 namespace {
 struct ClimatePipelineState final {
-    const MacroGeography& geography;
+    const MacroGeography* geography{nullptr};
     const MacroGeographyConfiguration& geography_configuration;
     const ClimateConfig& climate_configuration;
     ClimateGeographicFields geographic_fields{};
@@ -217,19 +218,22 @@ core::Result<void> validate_climate_inputs(
     ClimatePipelineState& state, GenerationContext& context) {
     const auto config = state.climate_configuration.validate();
     if (!config) return config;
-    const auto geography = state.geography.validate();
+    const auto input = context.output<MacroGeography>("macro_geography");
+    if (!input) return core::Result<void>::failure(input.error());
+    state.geography = &input.value().get();
+    const auto geography = state.geography->validate();
     if (!geography) return geography;
     const auto macro_config = validate_macro_geography_configuration(
         context.configuration().world_definition, state.geography_configuration);
     if (!macro_config) return macro_config;
-    if (state.geography.world_id != context.world_definition().id
-        || state.geography.world_bounds.min.x != context.world_definition().bounds.min.x
+    if (state.geography->world_id != context.world_definition().id
+        || state.geography->world_bounds.min.x != context.world_definition().bounds.min.x
         || state.geography.world_bounds.min.y != context.world_definition().bounds.min.y
         || state.geography.world_bounds.max.x != context.world_definition().bounds.max.x
         || state.geography.world_bounds.max.y != context.world_definition().bounds.max.y
-        || state.geography.seed != context.configuration().seed.value()
-        || state.geography.columns != state.geography_configuration.columns
-        || state.geography.rows != state.geography_configuration.rows) {
+        || state.geography->seed != context.configuration().seed.value()
+        || state.geography->columns != state.geography_configuration.columns
+        || state.geography->rows != state.geography_configuration.rows) {
         return core::Result<void>::failure({core::ErrorCode::invalid_state,
             "Climate inputs do not match the generation world, seed, or macro configuration"});
     }
@@ -239,7 +243,7 @@ core::Result<void> validate_climate_inputs(
 core::Result<void> build_climate_geography(
     ClimatePipelineState& state, GenerationContext&) {
     auto fields = generate_climate_geographic_fields(
-        state.geography, state.climate_configuration);
+        *state.geography, state.climate_configuration);
     if (!fields) return core::Result<void>::failure(fields.error());
     state.geographic_fields = std::move(fields.value());
     return core::Result<void>::success();
@@ -266,7 +270,7 @@ core::Result<void> build_climate_precipitation(
 core::Result<void> assemble_climate_artifact(
     ClimatePipelineState& state, GenerationContext& context) {
     const auto classifications = classify_biomes(
-        state.geography, state.temperatures, state.precipitation,
+        *state.geography, state.temperatures, state.precipitation,
         state.climate_configuration);
     if (!classifications) return core::Result<void>::failure(classifications.error());
 
@@ -277,15 +281,15 @@ core::Result<void> assemble_climate_artifact(
     artifact.rows = state.geography.rows;
     artifact.generator_version = context.configuration().generator_version;
     artifact.seed = context.configuration().seed.value();
-    artifact.macro_geography_schema_version = state.geography.schema_version;
+    artifact.macro_geography_schema_version = state.geography->schema_version;
     artifact.macro_geography_configuration_schema_version =
-        state.geography.macro_configuration_schema_version;
-    artifact.macro_geography_content_hash = state.geography.content_hash();
-    artifact.macro_geography_metadata_hash = state.geography.metadata_hash(
+        state.geography->macro_configuration_schema_version;
+    artifact.macro_geography_content_hash = state.geography->content_hash();
+    artifact.macro_geography_metadata_hash = state.geography->metadata_hash(
         context.configuration(), state.geography_configuration);
     artifact.climate_configuration_hash =
         calculate_climate_configuration_hash(state.climate_configuration);
-    artifact.samples.resize(state.geography.samples.size());
+    artifact.samples.resize(state.geography->samples.size());
 
     for (std::size_t index = 0U; index < artifact.samples.size(); ++index) {
         auto& output = artifact.samples[index];
@@ -312,13 +316,11 @@ core::Result<void> assemble_climate_artifact(
 } // namespace
 
 core::Result<ClimateBiomes> generate_climate_biomes(
-    const GenerationConfiguration& generation,
-    const MacroGeography& geography,
+    GenerationContext& context,
     const MacroGeographyConfiguration& geography_configuration,
     const ClimateConfig& climate_configuration) {
     try {
-        GenerationContext context{generation};
-        ClimatePipelineState state{geography, geography_configuration, climate_configuration};
+        ClimatePipelineState state{nullptr, geography_configuration, climate_configuration};
         static constexpr std::array<std::string_view, 0U> no_dependencies{};
         static constexpr std::array<std::string_view, 1U> validation_dependency{"ClimateInputValidation"};
         static constexpr std::array<std::string_view, 1U> geography_dependency{"ClimateGeographicFields"};
