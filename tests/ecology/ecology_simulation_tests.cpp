@@ -1,6 +1,8 @@
 #include "eldoria/simulation/ecology_simulation.hpp"
 #include <catch2/catch_test_macros.hpp>
+#include <algorithm>
 #include <numeric>
+#include <string>
 using namespace eldoria::ecology;
 using namespace eldoria::simulation;
 namespace
