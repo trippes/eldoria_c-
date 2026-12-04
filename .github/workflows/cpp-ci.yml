@@ -5,6 +5,7 @@ on:
       - feature/world-time-core
       - feature/procedural-generation-core
       - feature/climate-biomes
+      - feature/ekoloji-ve-canli-sistemleri
   pull_request:
     branches:
       - feature/world-time-core
