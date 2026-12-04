@@ -19,6 +19,7 @@ add_library(eldoria_generation
     src/generation/climate_fields.cpp
     src/generation/climate_precipitation.cpp
     src/generation/biome_classification.cpp
+    src/generation/climate_biomes.cpp
 )
 add_library(eldoria::generation ALIAS eldoria_generation)
 target_link_libraries(eldoria_generation PUBLIC eldoria::world)
