@@ -68,6 +68,7 @@ struct SpeciesCatalog final
     std::vector<PlantSpecies> plants;
     std::vector<AnimalSpecies> animals;
     std::uint64_t canonical_hash{0U};
+    [[nodiscard]] friend bool operator==(const SpeciesCatalog&, const SpeciesCatalog&) = default;
 };
 [[nodiscard]] core::Result<void>
 validate_species_catalog_configuration(const SpeciesCatalogConfiguration &);
