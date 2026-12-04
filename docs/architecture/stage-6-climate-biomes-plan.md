@@ -1,6 +1,6 @@
 # GY-06 — İklim ve Biyomlar: Mimari Plan
 
-- Durum: Mimari plan hazırlandı; uygulama başlamadı.
+- Durum: Mimari plan uygulandı; GY-06 kabul edildi (2026-12-04).
 - Aşama: GY-06
 - Kod çalışma dalı: `feature/climate-biomes`
 - Mimari belge dalı: `docs/foundation`
@@ -222,11 +222,14 @@ GY-05'in 256 MiB tepe süreç belleği ölçümü GY-06 için otomatik garanti d
 
 ## 15. Aşama geçişi
 
-Bu belge GY-06 mimari referansıdır. Kod çalışması yalnızca kullanıcı planı onayladıktan sonra `feature/climate-biomes` dalında başlatılır. Uygulama sırasında mimari sözleşmeyi etkileyen bir değişiklik gerekirse önce ADR güncellenir; sessizce kapsam genişletilmez.
+GY-06 uygulaması `feature/climate-biomes` dalında tamamlanmış ve Gate 0–6 kabul ölçütleri kanıtlanmıştır. Uygulama ve kapanış kanıtları [GY-06 Kabul Kaydı](stage-6-climate-biomes-acceptance.md) içinde yer alır.
+
+Bu belge mimari referans olmaya devam eder. Kabul edilen mimari sözleşme değiştirilmemiştir; gelecekte algoritma veya artifact davranışını etkileyen bir değişiklik gerekirse ilgili ADR ve sürümleme kuralları önce ele alınmalıdır.
 
 ## 16. İlgili kayıtlar
 
 - [Geliştirme Yol Haritası](../roadmap/development-roadmap.md)
 - [ADR-0008 — Makro Coğrafya Sözleşmeleri](../decisions/ADR-0008-macro-geography-contracts.md)
 - [GY-05 Makro Coğrafya Kabul Kaydı](stage-5-macro-geography-acceptance.md)
+- [GY-06 İklim ve Biyomlar Kabul Kaydı](stage-6-climate-biomes-acceptance.md)
 - [Prosedürel Üretim Çekirdeği Uygulama Kaydı](procedural-generation-core-implementation.md)
