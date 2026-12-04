@@ -1,10 +1,10 @@
-name: GY-07 scoped formatter artifact
+name: GY-07 scoped formatter
 on:
   push:
     branches:
       - feature/ekoloji-ve-canli-sistemleri
 permissions:
-  contents: read
+  contents: write
 jobs:
   format-gy07:
     if: github.ref == 'refs/heads/feature/ekoloji-ve-canli-sistemleri'
@@ -13,17 +13,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: feature/ekoloji-ve-canli-sistemleri
+          persist-credentials: true
       - run: sudo apt-get update && sudo apt-get install --yes clang-format
-      - name: Format scoped GY-07 files
+      - name: Format and commit only GY-07 formatting changes on target branch
         run: |
           set -euo pipefail
+          test "$(git branch --show-current)" = "feature/ekoloji-ve-canli-sistemleri"
           clang-format -i             include/eldoria/ecology/species_catalog.hpp             include/eldoria/ecology/ecology_state.hpp             include/eldoria/ecology/ecology_generation.hpp             include/eldoria/simulation/ecology_simulation.hpp             include/eldoria/generation/macro_geography.hpp             src/ecology/species_catalog.cpp             src/ecology/ecology_state.cpp             src/ecology/ecology_generation.cpp             src/simulation/ecology_simulation.cpp             src/generation/macro_geography.cpp             tests/ecology/species_catalog_tests.cpp             tests/ecology/ecology_state_tests.cpp             tests/ecology/ecology_generation_tests.cpp             tests/ecology/ecology_simulation_tests.cpp             tests/ecology/macro_neighbor_tests.cpp
-          mkdir -p /tmp/gy07-formatted
-          cp --parents             include/eldoria/ecology/species_catalog.hpp             include/eldoria/ecology/ecology_state.hpp             include/eldoria/ecology/ecology_generation.hpp             include/eldoria/simulation/ecology_simulation.hpp             include/eldoria/generation/macro_geography.hpp             src/ecology/species_catalog.cpp             src/ecology/ecology_state.cpp             src/ecology/ecology_generation.cpp             src/simulation/ecology_simulation.cpp             src/generation/macro_geography.cpp             tests/ecology/species_catalog_tests.cpp             tests/ecology/ecology_state_tests.cpp             tests/ecology/ecology_generation_tests.cpp             tests/ecology/ecology_simulation_tests.cpp             tests/ecology/macro_neighbor_tests.cpp /tmp/gy07-formatted/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gy07-formatted-source
-          path: /tmp/gy07-formatted/
-          if-no-files-found: error
-
-# Artifact-only formatting retry; no branch write from the job.
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add include/eldoria/ecology include/eldoria/simulation/ecology_simulation.hpp include/eldoria/generation/macro_geography.hpp src/ecology src/simulation/ecology_simulation.cpp src/generation/macro_geography.cpp tests/ecology
+          git commit -m "Apply clang-format to GY-07 simulation changes"
+          git push origin HEAD:feature/ekoloji-ve-canli-sistemleri
