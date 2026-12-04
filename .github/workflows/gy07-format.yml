@@ -1,0 +1,28 @@
+name: GY-07 scoped formatter
+on:
+  push:
+    branches:
+      - feature/ekoloji-ve-canli-sistemleri
+permissions:
+  contents: write
+jobs:
+  format-gy07:
+    if: github.ref == 'refs/heads/feature/ekoloji-ve-canli-sistemleri'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/ekoloji-ve-canli-sistemleri
+          persist-credentials: true
+      - run: sudo apt-get update && sudo apt-get install --yes clang-format
+      - name: Format scoped files and push formatter commit on this branch only
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = "feature/ekoloji-ve-canli-sistemleri"
+          clang-format -i             include/eldoria/ecology/species_catalog.hpp             include/eldoria/ecology/ecology_state.hpp             include/eldoria/ecology/ecology_generation.hpp             src/ecology/species_catalog.cpp             src/ecology/ecology_state.cpp             src/ecology/ecology_generation.cpp             tests/ecology/species_catalog_tests.cpp             tests/ecology/ecology_state_tests.cpp             tests/ecology/ecology_generation_tests.cpp             tests/ecology/macro_neighbor_tests.cpp             include/eldoria/generation/macro_geography.hpp             src/generation/macro_geography.cpp
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add include/eldoria/ecology include/eldoria/generation/macro_geography.hpp src/ecology src/generation/macro_geography.cpp tests/ecology
+          git commit -m "Apply clang-format to GY-07 changes"
+          git push origin HEAD:feature/ekoloji-ve-canli-sistemleri
