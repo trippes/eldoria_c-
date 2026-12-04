@@ -1,4 +1,13 @@
 #include "eldoria/generation/climate_biomes.hpp"
+#include "eldoria/generation/biome_classification.hpp"
+#include "eldoria/generation/climate_fields.hpp"
+#include "eldoria/generation/climate_precipitation.hpp"
+#include "eldoria/generation/generation_graph.hpp"
+#include "eldoria/generation/generation_stage.hpp"
+
+#include <array>
+#include <span>
+#include <string_view>
 
 #include <cstddef>
 #include <cstdint>
@@ -311,14 +320,15 @@ core::Result<ClimateBiomes> generate_climate_biomes(
         static constexpr std::array<std::string_view, 1U> validation_dependency{"ClimateInputValidation"};
         static constexpr std::array<std::string_view, 1U> geography_dependency{"ClimateGeographicFields"};
         static constexpr std::array<std::string_view, 1U> temperature_dependency{"SeasonalTemperatureFields"};
-        static constexpr std::array<ClimatePipelineStage, 5U> stages{{
+        static const std::array<std::string_view, 1U> precipitation_dependency{"SeasonalPrecipitationFields"};
+        const std::array<ClimatePipelineStage, 5U> stages{{
             {"ClimateInputValidation", no_dependencies, state, validate_climate_inputs},
             {"ClimateGeographicFields", validation_dependency, state, build_climate_geography},
             {"SeasonalTemperatureFields", geography_dependency, state, build_climate_temperatures},
             {"SeasonalPrecipitationFields", temperature_dependency, state, build_climate_precipitation},
-            {"ClimateBiomesAssembly", temperature_dependency, state, assemble_climate_artifact}
+            {"ClimateBiomesAssembly", precipitation_dependency, state, assemble_climate_artifact}
         }};
-        std::array<const GenerationStage*, stages.size()> references{};
+        std::array<const GenerationStage*, 5U> references{};
         for (std::size_t index = 0U; index < stages.size(); ++index)
             references[index] = &stages[index];
         const GenerationGraph graph;
