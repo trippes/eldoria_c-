@@ -259,7 +259,7 @@ TEST_CASE("Seasonal prevailing winds are independent and precipitation RNG is is
     configuration.wind_moisture_transport_ppm = 1000000U;
     configuration.rain_shadow_retention_ppm = 1000000U;
     configuration.orographic_lift_numerator = 0U;
-    configuration.precipitation_variation_amplitude_milli = 0U;
+    configuration.precipitation_variation_amplitude_milli = 500U;
     configuration.seasons[0].prevailing_wind = WindDirection::east;
     configuration.seasons[1].prevailing_wind = WindDirection::west;
     configuration.seasons[2].prevailing_wind = WindDirection::calm;
