@@ -1,7 +1,7 @@
 # GY-06 — Uygulama Talimatları
 
 - Aşama: GY-06 — İklim ve Biyomlar
-- Durum: Uygulama talimatı; kod çalışması kullanıcı onayıyla başlar.
+- Durum: Uygulama tamamlandı ve kabul edildi (2026-12-04); aşağıdaki talimatlar uygulama/kapanış referansıdır.
 - Mimari referans dalı: `docs/foundation`
 - Kod çalışma dalı: `feature/climate-biomes`
 - Ana mimari plan: [stage-6-climate-biomes-plan.md](stage-6-climate-biomes-plan.md)
@@ -194,3 +194,15 @@ Son teslimatta:
 - kapanış raporu hazırlanır.
 
 Kod dalında `docs/` klasörü oluşturulmaz. Kapanış ve teorik belge güncellemeleri ayrı olarak `docs/foundation` dalında yapılır. Kullanıcı açıkça istemedikçe otomatik merge veya başka dala aktarım yapılmaz.
+
+
+## 9. Uygulama kapanışı
+
+GY-06 Gate 0–6 sıralı olarak tamamlandı. Son uygulama kodu `feature/climate-biomes` dalındadır; kod dalında `docs/` klasörü oluşturulmadı. Typed `GenerationContext` girdisi/çıktısı, canonical artifact/hash, 12 biyom, dört mevsim alanları ve bağımsız RNG domain'leri mimari sözleşmeyle uyumludur.
+
+Nihai GitHub Actions run #444 tüm dört derleme/test yapılandırmasını ve C++ kalite işini başarıyla tamamladı. Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release yapılandırmalarının her birinde 267/267 CTest geçti. `clang-format` ve `clang-tidy` kontrollerinin gerçek kapsamı ve benchmark ölçümleri kapanış kaydında açıkça belirtilmiştir.
+
+- [GY-06 Kabul Kaydı](stage-6-climate-biomes-acceptance.md)
+- [Nihai dört yapılandırma CI](https://github.com/trippes/eldoria_c-/actions/runs/47354079996)
+
+Bu güncelleme uygulama durumunu kaydeder; ADR-0009 veya GY-06 mimari sözleşmesini değiştirmez.
