@@ -31,10 +31,18 @@ Wind wind_vector(WindDirection d) noexcept {
     case WindDirection::calm: default: return {0,0};
     }
 }
-std::uint64_t distance_moisture(std::uint32_t ocean, std::uint32_t loss, std::uint32_t distance) noexcept {
-    if (distance == no_ocean_distance) return 0U;
-    const auto reduction = static_cast<std::uint64_t>(loss) * distance;
-    return reduction >= ocean ? 0U : static_cast<std::uint64_t>(ocean) - reduction;
+struct DistanceMoistureInput final {
+    std::uint32_t ocean_milli;
+    std::uint32_t loss_per_step_milli;
+    std::uint32_t distance_steps;
+};
+
+std::uint64_t distance_moisture(const DistanceMoistureInput& input) noexcept {
+    if (input.distance_steps == no_ocean_distance) return 0U;
+    const auto reduction =
+        static_cast<std::uint64_t>(input.loss_per_step_milli) * input.distance_steps;
+    return reduction >= input.ocean_milli
+        ? 0U : static_cast<std::uint64_t>(input.ocean_milli) - reduction;
 }
 }
 core::Result<std::vector<SeasonalPrecipitationValues>>
@@ -76,8 +84,8 @@ generate_seasonal_precipitation_fields(
                 const auto index = y * width + x;
                 const auto& sample = geography.samples[index];
                 const auto distance = geographic_fields.ocean_distance_steps[index];
-                const auto local = distance_moisture(configuration.ocean_moisture_milli,
-                    configuration.distance_moisture_loss_milli, distance);
+                const auto local = distance_moisture({configuration.ocean_moisture_milli,
+                    configuration.distance_moisture_loss_milli, distance});
                 const auto base = sample.is_land ? local : static_cast<std::uint64_t>(configuration.ocean_moisture_milli);
                 std::uint64_t upstream = 0U;
                 const auto ux = static_cast<std::int64_t>(x) - wind.dx;
