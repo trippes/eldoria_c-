@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 using namespace eldoria::generation;
@@ -61,7 +62,7 @@ TEST_CASE("Every catalogue biome has a deterministic positive fixture") {
         {climate(10000, 90000U, 300000U), Biome::temperate_grassland_steppe},
         {climate(12000, 250000U, 200000U), Biome::temperate_deciduous_forest},
         {climate(0, 200000U, 300000U), Biome::temperate_coniferous_forest},
-        {climate(18000, 150000U, 700000U), Biome::mediterranean_woodland_shrubland},
+        {climate(10000, 150000U, 700000U), Biome::mediterranean_woodland_shrubland},
         {climate(-15000, 200000U, 400000U), Biome::boreal_forest_taiga},
         {climate(-40000, 80000U, 800000U), Biome::tundra},
         {climate(10000, 100000U, 500000U), Biome::alpine}
@@ -120,9 +121,18 @@ TEST_CASE("Sea samples remain unclassified and every land sample gets one biome"
     geography.world_bounds = {{0, 0}, {2, 1}};
     geography.columns = 2U;
     geography.rows = 1U;
+    geography.continents = {
+        {eldoria::world::ContinentId{1U}, 1U, {{0, 0}, {1, 1}}}
+    };
     geography.samples.resize(2U);
-    geography.samples[0] = land_sample();
-    geography.samples[1].is_land = false;
+    geography.samples[0].landmass_id = 1U;
+    geography.samples[0].continent_id = eldoria::world::ContinentId{1U};
+    geography.samples[0].elevation = 1;
+    geography.samples[0].landmass_kind = LandmassKind::major;
+    geography.samples[0].drainage_terminal = DrainageTerminal::boundary_outlet;
+    geography.samples[0].basin_id = 1U;
+    geography.samples[0].is_land = true;
+    geography.samples[1].elevation = -1;
 
     const std::vector<SeasonalTemperatureValues> temperatures{
         {30000, 30000, 30000, 30000}, {0, 0, 0, 0}};
