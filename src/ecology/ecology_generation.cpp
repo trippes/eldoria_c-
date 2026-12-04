@@ -144,7 +144,7 @@ generate_initial_ecology(const generation::MacroGeography &geography,
     artifact.climate_content_hash = climate.content_hash;
     artifact.climate_metadata_hash = climate.metadata_hash;
     artifact.ecology_configuration_schema_version = configuration.schema_version;
-    artifact.world_seed = geography.seed.value();
+    artifact.world_seed = geography.seed;
     artifact.species_catalog = std::move(catalog_result).value();
     artifact.species_catalog_schema_version = artifact.species_catalog.schema_version;
     artifact.species_generator_version = artifact.species_catalog.generator_version;
