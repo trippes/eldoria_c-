@@ -252,7 +252,7 @@ core::Result<void> build_climate_geography(
 core::Result<void> build_climate_temperatures(
     ClimatePipelineState& state, GenerationContext& context) {
     auto fields = generate_seasonal_temperature_fields(
-        **state.geography, state.climate_configuration, state.geographic_fields, context);
+        *state.geography, state.climate_configuration, state.geographic_fields, context);
     if (!fields) return core::Result<void>::failure(fields.error());
     state.temperatures = std::move(fields.value());
     return core::Result<void>::success();
