@@ -188,7 +188,7 @@ generate_species_catalog(generation::WorldSeed world_seed,
              range(animal_rng, tmin, ecology_scale), mmin, range(animal_rng, mmin, ecology_scale),
              1U << (1U + (i % 12U)), range(animal_rng, 1U, 100'000U),
              range(animal_rng, 1U, 100'000U), range(animal_rng, 1U, 100'000U),
-             range(animal_rng, 1U, 100'000U), 1U});
+             range(animal_rng, 1U, 100'000U), range(animal_rng, 1U, 50'000U), 1U});
     }
     const auto catalog_valid = validate_species_catalog(catalog);
     if (!catalog_valid)

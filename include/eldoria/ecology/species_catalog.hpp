@@ -50,7 +50,9 @@ struct AnimalSpecies final
     std::uint32_t moisture_min_ppm{0U}, moisture_max_ppm{ecology_scale};
     std::uint32_t habitat_preference_mask{0U}, food_demand_ppm{0U};
     std::uint32_t reproduction_rate_ppm{0U}, mortality_rate_ppm{0U};
-    std::uint32_t carrying_need_ppm{0U}, definition_version{1U};
+    std::uint32_t carrying_need_ppm{0U}, spread_rate_ppm{0U}, definition_version{1U};
+    std::vector<PlantSpeciesId> plant_food_species;
+    std::vector<AnimalSpeciesId> prey_species;
     [[nodiscard]] friend bool operator==(const AnimalSpecies &, const AnimalSpecies &) = default;
 };
 struct SpeciesCatalogConfiguration final
