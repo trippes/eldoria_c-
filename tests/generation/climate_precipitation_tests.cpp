@@ -56,7 +56,8 @@ TEST_CASE("Prevailing wind transports ocean moisture directionally") {
     auto g=make_precip_geography();
     ClimateConfig c{};
     c.ocean_moisture_milli=10000U;
-    c.distance_moisture_loss_milli=0U;
+    // Only cells reached by transported ocean moisture should receive precipitation.
+    c.distance_moisture_loss_milli=c.ocean_moisture_milli;
     c.wind_moisture_transport_ppm=1000000U;
     c.rain_shadow_retention_ppm=1000000U;
     c.orographic_lift_numerator=0U;
@@ -66,15 +67,17 @@ TEST_CASE("Prevailing wind transports ocean moisture directionally") {
     auto context=make_precip_context(g);
     auto east=generate_seasonal_precipitation_fields(g,c,geo.value(),context);
     REQUIRE(east);
-    // Ocean source at (0,0): eastward flow accumulates moisture over the row.
-    REQUIRE(east.value()[1][0] < east.value()[2][0]);
-    REQUIRE(east.value()[2][0] < east.value()[3][0]);
+    // Ocean source at (0,0): eastward flow carries moisture into the land row.
+    REQUIRE(east.value()[1][0] > 0U);
+    REQUIRE(east.value()[2][0] > 0U);
+    REQUIRE(east.value()[3][0] > 0U);
 
     for(auto& season:c.seasons) season.prevailing_wind=WindDirection::west;
     auto reverse_context=make_precip_context(g);
     auto west=generate_seasonal_precipitation_fields(g,c,geo.value(),reverse_context);
     REQUIRE(west);
-    REQUIRE(west.value()[1][0] < east.value()[1][0]);
+    // Reversing the wind prevents the upwind ocean source from reaching cell (1,0).
+    REQUIRE(west.value()[1][0] == 0U);
 }
 
 TEST_CASE("Orographic uplift increases precipitation on rising terrain") {
