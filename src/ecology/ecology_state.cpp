@@ -1,4 +1,6 @@
 #include "eldoria/ecology/ecology_state.hpp"
+
+#include <tuple>
 namespace eldoria::ecology
 {
 namespace
@@ -26,19 +28,57 @@ core::Result<void> validate_ecology_state(const EcologyState &s)
         s.seasonal_accumulator_ticks >= 5'184'000ULL)
         return core::Result<void>::failure(
             {core::ErrorCode::out_of_range, "Ecology calendar/remainder fields invalid"});
-    for (const auto &h : s.suitability)
-        if (h.sample_index >= cells || h.species_id == 0U || h.score_ppm > ecology_scale)
+
+    for (std::size_t i = 0; i < s.suitability.size(); ++i)
+    {
+        const auto &h = s.suitability[i];
+        if (h.sample_index >= cells || h.species_id == 0U || h.score_ppm > ecology_scale ||
+            static_cast<std::uint8_t>(h.kind) > static_cast<std::uint8_t>(SuitabilityKind::animal) ||
+            static_cast<std::uint8_t>(h.classification) >
+                static_cast<std::uint8_t>(SuitabilityClass::optimal))
             return core::Result<void>::failure(
                 {core::ErrorCode::out_of_range, "Habitat suitability record invalid"});
-    for (const auto &p : s.plants)
+        if (i > 0U)
+        {
+            const auto &p = s.suitability[i - 1U];
+            if (!(std::tuple{p.sample_index, p.kind, p.species_id} <
+                  std::tuple{h.sample_index, h.kind, h.species_id}))
+                return core::Result<void>::failure(
+                    {core::ErrorCode::invalid_state,
+                     "Suitability records must be canonical and unique"});
+        }
+    }
+    for (std::size_t i = 0; i < s.plants.size(); ++i)
+    {
+        const auto &p = s.plants[i];
         if (p.sample_index >= cells || !p.species_id || p.density_ppm > ecology_scale ||
-            p.cover_ppm > ecology_scale || p.stress_ppm > ecology_scale)
+            p.cover_ppm > ecology_scale || p.stress_ppm > ecology_scale ||
+            p.growth_remainder >= ecology_scale || p.spread_remainder >= ecology_scale)
             return core::Result<void>::failure(
                 {core::ErrorCode::out_of_range, "Plant community invariant violated"});
-    for (const auto &p : s.populations)
-        if (!p.id || p.sample_index >= cells || !p.species_id || p.count > p.carrying_capacity)
+        if (i > 0U)
+        {
+            const auto &previous = s.plants[i - 1U];
+            if (!(std::tuple{previous.sample_index, previous.species_id.value} <
+                  std::tuple{p.sample_index, p.species_id.value}))
+                return core::Result<void>::failure(
+                    {core::ErrorCode::invalid_state,
+                     "Plant community records must be canonical and unique"});
+        }
+    }
+    for (std::size_t i = 0; i < s.populations.size(); ++i)
+    {
+        const auto &p = s.populations[i];
+        if (!p.id || p.sample_index >= cells || !p.species_id || p.count > p.carrying_capacity ||
+            p.reproduction_remainder >= ecology_scale || p.mortality_remainder >= ecology_scale ||
+            p.spread_remainder >= ecology_scale || p.food_demand_remainder >= ecology_scale)
             return core::Result<void>::failure(
                 {core::ErrorCode::out_of_range, "Animal population invariant violated"});
+        if (i > 0U && s.populations[i - 1U].id.value >= p.id.value)
+            return core::Result<void>::failure(
+                {core::ErrorCode::invalid_state,
+                 "Population records must be sorted by unique stable PopulationId"});
+    }
     return core::Result<void>::success();
 }
 std::uint64_t ecology_state_hash(const EcologyState &s) noexcept

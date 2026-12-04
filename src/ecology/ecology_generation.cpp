@@ -140,10 +140,10 @@ generate_initial_ecology(const generation::MacroGeography &geography,
         for (const auto &species : artifact.species_catalog.plants)
         {
             const auto s = score(species, c);
-            artifact.state.suitability.push_back(
-                {cell, SuitabilityKind::plant, species.id.value, classify(s), s});
             if (s < configuration.minimum_initial_suitability_ppm)
                 continue;
+            artifact.state.suitability.push_back(
+                {cell, SuitabilityKind::plant, species.id.value, classify(s), s});
             const auto density = std::min(ecology_scale, s / 2U + plant_rng.bounded(s / 2U + 1U));
             const auto biomass = static_cast<std::uint32_t>(
                 (static_cast<std::uint64_t>(species.biomass_capacity) * density) / ecology_scale);
@@ -155,10 +155,10 @@ generate_initial_ecology(const generation::MacroGeography &geography,
         for (const auto &species : artifact.species_catalog.animals)
         {
             const auto s = score(species, c);
-            artifact.state.suitability.push_back(
-                {cell, SuitabilityKind::animal, species.id.value, classify(s), s});
             if (s < configuration.animal_establishment_threshold_ppm)
                 continue;
+            artifact.state.suitability.push_back(
+                {cell, SuitabilityKind::animal, species.id.value, classify(s), s});
             const auto count =
                 1U + animal_rng.bounded(configuration.maximum_initial_animals_per_population);
             const auto capacity =
@@ -169,6 +169,18 @@ generate_initial_ecology(const generation::MacroGeography &geography,
                  species.id, count, capacity, 0U, 0U, 0U, 0U});
         }
     }
+    std::sort(artifact.state.suitability.begin(), artifact.state.suitability.end(),
+              [](const auto &a, const auto &b) {
+                  return std::tuple{a.sample_index, a.kind, a.species_id} <
+                         std::tuple{b.sample_index, b.kind, b.species_id};
+              });
+    std::sort(artifact.state.plants.begin(), artifact.state.plants.end(),
+              [](const auto &a, const auto &b) {
+                  return std::tuple{a.sample_index, a.species_id.value} <
+                         std::tuple{b.sample_index, b.species_id.value};
+              });
+    std::sort(artifact.state.populations.begin(), artifact.state.populations.end(),
+              [](const auto &a, const auto &b) { return a.id.value < b.id.value; });
     const auto state_valid = validate_ecology_state(artifact.state);
     if (!state_valid)
         return core::Result<EcologyGenerationArtifact>::failure(state_valid.error());
