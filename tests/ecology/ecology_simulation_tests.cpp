@@ -5,6 +5,7 @@
 #include <string>
 using namespace eldoria::ecology;
 using namespace eldoria::simulation;
+namespace generation = eldoria::generation;
 namespace
 {
 struct Fixture
