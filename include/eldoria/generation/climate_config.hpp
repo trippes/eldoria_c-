@@ -3,6 +3,7 @@
 #include "eldoria/generation/biome_types.hpp"
 #include "eldoria/generation/climate_types.hpp"
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 namespace eldoria::generation {
