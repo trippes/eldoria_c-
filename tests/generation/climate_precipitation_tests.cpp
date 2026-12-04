@@ -175,10 +175,33 @@ TEST_CASE("Ocean distance reduces local moisture deterministically") {
 TEST_CASE("All eight prevailing wind directions transport moisture downwind") {
     const auto make_central_ocean_geography = [] {
         auto geography = make_precip_geography();
-        geography.samples[0].is_land = true;
-        geography.samples[0].elevation = 0;
-        geography.samples[11] = MacroGeographySample{};
-        geography.samples[11].elevation = -1;
+        // Move the existing sea sample rather than mutating land/sea flags in
+        // place, preserving all landmass, mountain and drainage metadata.
+        std::swap(geography.samples[0], geography.samples[11]);
+
+        // The moved land sample may extend its continent's half-open envelope.
+        for (auto& continent : geography.continents) {
+            bool found = false;
+            world::GridBounds envelope{};
+            for (std::size_t index = 0; index < geography.samples.size(); ++index) {
+                if (geography.samples[index].continent_id != continent.id) continue;
+                const auto bounds = geography.sample_bounds(
+                    static_cast<std::uint32_t>(index % geography.columns),
+                    static_cast<std::uint32_t>(index / geography.columns));
+                REQUIRE(bounds);
+                if (!found) {
+                    envelope = bounds.value();
+                    found = true;
+                } else {
+                    envelope.min.x = std::min(envelope.min.x, bounds.value().min.x);
+                    envelope.min.y = std::min(envelope.min.y, bounds.value().min.y);
+                    envelope.max.x = std::max(envelope.max.x, bounds.value().max.x);
+                    envelope.max.y = std::max(envelope.max.y, bounds.value().max.y);
+                }
+            }
+            REQUIRE(found);
+            continent.bounds = envelope;
+        }
         return geography;
     };
     struct DirectionCase final {
