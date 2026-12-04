@@ -295,3 +295,21 @@ TEST_CASE("Every biome threshold has inclusive lower and upper boundary coverage
         }
     }
 }
+
+TEST_CASE("Unmatched valid land climates use the documented deterministic fallback") {
+    const ClimateConfig configuration{};
+
+    // Warm and wet-enough-to-avoid-desert thresholds, but below every forest/grassland
+    // precipitation minimum: the fallback is temperate grassland-steppe.
+    const auto warm_fallback = classify_biome(
+        land_sample(), climate(30000, 0U, 0U), configuration);
+    REQUIRE(warm_fallback);
+    REQUIRE(warm_fallback.value() == Biome::temperate_grassland_steppe);
+
+    // A cold climate outside the configured tundra precipitation envelope still
+    // receives the cold-climate fallback, guaranteeing one biome for valid land.
+    const auto cold_fallback = classify_biome(
+        land_sample(), climate(-30000, maximum_annual_precipitation_milli, 0U), configuration);
+    REQUIRE(cold_fallback);
+    REQUIRE(cold_fallback.value() == Biome::tundra);
+}
