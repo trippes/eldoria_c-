@@ -108,7 +108,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes clang-format clang-tidy
       - name: Check GY-07 formatting
-        run: clang-format --dry-run --Werror src/ecology/species_catalog.cpp src/ecology/ecology_state.cpp src/ecology/ecology_generation.cpp tests/ecology/species_catalog_tests.cpp tests/ecology/ecology_generation_tests.cpp tests/ecology/ecology_state_tests.cpp include/eldoria/simulation/ecology_simulation.hpp src/simulation/ecology_simulation.cpp src/simulation/persistence/ecology_snapshot_participant.cpp tests/ecology/ecology_simulation_tests.cpp tests/ecology/ecology_persistence_tests.cpp include/eldoria/simulation/persistence/ecology_snapshot_participant.hpp
+        run: clang-format --dry-run --Werror src/ecology/species_catalog.cpp src/ecology/ecology_state.cpp src/ecology/ecology_generation.cpp tests/ecology/species_catalog_tests.cpp tests/ecology/ecology_generation_tests.cpp tests/ecology/ecology_state_tests.cpp include/eldoria/simulation/ecology_simulation.hpp src/simulation/ecology_simulation.cpp src/simulation/persistence/ecology_snapshot_participant.cpp tests/ecology/ecology_simulation_tests.cpp tests/ecology/ecology_persistence_tests.cpp include/eldoria/simulation/persistence/ecology_snapshot_participant.hpp tests/ecology/ecology_benchmark.cpp
       - name: Configure compilation database
         run: cmake --preset debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
       - name: Run clang-tidy on GY-06 implementation
@@ -123,3 +123,23 @@ jobs:
             src/ecology/ecology_generation.cpp \
             src/simulation/ecology_simulation.cpp \
             src/simulation/persistence/ecology_snapshot_participant.cpp
+
+  ecology-benchmarks:
+    name: GY-07 ecology profile benchmarks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Configure Release
+        run: cmake --preset release
+      - name: Build ecology benchmark
+        run: cmake --build --preset release --target eldoria_ecology_benchmark --parallel 2
+      - name: Run small, medium and large ecology profiles
+        run: ./build/release/eldoria_ecology_benchmark build/release/ecology-benchmark.csv
+      - name: Upload ecology benchmark measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecology-benchmarks-${{ runner.os }}-release
+          path: build/release/ecology-benchmark.csv
+          if-no-files-found: warn

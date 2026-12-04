@@ -106,3 +106,11 @@ target_link_libraries(eldoria_ecology_persistence_tests PRIVATE eldoria::simulat
 target_compile_features(eldoria_ecology_persistence_tests PRIVATE cxx_std_20)
 set_target_properties(eldoria_ecology_persistence_tests PROPERTIES CXX_EXTENSIONS OFF)
 catch_discover_tests(eldoria_ecology_persistence_tests)
+
+add_executable(eldoria_ecology_benchmark ecology/ecology_benchmark.cpp)
+target_link_libraries(eldoria_ecology_benchmark PRIVATE eldoria::generation eldoria::simulation)
+target_compile_features(eldoria_ecology_benchmark PRIVATE cxx_std_20)
+set_target_properties(eldoria_ecology_benchmark PROPERTIES CXX_EXTENSIONS OFF)
+if(WIN32)
+    target_link_libraries(eldoria_ecology_benchmark PRIVATE Psapi)
+endif()
