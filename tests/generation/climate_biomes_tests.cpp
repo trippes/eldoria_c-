@@ -84,14 +84,21 @@ TEST_CASE("Climate artifact canonical serialization rejects invalid samples") {
 TEST_CASE("Climate generation graph assembles a deterministic versioned artifact") {
     const auto generation = test_generation_configuration();
     const auto geography_configuration = test_geography_configuration();
-    const auto geography = generate_macro_geography(generation, geography_configuration);
-    REQUIRE(geography);
+    auto first_geography = generate_macro_geography(generation, geography_configuration);
+    REQUIRE(first_geography);
+    GenerationContext first_context{generation};
+    REQUIRE(first_context.put_output("macro_geography", std::move(first_geography.value())));
     const ClimateConfig climate_configuration{};
     const auto first = generate_climate_biomes(
-        generation, geography.value(), geography_configuration, climate_configuration);
+        first_context, geography_configuration, climate_configuration);
     REQUIRE(first);
+
+    auto second_geography = generate_macro_geography(generation, geography_configuration);
+    REQUIRE(second_geography);
+    GenerationContext second_context{generation};
+    REQUIRE(second_context.put_output("macro_geography", std::move(second_geography.value())));
     const auto second = generate_climate_biomes(
-        generation, geography.value(), geography_configuration, climate_configuration);
+        second_context, geography_configuration, climate_configuration);
     REQUIRE(second);
     REQUIRE(first.value().content_hash == second.value().content_hash);
     REQUIRE(first.value().content_hash == first.value().calculate_content_hash().value());
@@ -99,4 +106,19 @@ TEST_CASE("Climate generation graph assembles a deterministic versioned artifact
     REQUIRE(first.value().metadata_hash == first.value().calculate_metadata_hash());
     REQUIRE(first.value().samples == second.value().samples);
     REQUIRE(first.value().validate());
+}
+
+
+TEST_CASE("Climate generation requires MacroGeography as a typed context input") {
+    const auto generation = test_generation_configuration();
+    GenerationContext missing_input{generation};
+    const auto geography_configuration = test_geography_configuration();
+    const ClimateConfig climate_configuration{};
+    REQUIRE_FALSE(generate_climate_biomes(
+        missing_input, geography_configuration, climate_configuration));
+
+    GenerationContext wrong_type{generation};
+    REQUIRE(wrong_type.put_output("macro_geography", std::uint32_t{7U}));
+    REQUIRE_FALSE(generate_climate_biomes(
+        wrong_type, geography_configuration, climate_configuration));
 }
