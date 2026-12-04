@@ -51,3 +51,28 @@ TEST_CASE("A world without ocean moisture sources produces no precipitation") {
     REQUIRE(result);
     for(const auto& cell:result.value()) for(auto p:cell) REQUIRE(p==0U);
 }
+
+TEST_CASE("Prevailing wind transports ocean moisture directionally") {
+    auto g=make_precip_geography();
+    ClimateConfig c{};
+    c.ocean_moisture_milli=10000U;
+    c.distance_moisture_loss_milli=0U;
+    c.wind_moisture_transport_ppm=1000000U;
+    c.rain_shadow_retention_ppm=1000000U;
+    c.orographic_lift_numerator=0U;
+    c.precipitation_variation_amplitude_milli=0U;
+    for(auto& season:c.seasons) season.prevailing_wind=WindDirection::east;
+    auto geo=generate_climate_geographic_fields(g,c); REQUIRE(geo);
+    auto context=make_precip_context(g);
+    auto east=generate_seasonal_precipitation_fields(g,c,geo.value(),context);
+    REQUIRE(east);
+    // Ocean source at (0,0): eastward flow accumulates moisture over the row.
+    REQUIRE(east.value()[1][0] > east.value()[2][0]);
+    REQUIRE(east.value()[2][0] > east.value()[3][0]);
+
+    for(auto& season:c.seasons) season.prevailing_wind=WindDirection::west;
+    auto reverse_context=make_precip_context(g);
+    auto west=generate_seasonal_precipitation_fields(g,c,geo.value(),reverse_context);
+    REQUIRE(west);
+    REQUIRE(west.value()[1][0] < east.value()[1][0]);
+}
