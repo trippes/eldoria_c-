@@ -14,7 +14,7 @@
 #endif
 namespace eldoria::simulation::persistence {
 inline constexpr std::uint32_t format_version=1, schema_version=1, protocol_version=1;
-inline constexpr std::size_t maximum_save_size=64U*1024U*1024U, maximum_string_size=1024U*1024U, maximum_payload_size=16U*1024U*1024U, maximum_records=100000U;
+inline constexpr std::size_t maximum_save_size=512U*1024U*1024U, maximum_string_size=1024U*1024U, maximum_payload_size=16U*1024U*1024U, maximum_records=100000U;
 struct RuntimeState final { core::time::WorldTick pending_ticks{0}; std::uint64_t fractional_tick_numerator{0}; bool paused{false}; bool faulted{false}; std::string fault_message; };
 struct EventState final { std::uint64_t id{0}; EventOrderKey order{}; std::string event_type; std::uint32_t payload_schema_version{1}; std::vector<std::byte> payload; };
 struct RngState final { std::string stream_id; std::string algorithm_version; std::uint64_t state{0}; std::uint64_t increment{1}; };

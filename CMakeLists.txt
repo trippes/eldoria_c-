@@ -42,6 +42,7 @@ set_target_properties(eldoria_app PROPERTIES CXX_EXTENSIONS OFF)
 
 add_library(eldoria_simulation
     src/simulation/ecology_simulation.cpp
+    src/simulation/persistence/ecology_snapshot_participant.cpp
     src/simulation/simulation_pipeline.cpp
     src/simulation/simulation_runtime.cpp
     src/simulation/time_skip_controller.cpp
