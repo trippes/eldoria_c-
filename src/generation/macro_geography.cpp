@@ -797,9 +797,9 @@ validate_macro_geography_configuration(const world::WorldDefinition &world,
         configuration.minimum_major_landmasses * configuration.minimum_major_landmass_samples;
     if (target_land_count == 0U || target_land_count >= count ||
         minimum_major_area > target_land_count)
-        return core::Result<void>::failure(
-            {core::ErrorCode::invalid_argument, "Target land fraction cannot satisfy the requested "
-                                                "major landmass count and minimum area"});
+        return core::Result<void>::failure({core::ErrorCode::invalid_argument,
+                                            "Target land fraction cannot satisfy the requested "
+                                            "major landmass count and minimum area"});
     if (configuration.elevation_amplitude == 0U || configuration.elevation_amplitude > 1000000000U)
         return core::Result<void>::failure(
             {core::ErrorCode::invalid_argument,
@@ -972,9 +972,9 @@ core::Result<void> MacroGeography::validate() const
                           (target.elevation == sample.elevation && target_index < i)) ||
                         target.basin_id != sample.basin_id)
                     {
-                        return core::Result<void>::failure(
-                            {core::ErrorCode::invalid_state, "Drainage edge must strictly decrease "
-                                                             "and preserve its downstream basin"});
+                        return core::Result<void>::failure({core::ErrorCode::invalid_state,
+                                                            "Drainage edge must strictly decrease "
+                                                            "and preserve its downstream basin"});
                     }
                 }
             }
