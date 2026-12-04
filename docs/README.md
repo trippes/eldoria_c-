@@ -23,8 +23,10 @@ Bu dizin, Eldoria C++ projesinin mimari sözleşmelerini, karar kayıtlarını, 
 | İklim, mevsimsel sıcaklık/yağış, RNG ve 12 biyom üretim sözleşmesi | [GY-06 Mimari Planı](architecture/stage-6-climate-biomes-plan.md) | Aşama 6 tamamlandı; teknik referans |
 | GY-06 uygulama adımları ve kapanış iş akışı | [GY-06 Uygulama Talimatları](architecture/stage-6-climate-biomes-implementation-guide.md) | Tarihsel uygulama referansı; aşama kapalı |
 | GY-06 test, CI, hash ve benchmark kanıtları | [GY-06 Kabul Kaydı](architecture/stage-6-climate-biomes-acceptance.md) | Kabul ve doğrulama kanıtı |
+| Ekoloji tür kataloğu, habitat, bitki toplulukları, hayvan popülasyonları, zaman, performans ve kabul sözleşmesi | [GY-07 Ekoloji ve Canlı Sistemleri — Detaylı Teknik Sözleşme](architecture/stage-7-ecology-living-systems-contract.md) | Mimari sözleşme onaylandı; uygulama bekliyor |
 | Bölgesel dünya adresleme kararı | [ADR-0007](decisions/ADR-0007-world-grid-addressing.md) | Bağlayıcı karar |
 | Makro coğrafya sözleşmeleri | [ADR-0008](decisions/ADR-0008-macro-geography-contracts.md) | Bağlayıcı karar |
+| İklim ve biyom üretim sözleşmesi | [ADR-0009](decisions/ADR-0009-climate-biome-generation.md) | Bağlayıcı karar |
 
 ## Mimari karar kayıtları (ADR)
 
@@ -36,6 +38,7 @@ Bu dizin, Eldoria C++ projesinin mimari sözleşmelerini, karar kayıtlarını, 
 - [ADR-0006: Aşama Yönetişimi ve Çekirdek Değişmezleri](decisions/ADR-0006-development-stage-governance-and-core-invariants.md)
 - [ADR-0007: Dünya Grid Adresleme](decisions/ADR-0007-world-grid-addressing.md)
 - [ADR-0008: Makro Coğrafya Sözleşmeleri](decisions/ADR-0008-macro-geography-contracts.md)
+- [ADR-0009: İklim ve Biyom Üretim Sözleşmesi](decisions/ADR-0009-climate-biome-generation.md)
 
 ## Dünya kurgu/lore
 
