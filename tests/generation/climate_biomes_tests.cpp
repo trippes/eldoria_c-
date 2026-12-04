@@ -2,7 +2,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-using namespace eldoria::generation;
+using namespace eldoria::generation;\n#include "eldoria/generation/macro_geography.hpp"
 
 namespace {
 ClimateBiomes valid_artifact() {
