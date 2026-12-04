@@ -11,10 +11,11 @@ struct EcologyGenerationConfiguration final
     std::uint32_t minimum_initial_suitability_ppm{350'000U};
     std::uint32_t animal_establishment_threshold_ppm{500'000U};
     std::uint32_t maximum_initial_animals_per_population{250U};
+    std::uint8_t initial_season_index{0U};
 };
 struct EcologyGenerationArtifact final
 {
-    std::uint32_t artifact_schema_version{1U};
+    std::uint32_t artifact_schema_version{2U};
     SpeciesCatalog species_catalog{};
     EcologyState state{};
     std::uint64_t canonical_hash{0U};

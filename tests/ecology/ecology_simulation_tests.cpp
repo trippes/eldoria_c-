@@ -68,13 +68,9 @@ struct Fixture
         catalog.canonical_hash = species_catalog_hash(catalog);
         state.macro_columns = 2U;
         state.macro_rows = 1U;
-        state.suitability = {
-            {0U, SuitabilityKind::plant, 11U, SuitabilityClass::optimal, ecology_scale},
-            {0U, SuitabilityKind::animal, 22U, SuitabilityClass::optimal, ecology_scale},
-            {1U, SuitabilityKind::animal, 22U, SuitabilityClass::optimal, ecology_scale}};
-        state.plants.push_back({0U, PlantSpeciesId{11U}, 100000U, 75000U, 100U, 0U, 0U, 0U});
+        state.plants.push_back({0U, PlantSpeciesId{11U}, 100000U, 75000U, 100U, 0U, 0U, 0U, HabitatSuitability{SuitabilityClass::optimal, ecology_scale}});
         state.populations.push_back(
-            {PopulationId{101U}, 0U, AnimalSpeciesId{22U}, 10U, 100U, 0U, 0U, 0U, 0U});
+            {PopulationId{101U}, 0U, AnimalSpeciesId{22U}, 10U, 100U, 0U, 0U, 0U, 0U, HabitatSuitability{SuitabilityClass::optimal, ecology_scale}});
     }
 };
 } // namespace

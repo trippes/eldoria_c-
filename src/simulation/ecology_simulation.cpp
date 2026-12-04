@@ -69,30 +69,6 @@ const AnimalSpecies *find_animal(const SpeciesCatalog &c, AnimalSpeciesId id)
                                  [id](const auto &value) { return value.id == id; });
     return it == c.animals.end() ? nullptr : &*it;
 }
-void upsert_suitability(EcologyState &state, HabitatSuitability value)
-{
-    const auto key = std::tuple{value.sample_index, value.kind, value.species_id};
-    auto it = std::lower_bound(state.suitability.begin(), state.suitability.end(), key,
-                               [](const auto &a, const auto &k)
-                               { return std::tuple{a.sample_index, a.kind, a.species_id} < k; });
-    if (it != state.suitability.end() &&
-        std::tuple{it->sample_index, it->kind, it->species_id} == key)
-        *it = value;
-    else
-        state.suitability.insert(it, value);
-}
-std::uint32_t score_at(const EcologyState &state, std::uint64_t cell, SuitabilityKind kind,
-                       std::uint64_t id)
-{
-    const auto key = std::tuple{cell, kind, id};
-    const auto it = std::lower_bound(
-        state.suitability.begin(), state.suitability.end(), key, [](const auto &a, const auto &k)
-        { return std::tuple{a.sample_index, a.kind, a.species_id} < k; });
-    return it != state.suitability.end() &&
-                   std::tuple{it->sample_index, it->kind, it->species_id} == key
-               ? it->score_ppm
-               : 0U;
-}
 std::uint64_t stable_population_id(std::uint64_t seed, std::uint64_t cell,
                                    std::uint64_t species) noexcept
 {
@@ -105,57 +81,29 @@ std::uint64_t stable_population_id(std::uint64_t seed, std::uint64_t cell,
         }
     return hash == 0U ? 1U : hash;
 }
-core::Result<void> refresh_season(EcologyState &state, const SpeciesCatalog &catalog,
-                                  const generation::ClimateBiomes &climate, std::uint8_t season,
+core::Result<void> refresh_season(EcologyState &state,const SpeciesCatalog &catalog,
+                                  const generation::ClimateBiomes &climate,std::uint8_t season,
                                   std::uint64_t day)
 {
-    for (auto &suitability : state.suitability)
-    {
-        if (suitability.sample_index >= climate.samples.size())
-            return core::Result<void>::failure(
-                {core::ErrorCode::out_of_range, "Habitat sample is outside climate artifact"});
-        const auto &sample = climate.samples[static_cast<std::size_t>(suitability.sample_index)];
-        std::uint32_t score = 0U;
-        if (suitability.kind == SuitabilityKind::plant)
-        {
-            const auto it =
-                std::find_if(catalog.plants.begin(), catalog.plants.end(), [&](const auto &item)
-                             { return item.id.value == suitability.species_id; });
-            if (it == catalog.plants.end())
-                return core::Result<void>::failure(
-                    {core::ErrorCode::not_found, "Suitability references missing plant species"});
-            score = plant_score(*it, sample, season);
-        }
-        else
-        {
-            const auto it =
-                std::find_if(catalog.animals.begin(), catalog.animals.end(), [&](const auto &item)
-                             { return item.id.value == suitability.species_id; });
-            if (it == catalog.animals.end())
-                return core::Result<void>::failure(
-                    {core::ErrorCode::not_found, "Suitability references missing animal species"});
-            score = animal_score(*it, sample, season);
-        }
-        suitability.score_ppm = score;
-        suitability.classification = classify_score(score);
+    for(auto &community:state.plants){
+        if(community.sample_index>=climate.samples.size())
+            return core::Result<void>::failure({core::ErrorCode::out_of_range,"Plant habitat sample outside climate artifact"});
+        const auto *species=find_plant(catalog,community.species_id);
+        if(!species)return core::Result<void>::failure({core::ErrorCode::not_found,"Plant species missing during seasonal refresh"});
+        const auto score=plant_score(*species,climate.samples[community.sample_index],season);
+        community.habitat={classify_score(score),score};
+        community.stress_ppm=static_cast<std::uint32_t>(scale-score);
     }
-    state.season_index = season;
-    state.last_season_transition_day = day;
-    for (auto &population : state.populations)
-    {
-        const auto *species = find_animal(catalog, population.species_id);
-        if (!species)
-            return core::Result<void>::failure(
-                {core::ErrorCode::not_found, "Population references missing animal species"});
-        const auto suitability =
-            score_at(state, population.sample_index, SuitabilityKind::animal, species->id.value);
-        population.carrying_capacity = std::max<std::uint64_t>(
-            1U, static_cast<std::uint64_t>(species->carrying_need_ppm) * suitability / scale);
+    for(auto &population:state.populations){
+        if(population.sample_index>=climate.samples.size())
+            return core::Result<void>::failure({core::ErrorCode::out_of_range,"Animal habitat sample outside climate artifact"});
+        const auto *species=find_animal(catalog,population.species_id);
+        if(!species)return core::Result<void>::failure({core::ErrorCode::not_found,"Animal species missing during seasonal refresh"});
+        const auto score=animal_score(*species,climate.samples[population.sample_index],season);
+        population.habitat={classify_score(score),score};
+        population.carrying_capacity=std::max<std::uint64_t>(1U,static_cast<std::uint64_t>(species->carrying_need_ppm)*score/scale);
     }
-    for (auto &community : state.plants)
-        community.stress_ppm = static_cast<std::uint32_t>(
-            scale - score_at(state, community.sample_index, SuitabilityKind::plant,
-                             community.species_id.value));
+    state.season_index=season;state.last_season_transition_day=day;
     return core::Result<void>::success();
 }
 } // namespace
@@ -196,7 +144,7 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
             return core::Result<void>::failure(
                 {core::ErrorCode::not_found, "Plant community references missing species"});
         const auto suitability =
-            score_at(next, community.sample_index, SuitabilityKind::plant, species->id.value);
+            community.habitat.score_ppm;
         if (suitability < 200000U)
         {
             const auto loss = std::max<std::uint32_t>(1U, community.biomass / 20U);
@@ -353,7 +301,6 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
         plant_snapshot.push_back(p.biomass);
     std::map<Key, std::uint64_t> plant_incoming;
     std::vector<PlantTransfer> plant_transfers;
-    std::vector<HabitatSuitability> added_suitability;
     for (std::size_t i = 0; i < original_plants; ++i)
     {
         auto &source = next.plants[i];
@@ -410,14 +357,14 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
                     : 0U;
             next.plants.push_back({transfer.target.first, PlantSpeciesId{transfer.target.second},
                                    density, density * 3U / 4U, transfer.amount, 0U, 0U,
-                                   static_cast<std::uint32_t>(scale - transfer.suitability)});
+                                   static_cast<std::uint32_t>(scale - transfer.suitability),
+                                   HabitatSuitability{classify_score(transfer.suitability), transfer.suitability}});
             plant_index.emplace(transfer.target, next.plants.size() - 1U);
         }
-        else
+        else {
             next.plants[target->second].biomass += transfer.amount;
-        added_suitability.push_back({transfer.target.first, SuitabilityKind::plant,
-                                     transfer.target.second, classify_score(transfer.suitability),
-                                     transfer.suitability});
+            next.plants[target->second].habitat = {classify_score(transfer.suitability), transfer.suitability};
+        }
     }
     const auto original_populations = next.populations.size();
     std::vector<std::uint64_t> population_snapshot;
@@ -499,31 +446,15 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
                 {PopulationId{stable_population_id(catalog.world_seed, transfer.target.first,
                                                    transfer.target.second)},
                  transfer.target.first, AnimalSpeciesId{transfer.target.second}, transfer.amount,
-                 transfer.capacity, 0U, 0U, 0U, 0U});
+                 transfer.capacity, 0U, 0U, 0U, 0U,
+                 HabitatSuitability{classify_score(transfer.suitability), transfer.suitability}});
             population_index.emplace(transfer.target, next.populations.size() - 1U);
         }
-        else
+        else {
             next.populations[target->second].count += transfer.amount;
-        added_suitability.push_back({transfer.target.first, SuitabilityKind::animal,
-                                     transfer.target.second, classify_score(transfer.suitability),
-                                     transfer.suitability});
+            next.populations[target->second].habitat = {classify_score(transfer.suitability), transfer.suitability};
+        }
     }
-    next.suitability.insert(next.suitability.end(), added_suitability.begin(),
-                            added_suitability.end());
-    std::sort(next.suitability.begin(), next.suitability.end(),
-              [](const auto &a, const auto &b)
-              {
-                  return std::tuple{a.sample_index, a.kind, a.species_id} <
-                         std::tuple{b.sample_index, b.kind, b.species_id};
-              });
-    next.suitability.erase(std::unique(next.suitability.begin(), next.suitability.end(),
-                                       [](const auto &a, const auto &b)
-                                       {
-                                           return std::tuple{a.sample_index, a.kind,
-                                                             a.species_id} ==
-                                                  std::tuple{b.sample_index, b.kind, b.species_id};
-                                       }),
-                           next.suitability.end());
     next.plants.erase(std::remove_if(next.plants.begin(), next.plants.end(),
                                      [](const auto &p) { return p.biomass == 0U; }),
                       next.plants.end());
