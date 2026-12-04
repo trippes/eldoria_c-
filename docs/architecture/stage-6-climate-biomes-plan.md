@@ -230,6 +230,7 @@ Bu belge mimari referans olmaya devam eder. Kabul edilen mimari sözleşme deği
 
 - [Geliştirme Yol Haritası](../roadmap/development-roadmap.md)
 - [ADR-0008 — Makro Coğrafya Sözleşmeleri](../decisions/ADR-0008-macro-geography-contracts.md)
+- [ADR-0009 — İklim ve Biyom Üretim Sözleşmesi](../decisions/ADR-0009-climate-biome-generation.md)
 - [GY-05 Makro Coğrafya Kabul Kaydı](stage-5-macro-geography-acceptance.md)
 - [GY-06 İklim ve Biyomlar Kabul Kaydı](stage-6-climate-biomes-acceptance.md)
 - [Prosedürel Üretim Çekirdeği Uygulama Kaydı](procedural-generation-core-implementation.md)
