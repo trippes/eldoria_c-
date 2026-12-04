@@ -171,3 +171,19 @@ TEST_CASE("Registered ecology system advances only on WorldClock day boundaries"
     REQUIRE(boundary.succeeded());
     CHECK(f.state.last_processed_day == 1U);
 }
+
+TEST_CASE("Ecology completes a deterministic 360-day seasonal run") {
+    Fixture first;
+    Fixture second;
+    for (std::uint64_t day = 1U; day <= 360U; ++day) {
+        const auto season = static_cast<WorldSeason>((day - 1U) / 90U);
+        REQUIRE(advance_ecology_day(first.state, first.catalog, first.geography,
+            first.climate, day, season));
+        REQUIRE(advance_ecology_day(second.state, second.catalog, second.geography,
+            second.climate, day, season));
+        REQUIRE(validate_ecology_state(first.state));
+    }
+    CHECK(first.state.last_processed_day == 360U);
+    CHECK(ecology_state_hash(first.state) == ecology_state_hash(second.state));
+    CHECK(first.state == second.state);
+}
