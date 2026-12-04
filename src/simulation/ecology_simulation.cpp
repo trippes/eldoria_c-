@@ -233,6 +233,16 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
                   return std::tuple{x.sample_index, x.species_id.value} <
                          std::tuple{y.sample_index, y.species_id.value};
               });
+    std::map<std::uint64_t, std::pair<std::size_t, std::size_t>> cell_ranges;
+    for (std::size_t begin = 0; begin < order.size();)
+    {
+        const auto cell = next.populations[order[begin]].sample_index;
+        auto end = begin + 1U;
+        while (end < order.size() && next.populations[order[end]].sample_index == cell)
+            ++end;
+        cell_ranges.emplace(cell, std::pair{begin, end});
+        begin = end;
+    }
     std::vector<std::uint32_t> starvation(next.populations.size(), 0U);
     for (const auto index : order)
     {
@@ -269,20 +279,23 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
             plant->biomass -= static_cast<std::uint32_t>(eaten);
             demand -= eaten;
         }
-        for (const auto prey_index : order)
-        {
-            if (demand == 0U)
-                break;
-            auto &prey = next.populations[prey_index];
-            if (prey.sample_index != consumer.sample_index || prey_index == index ||
-                prey.count == 0U ||
-                std::find(species->prey_species.begin(), species->prey_species.end(),
-                          prey.species_id) == species->prey_species.end())
-                continue;
-            const auto eaten = std::min<std::uint64_t>(demand, prey.count);
-            prey.count -= eaten;
-            demand -= eaten;
-        }
+        const auto cell_range = cell_ranges.find(consumer.sample_index);
+        if (cell_range != cell_ranges.end())
+            for (auto position = cell_range->second.first; position < cell_range->second.second; ++position)
+            {
+                if (demand == 0U)
+                    break;
+                const auto prey_index = order[position];
+                auto &prey = next.populations[prey_index];
+                if (prey.sample_index != consumer.sample_index || prey_index == index ||
+                    prey.count == 0U ||
+                    std::find(species->prey_species.begin(), species->prey_species.end(),
+                              prey.species_id) == species->prey_species.end())
+                    continue;
+                const auto eaten = std::min<std::uint64_t>(demand, prey.count);
+                prey.count -= eaten;
+                demand -= eaten;
+            }
         if (total_demand > 0U)
             starvation[index] = static_cast<std::uint32_t>(
                 std::min<std::uint64_t>(scale, demand * scale / total_demand));
@@ -330,12 +343,16 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
         Key target;
         std::uint32_t amount, suitability;
     };
+    std::map<Key, std::size_t> plant_index;
+    for (std::size_t i = 0; i < next.plants.size(); ++i)
+        plant_index.emplace(Key{next.plants[i].sample_index, next.plants[i].species_id.value}, i);
     std::vector<std::uint32_t> plant_snapshot;
     plant_snapshot.reserve(original_plants);
     for (const auto &p : next.plants)
         plant_snapshot.push_back(p.biomass);
     std::map<Key, std::uint64_t> plant_incoming;
     std::vector<PlantTransfer> plant_transfers;
+    std::vector<HabitatSuitability> added_suitability;
     for (std::size_t i = 0; i < original_plants; ++i)
     {
         auto &source = next.plants[i];
@@ -363,10 +380,8 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
             if (suitability < 450000U)
                 continue;
             const Key key{*neighbor, species->id.value};
-            const auto target = std::find_if(
-                next.plants.begin(), next.plants.end(), [&](const auto &p)
-                { return p.sample_index == key.first && p.species_id.value == key.second; });
-            const auto existing = target == next.plants.end() ? 0U : target->biomass;
+            const auto target = plant_index.find(key);
+            const auto existing = target == plant_index.end() ? 0U : next.plants[target->second].biomass;
             const auto incoming = plant_incoming[key];
             const auto cap = species->biomass_capacity;
             const auto free = cap > existing + incoming ? cap - existing - incoming : 0U;
@@ -382,13 +397,8 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
         next.plants[transfer.source].biomass -= transfer.amount;
     for (const auto &transfer : plant_transfers)
     {
-        auto target = std::find_if(next.plants.begin(), next.plants.end(),
-                                   [&](const auto &p)
-                                   {
-                                       return p.sample_index == transfer.target.first &&
-                                              p.species_id.value == transfer.target.second;
-                                   });
-        if (target == next.plants.end())
+        const auto target = plant_index.find(transfer.target);
+        if (target == plant_index.end())
         {
             const auto *species = find_plant(catalog, PlantSpeciesId{transfer.target.second});
             const auto density =
@@ -399,12 +409,12 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
             next.plants.push_back({transfer.target.first, PlantSpeciesId{transfer.target.second},
                                    density, density * 3U / 4U, transfer.amount, 0U, 0U,
                                    static_cast<std::uint32_t>(scale - transfer.suitability)});
+            plant_index.emplace(transfer.target, next.plants.size() - 1U);
         }
         else
-            target->biomass += transfer.amount;
-        upsert_suitability(next,
-                           {transfer.target.first, SuitabilityKind::plant, transfer.target.second,
-                            classify_score(transfer.suitability), transfer.suitability});
+            next.plants[target->second].biomass += transfer.amount;
+        added_suitability.push_back({transfer.target.first, SuitabilityKind::plant,
+            transfer.target.second, classify_score(transfer.suitability), transfer.suitability});
     }
     const auto original_populations = next.populations.size();
     std::vector<std::uint64_t> population_snapshot;
@@ -418,6 +428,9 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
         std::uint64_t amount, capacity;
         std::uint32_t suitability;
     };
+    std::map<Key, std::size_t> population_index;
+    for (std::size_t i = 0; i < original_populations; ++i)
+        population_index.emplace(Key{next.populations[i].sample_index, next.populations[i].species_id.value}, i);
     std::map<Key, std::uint64_t> animal_incoming;
     std::vector<AnimalTransfer> animal_transfers;
     for (std::size_t i = 0; i < original_populations; ++i)
@@ -453,21 +466,13 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
             if (suitability < 450000U)
                 continue;
             const Key key{*neighbor, species->id.value};
-            auto existing = std::find_if(
-                next.populations.begin(),
-                next.populations.begin() + static_cast<std::ptrdiff_t>(original_populations),
-                [&](const auto &p)
-                { return p.sample_index == key.first && p.species_id.value == key.second; });
+            const auto existing = population_index.find(key);
             const auto base_capacity = std::max<std::uint64_t>(
                 1U, static_cast<std::uint64_t>(species->carrying_need_ppm) * suitability / scale);
-            const auto capacity = existing == next.populations.begin() +
-                                                  static_cast<std::ptrdiff_t>(original_populations)
-                                      ? base_capacity
-                                      : existing->carrying_capacity;
-            const auto count = existing == next.populations.begin() +
-                                               static_cast<std::ptrdiff_t>(original_populations)
-                                   ? 0U
-                                   : existing->count;
+            const auto capacity = existing == population_index.end()
+                ? base_capacity : next.populations[existing->second].carrying_capacity;
+            const auto count = existing == population_index.end()
+                ? 0U : next.populations[existing->second].count;
             const auto incoming = animal_incoming[key];
             const auto free = capacity > count + incoming ? capacity - count - incoming : 0U;
             const auto amount = std::min(movers, free);
@@ -482,24 +487,31 @@ core::Result<void> advance_ecology_day(EcologyState &state, const SpeciesCatalog
         next.populations[transfer.source].count -= transfer.amount;
     for (const auto &transfer : animal_transfers)
     {
-        auto target = std::find_if(next.populations.begin(), next.populations.end(),
-                                   [&](const auto &p)
-                                   {
-                                       return p.sample_index == transfer.target.first &&
-                                              p.species_id.value == transfer.target.second;
-                                   });
-        if (target == next.populations.end())
+        const auto target = population_index.find(transfer.target);
+        if (target == population_index.end())
+        {
             next.populations.push_back(
                 {PopulationId{stable_population_id(catalog.world_seed, transfer.target.first,
                                                    transfer.target.second)},
                  transfer.target.first, AnimalSpeciesId{transfer.target.second}, transfer.amount,
                  transfer.capacity, 0U, 0U, 0U, 0U});
+            population_index.emplace(transfer.target, next.populations.size() - 1U);
+        }
         else
-            target->count += transfer.amount;
-        upsert_suitability(next,
-                           {transfer.target.first, SuitabilityKind::animal, transfer.target.second,
-                            classify_score(transfer.suitability), transfer.suitability});
+            next.populations[target->second].count += transfer.amount;
+        added_suitability.push_back({transfer.target.first, SuitabilityKind::animal,
+            transfer.target.second, classify_score(transfer.suitability), transfer.suitability});
     }
+    next.suitability.insert(next.suitability.end(), added_suitability.begin(), added_suitability.end());
+    std::sort(next.suitability.begin(), next.suitability.end(), [](const auto &a, const auto &b) {
+        return std::tuple{a.sample_index, a.kind, a.species_id}
+            < std::tuple{b.sample_index, b.kind, b.species_id};
+    });
+    next.suitability.erase(std::unique(next.suitability.begin(), next.suitability.end(),
+        [](const auto &a, const auto &b) {
+            return std::tuple{a.sample_index, a.kind, a.species_id}
+                == std::tuple{b.sample_index, b.kind, b.species_id};
+        }), next.suitability.end());
     next.plants.erase(std::remove_if(next.plants.begin(), next.plants.end(),
                                      [](const auto &p) { return p.biomass == 0U; }),
                       next.plants.end());
