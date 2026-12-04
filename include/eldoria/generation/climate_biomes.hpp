@@ -3,6 +3,7 @@
 #include "eldoria/core/numeric/checked_arithmetic.hpp"
 #include "eldoria/generation/climate_config.hpp"
 #include "eldoria/generation/generation_config.hpp"
+#include "eldoria/generation/generation_context.hpp"
 #include "eldoria/generation/generation_seed.hpp"
 #include "eldoria/generation/macro_geography.hpp"
 #include "eldoria/world/geography_records.hpp"
@@ -95,8 +96,7 @@ struct ClimateBiomes final {
     }
 };
 [[nodiscard]] core::Result<ClimateBiomes> generate_climate_biomes(
-    const GenerationConfiguration& generation,
-    const MacroGeography& geography,
+    GenerationContext& context,
     const MacroGeographyConfiguration& geography_configuration,
     const ClimateConfig& climate_configuration);
 
