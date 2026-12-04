@@ -18,9 +18,9 @@ Projeyi tanımak ve geliştirme çalışmalarını doğru sırayla takip etmek i
 
 ## Güncel geliştirme durumu
 
-**Tamamlanan genel yol haritası aşamaları:** GY-01 Proje İskeleti ve Geliştirme Altyapısı, GY-02 Core Temeli, GY-02B Dünya Zamanı ve Takvim Temeli, GY-03 Bölgesel Dünya Koordinatları ve Adresleme, GY-04 Prosedürel Üretim Çekirdeği ve GY-05 Kıtalar ve Büyük Ölçekli Coğrafya.
+**Tamamlanan genel yol haritası aşamaları:** GY-01 Proje İskeleti ve Geliştirme Altyapısı, GY-02 Core Temeli, GY-02B Dünya Zamanı ve Takvim Temeli, GY-03 Bölgesel Dünya Koordinatları ve Adresleme, GY-04 Prosedürel Üretim Çekirdeği, GY-05 Kıtalar ve Büyük Ölçekli Coğrafya ve GY-06 İklim ve Biyomlar.
 
-**Sıradaki planlı aşama:** GY-06 — İklim ve Biyomlar.
+**Sıradaki planlı aşama:** GY-07 — Ekoloji ve Canlı Sistemlerinin Temeli.
 
 Aşamaların güncel ve bağlayıcı durumu için bu özet yerine daima [geliştirme yol haritasını](docs/roadmap/development-roadmap.md) esas alın. Tamamlanmış aşamaların plan ve kabul maddeleri tarihsel kayıt niteliğindedir; bekleyen işler olarak yorumlanmamalıdır.
 
