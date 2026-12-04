@@ -170,12 +170,14 @@ generate_initial_ecology(const generation::MacroGeography &geography,
         }
     }
     std::sort(artifact.state.suitability.begin(), artifact.state.suitability.end(),
-              [](const auto &a, const auto &b) {
+              [](const auto &a, const auto &b)
+              {
                   return std::tuple{a.sample_index, a.kind, a.species_id} <
                          std::tuple{b.sample_index, b.kind, b.species_id};
               });
     std::sort(artifact.state.plants.begin(), artifact.state.plants.end(),
-              [](const auto &a, const auto &b) {
+              [](const auto &a, const auto &b)
+              {
                   return std::tuple{a.sample_index, a.species_id.value} <
                          std::tuple{b.sample_index, b.species_id.value};
               });

@@ -33,7 +33,8 @@ core::Result<void> validate_ecology_state(const EcologyState &s)
     {
         const auto &h = s.suitability[i];
         if (h.sample_index >= cells || h.species_id == 0U || h.score_ppm > ecology_scale ||
-            static_cast<std::uint8_t>(h.kind) > static_cast<std::uint8_t>(SuitabilityKind::animal) ||
+            static_cast<std::uint8_t>(h.kind) >
+                static_cast<std::uint8_t>(SuitabilityKind::animal) ||
             static_cast<std::uint8_t>(h.classification) >
                 static_cast<std::uint8_t>(SuitabilityClass::optimal))
             return core::Result<void>::failure(
