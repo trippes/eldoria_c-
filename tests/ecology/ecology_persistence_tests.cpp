@@ -29,7 +29,13 @@ TEST_CASE("Ecology persistence chunks round-trip canonical catalog and continuat
     SnapshotParticipantRegistry registry;
     register_ecology_snapshot_factories(registry);
     auto saved = registry.capture(participants);
-    auto restored = registry.restore(saved);
+    SaveGame save{};
+    save.calendar_definition_id = "eldoria.standard";
+    save.participants = saved;
+    const auto encoded = encode(save);
+    const auto decoded = decode(encoded);
+    REQUIRE(encode(decoded) == encoded);
+    auto restored = registry.restore(decoded.participants);
     auto ecology = assemble_ecology_snapshot(restored);
     CHECK(ecology.species_catalog == catalog);
     CHECK(ecology.state == state);
