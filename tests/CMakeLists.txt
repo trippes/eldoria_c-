@@ -45,6 +45,19 @@ add_test(NAME "Macro geography benchmark medium"
     COMMAND eldoria_macro_geography_benchmark medium "${CMAKE_BINARY_DIR}/macro-geography-medium.txt")
 add_test(NAME "Macro geography benchmark large"
     COMMAND eldoria_macro_geography_benchmark large "${CMAKE_BINARY_DIR}/macro-geography-large.txt")
+add_executable(eldoria_climate_biomes_benchmark generation/climate_biomes_benchmark.cpp)
+target_link_libraries(eldoria_climate_biomes_benchmark PRIVATE eldoria::generation)
+target_compile_features(eldoria_climate_biomes_benchmark PRIVATE cxx_std_20)
+set_target_properties(eldoria_climate_biomes_benchmark PROPERTIES CXX_EXTENSIONS OFF)
+if(WIN32)
+    target_link_libraries(eldoria_climate_biomes_benchmark PRIVATE Psapi)
+endif()
+add_test(NAME "Climate biomes benchmark small"
+    COMMAND eldoria_climate_biomes_benchmark small "${CMAKE_BINARY_DIR}/climate-biomes-small.txt")
+add_test(NAME "Climate biomes benchmark medium"
+    COMMAND eldoria_climate_biomes_benchmark medium "${CMAKE_BINARY_DIR}/climate-biomes-medium.txt")
+add_test(NAME "Climate biomes benchmark large"
+    COMMAND eldoria_climate_biomes_benchmark large "${CMAKE_BINARY_DIR}/climate-biomes-large.txt")
 add_executable(eldoria_time_tests
     simulation/world_clock_tests.cpp
     simulation/simulation_runtime_tests.cpp
