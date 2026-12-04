@@ -1,10 +1,10 @@
 # ADR-0009: GY-06 İklim ve Biyom Üretim Sözleşmesi
 
-- Durum: Kabul edildi — GY-06 mimari planı
+- Durum: Kabul edildi — mimari kararlar uygulanmış ve doğrulanmıştır
 - Tarih: 2026-12-03
 - Kapsam: GY-06 — İklim ve Biyomlar
 - Ön koşul: ADR-0008 Makro Coğrafya sözleşmeleri
-- Uygulama durumu: Henüz uygulanmadı
+- Uygulama durumu: Uygulandı ve kabul edildi (2026-12-04)
 
 ## Bağlam
 
@@ -71,4 +71,8 @@ Deniz örnekleri kara biyomu almaz. Sulak alan, mangrov, buz örtüsü ve mikroh
 
 ## Uygulama doğrulaması
 
-Bu ADR mimari kararları kaydeder; uygulama ve kabul kanıtları GY-06 kapanışında eklenecektir. Ayrıntılı veri modeli, graph aşamaları, testler ve performans koşulları [GY-06 Mimari Planı](../architecture/stage-6-climate-biomes-plan.md) içinde tanımlanır.
+Uygulama, ADR-0009 kararlarını değiştirmeden tamamlandı. GY-05 `MacroGeography` girdisi typed `GenerationContext` output üzerinden tüketilir; `ClimateBiomes` typed output olarak yayımlanır. Dört mevsim alanları, bağımsız RNG domain'leri, 12 biyom, sabit nokta aritmetiği ve canonical artifact/hash davranışı testlerle doğrulanmıştır.
+
+Nihai CI run #444, Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release yapılandırmalarının tamamında başarılıdır; her yapılandırmada 267/267 CTest geçmiştir. [GY-06 Kabul Kaydı](../architecture/stage-6-climate-biomes-acceptance.md) benchmark, bellek, kalite kontrolü ve CI kanıtlarını içerir.
+
+Ayrıntılı veri modeli, graph aşamaları ve mimari sözleşme [GY-06 Mimari Planı](../architecture/stage-6-climate-biomes-plan.md) içinde tanımlanır.
