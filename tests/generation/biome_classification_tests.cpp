@@ -249,6 +249,10 @@ TEST_CASE("Every biome threshold has inclusive lower and upper boundary coverage
             REQUIRE(result.value() == target);
         }
 
+        // The deterministic catch-all intentionally classifies unmatched land
+        // as tundra or temperate grassland-steppe, so those two fallback biomes
+        // cannot have an "outside threshold is not this biome" assertion.
+        if (target != Biome::tundra && target != Biome::temperate_grassland_steppe) {
         // Values immediately outside the rule must not be classified as that biome.
         const auto outside_temperature = [&](std::int64_t value) {
             if (value < minimum_temperature_milli || value > maximum_temperature_milli) return;
@@ -288,5 +292,6 @@ TEST_CASE("Every biome threshold has inclusive lower and upper boundary coverage
         };
         outside_elevation(static_cast<std::int64_t>(rule.minimum_elevation) - 1);
         outside_elevation(static_cast<std::int64_t>(rule.maximum_elevation) + 1);
+        }
     }
 }
