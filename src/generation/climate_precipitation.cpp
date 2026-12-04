@@ -86,7 +86,12 @@ generate_seasonal_precipitation_fields(
                     && ux < static_cast<std::int64_t>(width) && uy < static_cast<std::int64_t>(height);
                 if (has_upstream) upstream = moisture[static_cast<std::size_t>(uy)*width+static_cast<std::size_t>(ux)];
                 const auto transported = upstream * configuration.wind_moisture_transport_ppm / 1000000ULL;
-                const auto retained = transported * configuration.rain_shadow_retention_ppm / 1000000ULL;
+                const bool crosses_mountain_leeward_edge = has_upstream
+                    && geography.samples[static_cast<std::size_t>(uy) * width
+                        + static_cast<std::size_t>(ux)].is_mountain;
+                const auto retained = crosses_mountain_leeward_edge
+                    ? transported * configuration.rain_shadow_retention_ppm / 1000000ULL
+                    : transported;
                 moisture[index] = sample.is_land ? std::min<std::uint64_t>(configuration.maximum_precipitation_milli, base + retained) : base;
                 const auto draw = rng.bounded(static_cast<std::uint64_t>(configuration.precipitation_variation_amplitude_milli) * 2ULL + 1ULL);
                 if (!sample.is_land || moisture[index] == 0U) { output[index][season] = 0U; continue; }
