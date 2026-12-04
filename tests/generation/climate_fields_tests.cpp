@@ -178,3 +178,28 @@ TEST_CASE("Temperature generation fails rather than overflowing its fixed-point 
     REQUIRE_FALSE(temperatures);
     REQUIRE(temperatures.error().code == eldoria::core::ErrorCode::out_of_range);
 }
+
+TEST_CASE("Equatorial seasonal temperature uses the arithmetic mean of hemisphere offsets") {
+    const auto geography = make_geography();
+    ClimateConfig configuration{};
+    configuration.equator_row_ppm = 375000U;
+    configuration.pole_temperature_drop_milli = 0U;
+    configuration.elevation_lapse_numerator = 0U;
+    configuration.elevation_lapse_denominator = 1U;
+    configuration.temperature_variation_amplitude_milli = 0U;
+    configuration.seasons[0U].northern_temperature_offset_milli = 1200;
+    configuration.seasons[0U].southern_temperature_offset_milli = -300;
+    REQUIRE(configuration.validate());
+
+    const auto geographic_fields =
+        generate_climate_geographic_fields(geography, configuration);
+    REQUIRE(geographic_fields);
+    REQUIRE(geographic_fields.value().latitude_ppm[8U] == 0);
+
+    auto context = make_context(geography);
+    const auto temperatures = generate_seasonal_temperature_fields(
+        geography, configuration, geographic_fields.value(), context);
+    REQUIRE(temperatures);
+    // 30000 base + (1200 + -300) / 2 = 30450.
+    REQUIRE(temperatures.value()[9U][0U] == 30450);
+}
