@@ -13,6 +13,13 @@ add_library(eldoria_world INTERFACE)
 add_library(eldoria::world ALIAS eldoria_world)
 target_link_libraries(eldoria_world INTERFACE eldoria::core)
 
+add_library(eldoria_ecology src/ecology/species_catalog.cpp
+    src/ecology/ecology_state.cpp)
+add_library(eldoria::ecology ALIAS eldoria_ecology)
+target_link_libraries(eldoria_ecology PUBLIC eldoria::core)
+target_compile_features(eldoria_ecology PUBLIC cxx_std_20)
+set_target_properties(eldoria_ecology PROPERTIES CXX_EXTENSIONS OFF)
+
 add_library(eldoria_generation
     src/generation/generation_graph.cpp
     src/generation/macro_geography.cpp
@@ -20,9 +27,10 @@ add_library(eldoria_generation
     src/generation/climate_precipitation.cpp
     src/generation/biome_classification.cpp
     src/generation/climate_biomes.cpp
+    src/ecology/ecology_generation.cpp
 )
 add_library(eldoria::generation ALIAS eldoria_generation)
-target_link_libraries(eldoria_generation PUBLIC eldoria::world)
+target_link_libraries(eldoria_generation PUBLIC eldoria::world eldoria::ecology)
 target_compile_features(eldoria_generation PUBLIC cxx_std_20)
 set_target_properties(eldoria_generation PROPERTIES CXX_EXTENSIONS OFF)
 

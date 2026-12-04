@@ -1,5 +1,7 @@
 #include "eldoria/ecology/ecology_generation.hpp"
 #include <catch2/catch_test_macros.hpp>
+#include <algorithm>
+#include <cstddef>
 using namespace eldoria::ecology;
 TEST_CASE("Initial ecology generation rejects mismatched climate and geography")
 {
