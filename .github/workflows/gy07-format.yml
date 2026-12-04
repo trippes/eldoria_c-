@@ -28,3 +28,5 @@ jobs:
           git push origin HEAD:feature/ekoloji-ve-canli-sistemleri
 
 # Format diet catalog updates.
+
+# Trigger formatter for daily ecology simulation files.
