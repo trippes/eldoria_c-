@@ -25,3 +25,5 @@ jobs:
           name: gy07-formatted-source
           path: /tmp/gy07-formatted/
           if-no-files-found: error
+
+# Artifact-only formatting retry; no branch write from the job.
