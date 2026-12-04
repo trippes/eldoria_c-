@@ -11,15 +11,17 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <windows.h>
 #include <psapi.h>
+#include <windows.h>
 #else
 #include <sys/resource.h>
 #endif
 
-namespace {
+namespace
+{
 
-struct Profile final {
+struct Profile final
+{
     std::string_view name;
     std::uint32_t columns;
     std::uint32_t rows;
@@ -52,7 +54,8 @@ struct Profile final {
         {"medium", 512U, 256U},
         {"large", 2048U, 1024U}
     };
-    for (const auto& profile : profiles) {
+    for (const auto& profile : profiles)
+    {
         if (profile.name == name)
             return &profile;
     }
@@ -63,13 +66,15 @@ struct Profile final {
 
 int main(int argc, char** argv)
 {
-    if (argc != 3) {
+    if (argc != 3)
+    {
         std::cerr << "Usage: eldoria_climate_biomes_benchmark <small|medium|large> <report-path>\n";
         return 2;
     }
 
     const auto* profile = find_profile(argv[1]);
-    if (profile == nullptr) {
+    if (profile == nullptr)
+    {
         std::cerr << "Unknown climate/biomes benchmark profile\n";
         return 2;
     }
@@ -102,9 +107,9 @@ int main(int argc, char** argv)
     auto geography = eldoria::generation::generate_macro_geography(
         generation, geography_configuration);
     const auto geography_finished = std::chrono::steady_clock::now();
-    if (!geography) {
-        std::cerr << "Macro geography prerequisite failed: "
-                  << geography.error().message << '\n';
+    if (!geography)
+    {
+        std::cerr << "Macro geography prerequisite failed: " << geography.error().message << '\n';
         return 1;
     }
 
@@ -114,7 +119,8 @@ int main(int argc, char** argv)
     eldoria::generation::GenerationContext context{generation};
     const auto input_inserted = context.put_output(
         "macro_geography", std::move(geography.value()));
-    if (!input_inserted) {
+    if (!input_inserted)
+    {
         std::cerr << "Unable to install typed MacroGeography input: "
                   << input_inserted.error().message << '\n';
         return 1;
@@ -125,21 +131,23 @@ int main(int argc, char** argv)
     const auto climate = eldoria::generation::generate_climate_biomes(
         context, geography_configuration, climate_configuration);
     const auto climate_finished = std::chrono::steady_clock::now();
-    if (!climate) {
-        std::cerr << "Climate/biomes benchmark failed: "
-                  << climate.error().message << '\n';
+    if (!climate)
+    {
+        std::cerr << "Climate/biomes benchmark failed: " << climate.error().message << '\n';
         return 1;
     }
 
     const auto calculated_hash = climate.value().calculate_content_hash();
     if (!calculated_hash || calculated_hash.value() != climate.value().content_hash
-        || climate.value().metadata_hash != climate.value().calculate_metadata_hash()) {
+        || climate.value().metadata_hash != climate.value().calculate_metadata_hash())
+    {
         std::cerr << "Climate artifact hash verification failed\n";
         return 1;
     }
 
     std::uint64_t peak_bytes{0U};
-    if (!peak_memory_bytes(peak_bytes)) {
+    if (!peak_memory_bytes(peak_bytes))
+    {
         std::cerr << "Peak process memory measurement is unavailable on this runner\n";
         return 1;
     }
@@ -159,7 +167,8 @@ int main(int argc, char** argv)
         geography_sample_bytes + climate_sample_bytes;
 
     std::ofstream report{argv[2], std::ios::out | std::ios::trunc};
-    if (!report) {
+    if (!report)
+    {
         std::cerr << "Unable to create climate/biomes benchmark report\n";
         return 1;
     }
@@ -182,7 +191,8 @@ int main(int argc, char** argv)
            << "content_hash=" << climate.value().content_hash << '\n'
            << "metadata_hash=" << climate.value().metadata_hash << '\n';
     report.close();
-    if (!report) {
+    if (!report)
+    {
         std::cerr << "Failed while writing climate/biomes benchmark report\n";
         return 1;
     }
