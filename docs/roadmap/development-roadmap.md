@@ -172,21 +172,17 @@ Bilinen sınırlar: Bu aşama kıta/dağ/deniz şekli, iklim, biyom, ekoloji, ye
 
 Kapsam sınırları: kıta AABB zarfları kesin poligon değildir; iklim, biyom, ekoloji, kaynaklar, yerleşimler, hidrodinamik, streaming ve paralel üretim bu aşamada uygulanmamıştır.
 
-## GY-06 — İklim ve biyomlar (MİMARİ PLAN HAZIR — UYGULAMA BEKLİYOR)
+## GY-06 — İklim ve biyomlar (TAMAMLANDI VE KABUL EDİLDİ — 2026-12-04)
 
-**Durum: Mimari kararlar kaydedildi; kod uygulaması henüz başlamadı.** GY-06, tamamlanmış GY-05 Makro Coğrafya artifact'ini girdi olarak kullanır. İklim üretimi deterministik sabit nokta matematiği ve bağımsız sıcaklık/yağış RNG domain'leriyle yürütülür; dört mevsimin ayrı sıcaklık ve yağış alanları üretilir. Yağış modeli deniz nem kaynağı, denize uzaklık, yükselti, mevsimsel hâkim rüzgâr ve yağmur gölgesini kapsar. İlk biyom kataloğu 12 temel kara biyomudur.
+**Durum: TAMAMLANDI.** GY-06, `feature/climate-biomes` dalında GY-05 `MacroGeography` girdisi üzerine uygulandı. Deterministik sabit nokta iklim matematiği, bağımsız sıcaklık/yağış RNG domain'leri, dört mevsimin ayrı alanları, deniz nemi/denize uzaklık/yükselti/mevsimsel hâkim rüzgâr/orografik kaldırma/yağmur gölgesi modeli ve 12 temel biyom kataloğu kabul edilen mimari sözleşmeye uygun biçimde tamamlandı. `ClimateBiomes` sürümlü artifact'i canonical serialization, content hash ve metadata hash ile GenerationGraph/GenerationContext akışına entegre edildi.
+
+**Doğrulama:** Nihai CI run #444 tüm dört yapılandırmada başarılıdır: Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release. Her yapılandırmada 267/267 CTest geçti; `clang-format` ve `clang-tidy` kalite işi de başarılıdır. Üç benchmark profili dört yapılandırmada ölçülmüştür. 2048×1024 profilde tepe süreç belleği yaklaşık 533–556 MiB aralığındadır; süre ve bellek tabloları kabul kaydında yer alır. Kullanıcının fiziksel 4 GiB hedef makinesinde doğrudan benchmark henüz yapılmamıştır.
 
 - [GY-06 Mimari Planı](../architecture/stage-6-climate-biomes-plan.md)
 - [GY-06 Uygulama Talimatları](../architecture/stage-6-climate-biomes-implementation-guide.md)
+- [GY-06 Kabul Kaydı ve benchmark sonuçları](../architecture/stage-6-climate-biomes-acceptance.md)
 - [ADR-0009 — İklim ve Biyom Üretim Sözleşmesi](../decisions/ADR-0009-climate-biome-generation.md)
-
-Kabul:
-- biyom dağılımı sıcaklık, yağış, mevsimsellik, yükselti ve coğrafya girdileriyle tutarlı olmalı,
-- ekvator-kutup, mevsim, yükselti, deniz nemi, hâkim rüzgâr ve yağmur gölgesi kuralları otomatik test edilebilmeli,
-- 12 biyomun eşikleri ve sınıflandırma önceliği deterministik fixture'larla doğrulanmalı,
-- aynı seed/config/girdi/sürüm aynı canonical artifact hash'ini üretmeli; Ubuntu ve Windows sonuçları eşleşmeli,
-- GY-04/GY-05 regresyonları ve dört zorunlu CI yapılandırması başarılı olmalı,
-- yeni dört mevsim alanlarının bellek ve performans maliyeti benchmark ile raporlanmalıdır.
+- [Dört yapılandırma nihai CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47354079996)
 
 ## GY-07 — Ekoloji ve canlı sistemlerinin temeli
 
