@@ -1,0 +1,53 @@
+#include "eldoria/generation/climate_precipitation.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+
+using namespace eldoria::generation;
+
+namespace {
+MacroGeography make_precip_geography(bool sea = true) {
+    MacroGeography g{};
+    g.world_id = eldoria::world::WorldId{1U};
+    g.world_bounds = {{0,0},{8,4}};
+    g.columns=8U; g.rows=4U; g.seed=42U;
+    g.continents={{eldoria::world::ContinentId{1U}, sea ? 31U : 32U,g.world_bounds}};
+    g.samples.resize(32U);
+    for (auto& s:g.samples) {
+        s.landmass_id=1U; s.continent_id=eldoria::world::ContinentId{1U};
+        s.elevation=0; s.landmass_kind=LandmassKind::major;
+        s.drainage_terminal=DrainageTerminal::boundary_outlet; s.basin_id=1U; s.is_land=true;
+    }
+    if(sea) { g.samples[0]=MacroGeographySample{}; g.samples[0].elevation=-1; }
+    return g;
+}
+GenerationContext make_precip_context(const MacroGeography& g) {
+    GenerationConfiguration c{GenerationSeed{g.seed},{g.world_id,g.world_bounds,{1,1}},
+        current_configuration_schema_version,"eldoria.test.precipitation",{1,0,0}};
+    return GenerationContext{c};
+}
+}
+TEST_CASE("Seasonal precipitation is repeatable, sea cells are zero, and bounded") {
+    auto g=make_precip_geography();
+    ClimateConfig c{};
+    c.precipitation_variation_amplitude_milli=0U;
+    for(auto& season:c.seasons) season.prevailing_wind=WindDirection::east;
+    auto geo=generate_climate_geographic_fields(g,c); REQUIRE(geo);
+    auto a=make_precip_context(g); auto b=make_precip_context(g);
+    auto first=generate_seasonal_precipitation_fields(g,c,geo.value(),a);
+    auto second=generate_seasonal_precipitation_fields(g,c,geo.value(),b);
+    REQUIRE(first); REQUIRE(second); REQUIRE(first.value()==second.value());
+    for(std::size_t s=0;s<climate_season_count;++s) {
+        REQUIRE(first.value()[0][s]==0U);
+        REQUIRE(first.value()[1][s]>0U);
+        for(const auto& cell:first.value()) REQUIRE(cell[s]<=c.maximum_precipitation_milli);
+    }
+}
+TEST_CASE("A world without ocean moisture sources produces no precipitation") {
+    auto g=make_precip_geography(false);
+    ClimateConfig c{}; c.precipitation_variation_amplitude_milli=0U;
+    auto geo=generate_climate_geographic_fields(g,c); REQUIRE(geo);
+    auto context=make_precip_context(g);
+    auto result=generate_seasonal_precipitation_fields(g,c,geo.value(),context);
+    REQUIRE(result);
+    for(const auto& cell:result.value()) for(auto p:cell) REQUIRE(p==0U);
+}
