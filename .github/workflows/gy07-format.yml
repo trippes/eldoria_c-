@@ -40,3 +40,5 @@ jobs:
           git push origin HEAD:feature/ekoloji-ve-canli-sistemleri
 
 # Formatting trigger after the ecological generation integration.
+
+# Retry formatting on current branch head after the earlier ref race.
