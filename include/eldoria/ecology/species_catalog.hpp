@@ -57,8 +57,7 @@ struct AnimalSpecies final
 };
 struct SpeciesCatalogConfiguration final
 {
-    std::uint32_t plant_species_count{8U}, animal_species_count{6U},
-        maximum_species_per_kind{256U};
+    std::uint32_t plant_species_count{8U}, animal_species_count{6U}, maximum_species_per_kind{256U};
 };
 struct SpeciesCatalog final
 {

@@ -52,7 +52,8 @@ namespace
 core::Result<void>
 validate_species_catalog_configuration(const SpeciesCatalogConfiguration &configuration)
 {
-    if (configuration.maximum_species_per_kind == 0U || configuration.maximum_species_per_kind > 256U ||
+    if (configuration.maximum_species_per_kind == 0U ||
+        configuration.maximum_species_per_kind > 256U ||
         configuration.plant_species_count > configuration.maximum_species_per_kind ||
         configuration.animal_species_count > configuration.maximum_species_per_kind ||
         configuration.plant_species_count == 0U || configuration.animal_species_count == 0U)
@@ -76,7 +77,10 @@ core::Result<void> validate_species_catalog(const SpeciesCatalog &catalog)
             species.temperature_max_ppm > ecology_scale ||
             species.moisture_min_ppm > species.moisture_max_ppm ||
             species.moisture_max_ppm > ecology_scale ||
-            species.light_preference_ppm > ecology_scale || species.growth_rate_ppm > ecology_scale || species.biomass_capacity == 0U || species.biomass_capacity > 0x00ffffffU || species.spread_rate_ppm > ecology_scale || species.forage_value_ppm > ecology_scale)
+            species.light_preference_ppm > ecology_scale ||
+            species.growth_rate_ppm > ecology_scale || species.biomass_capacity == 0U ||
+            species.biomass_capacity > 0x00ffffffU || species.spread_rate_ppm > ecology_scale ||
+            species.forage_value_ppm > ecology_scale)
             return core::Result<void>::failure(
                 {core::ErrorCode::invalid_state,
                  "Plant species contains invalid identity or normalized ranges"});
@@ -91,7 +95,14 @@ core::Result<void> validate_species_catalog(const SpeciesCatalog &catalog)
         if (!species.id || species.temperature_min_ppm > species.temperature_max_ppm ||
             species.temperature_max_ppm > ecology_scale ||
             species.moisture_min_ppm > species.moisture_max_ppm ||
-            species.moisture_max_ppm > ecology_scale || static_cast<std::uint8_t>(species.trophic_role) > static_cast<std::uint8_t>(TrophicRole::omnivore) || species.food_demand_ppm > ecology_scale || species.reproduction_rate_ppm > ecology_scale || species.mortality_rate_ppm > ecology_scale || species.carrying_need_ppm > ecology_scale || species.spread_rate_ppm > ecology_scale || species.plant_food_species.size() > 256U || species.prey_species.size() > 256U)
+            species.moisture_max_ppm > ecology_scale ||
+            static_cast<std::uint8_t>(species.trophic_role) >
+                static_cast<std::uint8_t>(TrophicRole::omnivore) ||
+            species.food_demand_ppm > ecology_scale ||
+            species.reproduction_rate_ppm > ecology_scale ||
+            species.mortality_rate_ppm > ecology_scale ||
+            species.carrying_need_ppm > ecology_scale || species.spread_rate_ppm > ecology_scale ||
+            species.plant_food_species.size() > 256U || species.prey_species.size() > 256U)
             return core::Result<void>::failure(
                 {core::ErrorCode::invalid_state,
                  "Animal species contains invalid identity or normalized ranges"});

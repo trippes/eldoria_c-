@@ -100,12 +100,17 @@ generate_initial_ecology(const generation::MacroGeography &geography,
         return core::Result<EcologyGenerationArtifact>::failure(cv.error());
     if (geography.world_id != climate.world_id || geography.columns != climate.columns ||
         geography.rows != climate.rows || geography.samples.size() != climate.samples.size() ||
-        geography.seed != climate.seed || geography.world_bounds.min.x != climate.world_bounds.min.x ||
-        geography.world_bounds.min.y != climate.world_bounds.min.y || geography.world_bounds.max.x != climate.world_bounds.max.x ||
-        geography.world_bounds.max.y != climate.world_bounds.max.y || climate.macro_geography_content_hash != geography.content_hash() ||
+        geography.seed != climate.seed ||
+        geography.world_bounds.min.x != climate.world_bounds.min.x ||
+        geography.world_bounds.min.y != climate.world_bounds.min.y ||
+        geography.world_bounds.max.x != climate.world_bounds.max.x ||
+        geography.world_bounds.max.y != climate.world_bounds.max.y ||
+        climate.macro_geography_content_hash != geography.content_hash() ||
         climate.macro_geography_schema_version != geography.schema_version ||
-        climate.macro_geography_configuration_schema_version != geography.macro_configuration_schema_version ||
-        climate.generation_configuration_schema_version != geography.generation_configuration_schema_version)
+        climate.macro_geography_configuration_schema_version !=
+            geography.macro_configuration_schema_version ||
+        climate.generation_configuration_schema_version !=
+            geography.generation_configuration_schema_version)
         return core::Result<EcologyGenerationArtifact>::failure(
             {core::ErrorCode::invalid_argument,
              "Macro geography and climate artifacts do not describe the same world/grid/seed"});
@@ -135,7 +140,8 @@ generate_initial_ecology(const generation::MacroGeography &geography,
     artifact.macro_rows = geography.rows;
     artifact.macro_geography_schema_version = geography.schema_version;
     artifact.macro_configuration_schema_version = geography.macro_configuration_schema_version;
-    artifact.generation_configuration_schema_version = geography.generation_configuration_schema_version;
+    artifact.generation_configuration_schema_version =
+        geography.generation_configuration_schema_version;
     artifact.macro_geography_content_hash = geography.content_hash();
     artifact.macro_geography_metadata_hash = climate.macro_geography_metadata_hash;
     artifact.climate_schema_version = climate.schema_version;
@@ -209,10 +215,18 @@ generate_initial_ecology(const generation::MacroGeography &geography,
     metadata = append(metadata, artifact.ecology_configuration_schema_version);
     metadata = append(metadata, artifact.world_id.value);
     metadata = append(metadata, artifact.world_seed);
-    metadata = append(metadata, static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.min.x)));
-    metadata = append(metadata, static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.min.y)));
-    metadata = append(metadata, static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.max.x)));
-    metadata = append(metadata, static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.max.y)));
+    metadata =
+        append(metadata,
+               static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.min.x)));
+    metadata =
+        append(metadata,
+               static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.min.y)));
+    metadata =
+        append(metadata,
+               static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.max.x)));
+    metadata =
+        append(metadata,
+               static_cast<std::uint64_t>(static_cast<std::int64_t>(artifact.world_bounds.max.y)));
     metadata = append(metadata, artifact.macro_geography_schema_version);
     metadata = append(metadata, artifact.macro_configuration_schema_version);
     metadata = append(metadata, artifact.generation_configuration_schema_version);
