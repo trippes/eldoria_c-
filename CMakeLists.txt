@@ -41,6 +41,7 @@ target_compile_features(eldoria_app PRIVATE cxx_std_20)
 set_target_properties(eldoria_app PROPERTIES CXX_EXTENSIONS OFF)
 
 add_library(eldoria_simulation
+    src/simulation/ecology_simulation.cpp
     src/simulation/simulation_pipeline.cpp
     src/simulation/simulation_runtime.cpp
     src/simulation/time_skip_controller.cpp
@@ -50,7 +51,7 @@ add_library(eldoria_simulation
     src/simulation/persistence/snapshot_participant.cpp
 )
 add_library(eldoria::simulation ALIAS eldoria_simulation)
-target_link_libraries(eldoria_simulation PUBLIC eldoria::core)
+target_link_libraries(eldoria_simulation PUBLIC eldoria::core eldoria::ecology eldoria::generation)
 target_compile_features(eldoria_simulation PUBLIC cxx_std_20)
 target_compile_definitions(eldoria_simulation PUBLIC "ELDORIA_VERSION=\"${PROJECT_VERSION}\"")
 set_target_properties(eldoria_simulation PROPERTIES CXX_EXTENSIONS OFF)

@@ -108,7 +108,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes clang-format clang-tidy
       - name: Check GY-07 formatting
-        run: clang-format --dry-run --Werror src/ecology/species_catalog.cpp src/ecology/ecology_state.cpp src/ecology/ecology_generation.cpp tests/ecology/species_catalog_tests.cpp tests/ecology/ecology_generation_tests.cpp tests/ecology/ecology_state_tests.cpp
+        run: clang-format --dry-run --Werror src/ecology/species_catalog.cpp src/ecology/ecology_state.cpp src/ecology/ecology_generation.cpp tests/ecology/species_catalog_tests.cpp tests/ecology/ecology_generation_tests.cpp tests/ecology/ecology_state_tests.cpp include/eldoria/simulation/ecology_simulation.hpp src/simulation/ecology_simulation.cpp tests/ecology/ecology_simulation_tests.cpp
       - name: Configure compilation database
         run: cmake --preset debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
       - name: Run clang-tidy on GY-06 implementation
@@ -120,4 +120,5 @@ jobs:
             src/generation/climate_biomes.cpp \
             src/ecology/species_catalog.cpp \
             src/ecology/ecology_state.cpp \
-            src/ecology/ecology_generation.cpp
+            src/ecology/ecology_generation.cpp \
+            src/simulation/ecology_simulation.cpp
