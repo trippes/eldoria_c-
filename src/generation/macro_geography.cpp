@@ -18,6 +18,29 @@
 #include <vector>
 
 namespace eldoria::generation {
+core::Result<std::array<std::optional<std::uint64_t>, 4>> macro_sample_neighbors(
+    const MacroGeography& geography, std::uint32_t column, std::uint32_t row)
+{
+    using Neighbors = std::array<std::optional<std::uint64_t>, 4>;
+    if (geography.columns == 0U || geography.rows == 0U
+        || column >= geography.columns || row >= geography.rows)
+        return core::Result<Neighbors>::failure({
+            core::ErrorCode::out_of_range, "Macro sample coordinate is outside the grid"});
+    const auto expected = static_cast<std::uint64_t>(geography.columns)
+        * static_cast<std::uint64_t>(geography.rows);
+    if (geography.samples.size() != expected)
+        return core::Result<Neighbors>::failure({
+            core::ErrorCode::invalid_state, "Macro geography sample storage does not match dimensions"});
+    const auto index = static_cast<std::uint64_t>(row) * geography.columns + column;
+    Neighbors result{};
+    if (row > 0U) result[0] = index - geography.columns;
+    if (column + 1U < geography.columns) result[1] = index + 1U;
+    if (row + 1U < geography.rows) result[2] = index + geography.columns;
+    if (column > 0U) result[3] = index - 1U;
+    return core::Result<Neighbors>::success(result);
+}
+
+
 namespace {
 
 constexpr std::uint64_t fnv_offset = 14695981039346656037ULL;

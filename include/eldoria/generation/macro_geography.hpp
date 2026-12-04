@@ -4,6 +4,8 @@
 #include "eldoria/generation/generation_config.hpp"
 #include "eldoria/world/geography_records.hpp"
 
+#include <array>
+#include <optional>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -77,6 +79,10 @@ struct MacroGeography final {
         std::uint32_t column, std::uint32_t row) const;
     [[nodiscard]] core::Result<void> validate() const;
 };
+
+/// Row-major cardinal neighbors in N,E,S,W order; absent entries are world edges.
+[[nodiscard]] core::Result<std::array<std::optional<std::uint64_t>, 4>> macro_sample_neighbors(
+    const MacroGeography& geography, std::uint32_t column, std::uint32_t row);
 
 [[nodiscard]] core::Result<void> validate_macro_geography_configuration(
     const world::WorldDefinition& world,

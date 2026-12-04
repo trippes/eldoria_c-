@@ -77,8 +77,8 @@ target_compile_definitions(eldoria_time_tests PRIVATE ELDORIA_SOURCE_DIR="${PROJ
 set_target_properties(eldoria_time_tests PROPERTIES CXX_EXTENSIONS OFF)
 catch_discover_tests(eldoria_time_tests)
 
-add_executable(eldoria_ecology_tests ecology/species_catalog_tests.cpp)
-target_link_libraries(eldoria_ecology_tests PRIVATE eldoria::ecology Catch2::Catch2WithMain)
+add_executable(eldoria_ecology_tests ecology/species_catalog_tests.cpp ecology/macro_neighbor_tests.cpp)
+target_link_libraries(eldoria_ecology_tests PRIVATE eldoria::ecology eldoria::generation Catch2::Catch2WithMain)
 target_compile_features(eldoria_ecology_tests PRIVATE cxx_std_20)
 set_target_properties(eldoria_ecology_tests PROPERTIES CXX_EXTENSIONS OFF)
 catch_discover_tests(eldoria_ecology_tests)
