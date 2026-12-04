@@ -1,8 +1,9 @@
 #include "eldoria/generation/climate_biomes.hpp"
+#include "eldoria/generation/macro_geography.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
-using namespace eldoria::generation;\n#include "eldoria/generation/macro_geography.hpp"
+using namespace eldoria::generation;
 
 namespace {
 ClimateBiomes valid_artifact() {
@@ -24,6 +25,27 @@ ClimateBiomes valid_artifact() {
     artifact.samples[1].biome = Biome::none;
     return artifact;
 }
+
+GenerationConfiguration test_generation_configuration() {
+    return {GenerationSeed{0x123456789ABCDEF0ULL},
+        {eldoria::world::WorldId{7U}, {{-128, -64}, {128, 64}}, {16, 8}},
+        current_configuration_schema_version, "eldoria.gy06.tests", {1U, 0U, 0U}};
+}
+
+MacroGeographyConfiguration test_geography_configuration() {
+    MacroGeographyConfiguration configuration{};
+    configuration.columns = 64U;
+    configuration.rows = 32U;
+    configuration.target_land_fraction_ppm = 400000U;
+    configuration.minimum_major_landmasses = 2U;
+    configuration.maximum_major_landmasses = 32U;
+    configuration.minimum_major_landmass_samples = 32U;
+    configuration.minimum_island_samples = 4U;
+    configuration.elevation_amplitude = 10000U;
+    configuration.mountain_threshold_ppm = 700000U;
+    configuration.memory_budget_bytes = 16U * 1024U * 1024U;
+    return configuration;
+}
 } // namespace
 
 TEST_CASE("Climate artifact canonical bytes are stable and exclude stored hashes") {
@@ -33,7 +55,6 @@ TEST_CASE("Climate artifact canonical bytes are stable and exclude stored hashes
     first.metadata_hash = 456U;
     second.content_hash = 999U;
     second.metadata_hash = 888U;
-
     const auto first_bytes = first.canonical_bytes();
     const auto second_bytes = second.canonical_bytes();
     REQUIRE(first_bytes);
@@ -57,4 +78,22 @@ TEST_CASE("Climate artifact canonical serialization rejects invalid samples") {
     auto artifact = valid_artifact();
     artifact.samples[0].biome = Biome::none;
     REQUIRE_FALSE(artifact.canonical_bytes());
+}
+
+TEST_CASE("Climate generation graph assembles a deterministic versioned artifact") {
+    const auto generation = test_generation_configuration();
+    const auto geography_configuration = test_geography_configuration();
+    const auto geography = generate_macro_geography(generation, geography_configuration);
+    REQUIRE(geography);
+    const ClimateConfig climate_configuration{};
+    const auto first = generate_climate_biomes(
+        generation, geography.value(), geography_configuration, climate_configuration);
+    REQUIRE(first);
+    const auto second = generate_climate_biomes(
+        generation, geography.value(), geography_configuration, climate_configuration);
+    REQUIRE(second);
+    REQUIRE(first.value().content_hash == second.value().content_hash);
+    REQUIRE(first.value().metadata_hash == second.value().metadata_hash);
+    REQUIRE(first.value().samples == second.value().samples);
+    REQUIRE(first.value().validate());
 }
