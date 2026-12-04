@@ -135,7 +135,7 @@ jobs:
       - name: Build ecology benchmark
         run: cmake --build --preset release --target eldoria_ecology_benchmark --parallel 2
       - name: Run small, medium and large ecology profiles
-        run: ./build/release/eldoria_ecology_benchmark build/release/ecology-benchmark.csv
+        run: ./build/release/tests/eldoria_ecology_benchmark build/release/ecology-benchmark.csv
       - name: Upload ecology benchmark measurements
         if: always()
         uses: actions/upload-artifact@v4
