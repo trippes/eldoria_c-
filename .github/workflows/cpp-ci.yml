@@ -101,10 +101,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes clang-format clang-tidy
-      - name: Print formatted benchmark for review
-        run: |
-          clang-format tests/generation/climate_biomes_benchmark.cpp > /tmp/climate_biomes_benchmark.formatted.cpp
-          diff -u tests/generation/climate_biomes_benchmark.cpp /tmp/climate_biomes_benchmark.formatted.cpp || true
+      - name: Check GY-06 benchmark formatting
+        run: clang-format --dry-run --Werror tests/generation/climate_biomes_benchmark.cpp
       - name: Configure compilation database
         run: cmake --preset debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
       - name: Run clang-tidy on GY-06 implementation
