@@ -26,3 +26,5 @@ jobs:
           git add include/eldoria/ecology include/eldoria/generation/macro_geography.hpp src/ecology src/generation/macro_geography.cpp tests/ecology
           git commit -m "Apply clang-format to GY-07 changes"
           git push origin HEAD:feature/ekoloji-ve-canli-sistemleri
+
+# Format diet catalog updates.
