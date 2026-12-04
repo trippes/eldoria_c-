@@ -1,9 +1,9 @@
 # Eldoria — Geliştirme Yol Haritası
 
-- Durum: Genel yol haritası; Core Foundation (GY-02), Dünya Zamanı ve Takvim Temeli (GY-02B), Bölgesel Dünya Koordinatları ve Adresleme (GY-03), Prosedürel Üretim Çekirdeği (GY-04) ve Kıtalar ve Büyük Ölçekli Coğrafya (GY-05) tamamlandı.
+- Durum: Genel yol haritası; GY-01, GY-02, GY-02B, GY-03, GY-04, GY-05 ve GY-06 tamamlandı.
 - Sürüm: 0.2
 
-> **Güncel durum notu (2026-12-03):** GY-02B, GY-03, GY-04 ve GY-05 tamamlanmış ve kapatılmıştır. GY-02B'nin kanonik mimari kaydı [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md); GY-03'ün adresleme sözleşmesi [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md) ve [ADR-0007](../decisions/ADR-0007-world-grid-addressing.md); GY-04'ün uygulama kapsamı, kabul kanıtları ve sınırları [Prosedürel Üretim Çekirdeği Uygulama Kaydı](../architecture/procedural-generation-core-implementation.md) içindedir. Aşağıdaki tamamlanmış aşamaların kapsam ve kabul maddeleri tarihsel kayıt niteliğindedir; açık iş listesi değildir.
+> **Güncel durum notu (2026-12-04):** GY-02B, GY-03, GY-04, GY-05 ve GY-06 tamamlanmış ve kapatılmıştır. GY-06'nın iklim/biyom veri modeli, algoritma ve RNG sözleşmeleri [GY-06 Mimari Planı](../architecture/stage-6-climate-biomes-plan.md) ile [ADR-0009](../decisions/ADR-0009-climate-biome-generation.md); uygulama kanıtları [GY-06 Kabul Kaydı](../architecture/stage-6-climate-biomes-acceptance.md) içinde tutulur. GY-02B'nin kanonik mimari kaydı [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md); GY-03'ün adresleme sözleşmesi [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md) ve [ADR-0007](../decisions/ADR-0007-world-grid-addressing.md); GY-04'ün uygulama kapsamı, kabul kanıtları ve sınırları [Prosedürel Üretim Çekirdeği Uygulama Kaydı](../architecture/procedural-generation-core-implementation.md) içindedir. Aşağıdaki tamamlanmış aşamaların kapsam ve kabul maddeleri tarihsel kayıt niteliğindedir; açık iş listesi değildir.
 
 ## Geliştirme ilkeleri
 
@@ -184,7 +184,9 @@ Kapsam sınırları: kıta AABB zarfları kesin poligon değildir; iklim, biyom,
 - [ADR-0009 — İklim ve Biyom Üretim Sözleşmesi](../decisions/ADR-0009-climate-biome-generation.md)
 - [Dört yapılandırma nihai CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47354079996)
 
-## GY-07 — Ekoloji ve canlı sistemlerinin temeli
+## GY-07 — Ekoloji ve canlı sistemlerinin temeli (SIRADAKİ PLANLI AŞAMA)
+
+**Durum: SIRADAKİ AŞAMA.** GY-06 iklim ve biyom üretimi tamamlanıp kabul edilmiştir. GY-07, `ClimateBiomes` artifact'ını habitat ve ekolojik uygunluk girdisi olarak kullanmalı; GY-06'nın deterministik üretim ve artifact sözleşmesini yeniden uygulamamalıdır.
 
 Kapsam:
 - bitki toplulukları,
