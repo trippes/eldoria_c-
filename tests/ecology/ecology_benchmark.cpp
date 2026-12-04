@@ -17,6 +17,7 @@
 #include <sys/resource.h>
 #endif
 using namespace eldoria;
+namespace persistence = simulation::persistence;
 namespace {
 std::uint64_t peak_memory_bytes() noexcept {
 #ifdef _WIN32
