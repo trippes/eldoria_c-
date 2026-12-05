@@ -52,14 +52,16 @@ Small profile (128 × 64) ran and compared 360-day canonical normal stepping wit
 
 ## CI evidence
 
-Baseline measurement and Linux verification run: [GitHub Actions run 47500351802](https://github.com/trippes/eldoria_c-/actions/runs/47500351802), head `dad282b5e12c3704e9384aeb516ce0e171594d3e`.
-Successful jobs at time of record:
+Final full-matrix verification and benchmark evidence: [GitHub Actions run 47500976301](https://github.com/trippes/eldoria_c-/actions/runs/47500976301), head `e9c4537c8cf31a3c1339570951aa1cc0eb93e743`.
+All six jobs passed:
 - Ubuntu Debug — build and automated tests
 - Ubuntu Release — build and automated tests
+- Windows MSYS2 UCRT64 Debug — build and automated tests
+- Windows MSYS2 UCRT64 Release — build and automated tests
 - C++ formatting and static analysis
-- GY-07 Small/Medium/Large Release benchmarks
+- GY-07 Small/Medium/Large Release benchmark execution and artifact upload
 
-The initial Windows attempt exposed the benchmark's missing Windows SDK prerequisite ordering (`windows.h` must precede `psapi.h`); this was corrected and is included in the final CI validation. A separate Windows Debug/Release success is not claimed until the latest complete matrix is green.
+The initial Windows attempt exposed the benchmark's Windows SDK prerequisite ordering (`windows.h` must precede `psapi.h`); the include order was corrected, clang-format validated it, and both Windows configurations subsequently passed.
 
 ## Known limits / review notes
 
