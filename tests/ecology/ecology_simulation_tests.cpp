@@ -251,20 +251,21 @@ TEST_CASE("Ecology daily cadence is identical through a 360-day Runtime time ski
                           {WorldSeason::summer, "Summer", 4U, 6U},
                           {WorldSeason::autumn, "Autumn", 7U, 9U},
                           {WorldSeason::winter, "Winter", 10U, 12U}};
-WorldCalendar calendar{definition, WorldCalendarEpoch{}};
+    WorldCalendar calendar{definition, WorldCalendarEpoch{}};
 
-constexpr std::uint64_t ticks_per_test_day = 60U;
-REQUIRE(register_ecology_daily_system(pipeline, skipped.state, skipped.catalog, skipped.geography,
-                                      skipped.climate, calendar, ticks_per_test_day));
-for (std::uint64_t day = 1U; day <= 360U; ++day)
-    REQUIRE(advance_ecology_day(direct.state, direct.catalog, direct.geography, direct.climate, day,
-                                WorldSeason::spring));
+    constexpr std::uint64_t ticks_per_test_day = 60U;
+    REQUIRE(register_ecology_daily_system(pipeline, skipped.state, skipped.catalog,
+                                          skipped.geography, skipped.climate, calendar,
+                                          ticks_per_test_day));
+    for (std::uint64_t day = 1U; day <= 360U; ++day)
+        REQUIRE(advance_ecology_day(direct.state, direct.catalog, direct.geography, direct.climate,
+                                    day, WorldSeason::spring));
 
-const auto result =
-    controller.execute(TimeSkipRequest{0U, 360U * ticks_per_test_day, "gy07.ecology.360-day"});
-REQUIRE(result.status == TimeSkipStatus::completed);
-CHECK(clock.now() == 360U * ticks_per_test_day);
-CHECK(skipped.state.last_processed_day == 360U);
-CHECK(skipped.state == direct.state);
-CHECK(ecology_state_hash(skipped.state) == ecology_state_hash(direct.state));
+    const auto result =
+        controller.execute(TimeSkipRequest{0U, 360U * ticks_per_test_day, "gy07.ecology.360-day"});
+    REQUIRE(result.status == TimeSkipStatus::completed);
+    CHECK(clock.now() == 360U * ticks_per_test_day);
+    CHECK(skipped.state.last_processed_day == 360U);
+    CHECK(skipped.state == direct.state);
+    CHECK(ecology_state_hash(skipped.state) == ecology_state_hash(direct.state));
 }
