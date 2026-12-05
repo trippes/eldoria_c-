@@ -32,6 +32,8 @@ The ecology update is not a 60-Hz system. It is scheduled on the WorldClock-deri
 | Profiles and baseline metrics | Attached CI artifact `ecology-benchmark.csv`, Small/Medium/Large |
 | Linux and Windows toolchain validation | C++ CI matrix; latest follow-up run linked below when completed |
 
+Additional integration coverage added after the initial CI attempt: a dedicated `TimeSkipController` test runs a 360-day compressed cadence through the actual `SimulationRuntime` time-skip path and compares the canonical ecology state/hash with sequential daily stepping. The calendar fixture uses the repository's validated four-season structure.
+
 ## Resource budget and baseline
 
 GY-07 adopts the contract's **4 GiB target-machine ceiling** as the ecology process peak-RSS budget. Measurements are Linux Release CI, GCC/CMake Release, process peak RSS (including retained macro-geography/climate artifacts and ecology data); this is not a claim about total system-wide memory use. No inherited GY-05/GY-06 threshold was applied.
@@ -57,7 +59,7 @@ Successful jobs at time of record:
 - C++ formatting and static analysis
 - GY-07 Small/Medium/Large Release benchmarks
 
-Windows MSYS2 UCRT64 Debug and Release jobs were still running when this record was first written. Their terminal status is recorded only after they finish; no success is presumed.
+The initial Windows attempt exposed the benchmark's missing Windows SDK prerequisite ordering (`windows.h` must precede `psapi.h`); this was corrected and is included in the final CI validation. A separate Windows Debug/Release success is not claimed until the latest complete matrix is green.
 
 ## Known limits / review notes
 
