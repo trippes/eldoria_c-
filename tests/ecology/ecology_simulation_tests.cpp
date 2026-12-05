@@ -1,4 +1,8 @@
 #include "eldoria/simulation/ecology_simulation.hpp"
+#include "eldoria/simulation/scheduled_event_pipeline.hpp"
+#include "eldoria/simulation/simulation_scheduler.hpp"
+#include "eldoria/simulation/time_skip_controller.hpp"
+#include "eldoria/simulation/world_clock.hpp"
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <numeric>
@@ -224,4 +228,41 @@ TEST_CASE("Runtime daily schedule matches canonical sequential stepping over 360
     }
     CHECK(scheduled.state == direct.state);
     CHECK(ecology_state_hash(scheduled.state) == ecology_state_hash(direct.state));
+}
+
+TEST_CASE("Ecology daily cadence is identical through a 360-day Runtime time skip")
+{
+    Fixture direct;
+    Fixture skipped;
+    WorldClock clock;
+    SimulationScheduler scheduler;
+    EventHandlerRegistry handlers;
+    ScheduledEventPipeline pipeline{scheduler, handlers};
+    SimulationRuntime runtime{clock, pipeline};
+    TimeSkipController controller{runtime, pipeline};
+
+    WorldCalendarDefinition definition{};
+    definition.id = "gy07-runtime-time-skip-calendar";
+    for (unsigned i = 0; i < 12U; ++i)
+        definition.months.push_back({"Month" + std::to_string(i + 1U)});
+    for (unsigned i = 0; i < 30U; ++i)
+        definition.day_names.push_back("Day" + std::to_string(i + 1U)});
+    definition.seasons = {{WorldSeason::spring, "Spring", 1U, 12U}};
+    WorldCalendar calendar{definition, WorldCalendarEpoch{}};
+
+    constexpr std::uint64_t ticks_per_test_day = 60U;
+    REQUIRE(register_ecology_daily_system(pipeline, skipped.state, skipped.catalog,
+                                          skipped.geography, skipped.climate, calendar,
+                                          ticks_per_test_day));
+    for (std::uint64_t day = 1U; day <= 360U; ++day)
+        REQUIRE(advance_ecology_day(direct.state, direct.catalog, direct.geography,
+                                    direct.climate, day, WorldSeason::spring));
+
+    const auto result = controller.execute(
+        TimeSkipRequest{0U, 360U * ticks_per_test_day, "gy07.ecology.360-day"});
+    REQUIRE(result.status == TimeSkipStatus::completed);
+    CHECK(clock.now() == 360U * ticks_per_test_day);
+    CHECK(skipped.state.last_processed_day == 360U);
+    CHECK(skipped.state == direct.state);
+    CHECK(ecology_state_hash(skipped.state) == ecology_state_hash(direct.state));
 }
