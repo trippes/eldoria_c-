@@ -246,9 +246,11 @@ TEST_CASE("Ecology daily cadence is identical through a 360-day Runtime time ski
     for (unsigned i = 0; i < 12U; ++i)
         definition.months.push_back({"Month" + std::to_string(i + 1U)});
     for (unsigned i = 0; i < 30U; ++i)
-        definition.day_names.push_back("Day" + std::to_string(i + 1U)
-});
-definition.seasons = {{WorldSeason::spring, "Spring", 1U, 12U}};
+        definition.day_names.push_back("Day" + std::to_string(i + 1U));
+    definition.seasons = {{WorldSeason::spring, "Spring", 1U, 3U},
+                          {WorldSeason::summer, "Summer", 4U, 6U},
+                          {WorldSeason::autumn, "Autumn", 7U, 9U},
+                          {WorldSeason::winter, "Winter", 10U, 12U}};
 WorldCalendar calendar{definition, WorldCalendarEpoch{}};
 
 constexpr std::uint64_t ticks_per_test_day = 60U;
