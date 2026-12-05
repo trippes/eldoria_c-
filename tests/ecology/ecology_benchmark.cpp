@@ -11,8 +11,8 @@
 #include <utility>
 #include <vector>
 #ifdef _WIN32
-#include <windows.h>
 #include <psapi.h>
+#include <windows.h>
 #else
 #include <sys/resource.h>
 #endif
