@@ -184,34 +184,31 @@ Kapsam sınırları: kıta AABB zarfları kesin poligon değildir; iklim, biyom,
 - [ADR-0009 — İklim ve Biyom Üretim Sözleşmesi](../decisions/ADR-0009-climate-biome-generation.md)
 - [Dört yapılandırma nihai CI doğrulaması](https://github.com/trippes/eldoria_c-/actions/runs/47354079996)
 
-## GY-07 — Ekoloji ve canlı sistemlerinin temeli (SIRADAKİ PLANLI AŞAMA)
+## GY-07 — Ekoloji ve canlı sistemlerinin temeli (TAMAMLANDI VE KABUL EDİLDİ — 2026-12-04)
 
-**Durum: SIRADAKİ AŞAMA.** GY-06 iklim ve biyom üretimi tamamlanıp kabul edilmiştir. GY-07, `ClimateBiomes` artifact'ını habitat ve ekolojik uygunluk girdisi olarak kullanmalı; GY-06'nın deterministik üretim ve artifact sözleşmesini yeniden uygulamamalıdır.
+**Durum: TAMAMLANDI.** Uygulama `feature/ekoloji-ve-canli-sistemleri` dalında kabul edilmiştir. Bitki toplulukları ve hayvan popülasyonları makro çözünürlükte; deterministik tür kataloğu, günlük WorldClock tabanlı ekolojik geçişler, mevsimsel habitat yeniden değerlendirmesi, komşu hücre hareketi ve snapshot/persistence entegrasyonu tamamlandı.
 
-**Onaylanmış kanonik teknik sözleşme:** [GY-07 Ekoloji ve Canlı Sistemleri — Detaylı Teknik Sözleşme](../architecture/stage-7-ecology-living-systems-contract.md). Sözleşme; `community` bitki temsili, `population` hayvan temsili, `macro` çözünürlük, `procedural` tür kataloğu, `adjacent` popülasyon yayılımı ve `hybrid` günlük/mevsimsel güncelleme modelini bağlayıcı hale getirir. Teknik veri modeli, Generation/Simulation sınırı, WorldClock/WorldCalendar entegrasyonu, deterministiklik, performans/bellek, testler ve kabul ölçütleri bu belgede tanımlıdır.
+**Kanıt:** [GY-07 uygulama/kabul kaydı](../architecture/stage-7-ecology-living-systems-implementation-acceptance.md) ve [nihai CI run #47500976301](https://github.com/trippes/eldoria_c-/actions/runs/47500976301). Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release, format/static-analysis ve benchmark işleri başarılıdır. Büyük profilde ölçülen tepe RSS 2.82 GiB; 4 GiB hedef için marjın dar olduğu kabul raporunda kaydedilmiştir.
 
-Kapsam:
-- bitki toplulukları,
-- hayvan popülasyonları,
-- habitat ve yaşam koşulları,
-- basit ekolojik etkileşimler.
-
-Kabul:
-- popülasyonlar zaman adımlarıyla değişebilmeli,
-- temel ekolojik sınırlar ve geçişler test edilmelidir,
-- GY-07 teknik sözleşmesindeki tüm ayrıntılı kabul ölçütleri kanıtlanmalıdır.
+GY-07 kapatılmıştır; aşağıdaki kapsam tarihsel kayıt niteliğindedir, açık iş listesi değildir.
 
 ## GY-08 — Kaynaklar ve doğal döngüler
 
+**Durum: Mimari sözleşme hazırlandı; uygulama henüz başlamadı.** Bağlayıcı tasarım [GY-08 Kaynaklar ve Doğal Döngüler Teknik Sözleşmesi](../architecture/stage-8-natural-resources-cycles-contract.md) içinde tanımlıdır.
+
 Kapsam:
-- doğal kaynak stokları,
-- yenilenme ve tüketim,
-- kaynakların biyom/coğrafya ilişkisi,
-- bölgesel kaynak muhasebesi.
+- doğal kaynak katalogları ve makro örnek başına authoritative stok,
+- coğrafya, iklim/biyom ve ekoloji girdilerine bağlı deterministik başlangıç dağılımı,
+- yenilenebilir/yenilenemez kaynak davranışı,
+- WorldClock günlük sınırlarında yenilenme, tüketim, doğal kayıp ve kapasite muhasebesi,
+- canonical serialization/hash, snapshot devamlılığı, benchmark ve çapraz-platform doğrulama.
 
 Kabul:
-- kaynak miktarları kurallara göre değişmeli,
-- tüketim ve yenilenme dengeleri izlenebilmelidir.
+- stok muhasebesi `end = clamp(start + regeneration - extraction - natural_loss, 0, capacity)` invariantsını sağlamalı,
+- kapasite taşması ve karşılanmayan talep sessizce kaybolmamalı; ledger'da izlenmeli,
+- aynı sürümlü seed/config/upstream artifact'leri aynı canonical sonuç üretmeli,
+- sequential stepping ve runtime/time-skip aynı sonucu vermeli,
+- GY-07'nin 4 GiB hedef bütçesi ve mevcut CI matrisi korunmalıdır.
 
 ## GY-09 — Hibrit simülasyon altyapısı
 
