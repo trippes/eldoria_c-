@@ -14,6 +14,16 @@ GY-08, dünya üzerinde bulunan doğal kaynakların başlangıç dağılımını
 
 Sistem ekonomik üretim zinciri veya oyuncu envanteri değildir. Dünya doğal sermayesinin simülasyon temelidir; sonraki ekonomi/yerleşim sistemleri bu veriyi tüketebilir.
 
+## 1.1 GY-08 kapsam sınırı: doğal kaynaklar ve işlenmiş ürünler
+
+GY-08 yalnızca doğal kaynakların evrensel kataloğunu, dünya/biome/coğrafya ile uyumlu prosedürel dağılımını, başlangıç ve authoritative stoklarını, doğal yenilenme/kayıp süreçlerini ve doğrulanmış doğal kaynak çıkarım muhasebesini kapsar. GY-08 doğal kaynakları işlenmiş ürünlere dönüştüren üretim/imalat sistemi değildir.
+
+- `ResourceCatalog` yalnızca doğada bulunan veya ekolojik/coğrafi sistemlerden doğrudan elde edilen doğal kaynak türlerini tanımlar.
+- Kereste/tahta, demir külçesi, çelik, kumaş, kâğıt, alet, silah, zırh, mobilya ve yapı bileşenleri gibi işlenmiş materyal ve ürünler `ResourceCatalog` kapsamı dışındadır.
+- Cevher eritme, rafinasyon, kesme/işleme, üretim reçeteleri, üretim tesisleri, iş gücü, üretim girdisi-çıktısı ve ürün stokları GY-08'de uygulanmaz.
+- GY-08 yalnızca sonraki üretim/ekonomi sistemlerinin tüketebileceği doğal kaynak miktarı ve çıkarım arayüzünü sağlar. Bu sistemlerin kaynakları ürünlere dönüştürmesi ileri aşamanın sorumluluğudur.
+- İleride işlenmiş ürünler için ayrı bir `ProductCatalog`/`MaterialCatalog` ve üretim-reçete modeli tasarlanabilir; bunlar GY-08'in doğal kaynak kataloğuyla birleştirilmemelidir.
+
 ## 2. Bağlayıcı mimari kararlar
 
 | Alan | Karar |
@@ -40,7 +50,7 @@ Sistem ekonomik üretim zinciri veya oyuncu envanteri değildir. Dünya doğal s
 Yasaklar:
 - Yeni WorldClock, takvim, RNG altyapısı, coğrafya/biom modeli veya genel scheduler oluşturmak.
 - GY-09 LOD/uzak simülasyon yöneticisini uygulamak.
-- GY-10 ekonomi, yerleşim, ticaret, fiyat, işgücü veya üretim zinciri geliştirmek.
+- GY-10 ve sonraki üretim/ekonomi aşamalarına ait yerleşim, ticaret, fiyat, işgücü, işlenmiş ürün kataloğu, üretim reçeteleri, imalat/rafine etme veya üretim zinciri geliştirmek.
 - Renderer, SDL, App veya UI bağımlılığı eklemek.
 - GY-07 EcologyState'i kaynak sistemi içinde yeniden temsil etmek ya da değiştirmek.
 - Kaynak miktarlarını render frame başına güncellemek.
@@ -171,6 +181,9 @@ GY-08'in ilk sürümünde tüketici ekonomi sistemi bulunmadığından, tüketim
 GY-08 kapanışında rapor; commit SHA, CI run URL, test sayıları, benchmark CSV, peak RSS, artifact/hash fixture sonuçları, bilinen sınırlamalar ve tüm kriterler için kanıt bağlantıları içermelidir.
 
 ## 10. Kapsam dışı ve sonraki aşamalar
+
+- Doğal kaynakları işlenmiş materyal veya ürüne dönüştürme (ör. demir cevherinden külçe/çelik; odun kütüğünden kereste/tahta; liften kumaş).
+- ProductCatalog/MaterialCatalog, üretim reçeteleri, üretim tesisleri, iş gücü, üretim kapasitesi, ürün stokları ve imalat muhasebesi. Bunlar ayrı bir ileri üretim aşamasında tasarlanmalıdır.
 
 - GY-09 hibrit simülasyon/LOD, uzak bölge catch-up veya region activation.
 - GY-10 yerleşim ekonomisi, fiyat, ticaret, üretim zinciri ve nüfus talebi.
