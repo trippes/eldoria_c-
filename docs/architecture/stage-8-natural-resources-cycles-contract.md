@@ -70,6 +70,8 @@ Yasaklar:
 
 Her tür en az: kategori, yenilenebilirlik sınıfı, stok birimi (soyut ve tür başına sabit), uygun biyom/habitat kümesi, yükselti/deniz/karasal koşul kısıtları, başlangıç yoğunluğu aralığı, kapasite, yenilenme kuralı/sürümü, doğal kayıp kuralı/sürümü ve geçerli tüketim kanalı tanımlar.
 
+Katalog türlerinin canonical v1.0 listesi ve kategori/erişilebilirlik/yenilenebilirlik/provider notları `docs/architecture/stage-8-universal-resource-catalog-v1.md` belgesinde tutulur. Bu katalog belgesi, sözleşmenin evrensel ve seed-independent katalog ilkesine bağlıdır; provider durumu uygulama/acceptance kanıtı yerine geçmez. Katalog sürümü veya tür semantiği değiştiğinde katalog sürümü ve canonical content hash açıkça güncellenir.
+
 ### 4.2 ResourceDistribution ve dünya adaleti
 
 `ResourceDistribution`, evrensel katalogdan ayrı ve seed-dependent bir generation çıktısıdır; uygunluk, bölgesel yoğunluk, yatak/alan dağılımı ve başlangıç stoklarını içerir. Kaynak türü katalogda tanımlı değilse dağılım üretilemez.
