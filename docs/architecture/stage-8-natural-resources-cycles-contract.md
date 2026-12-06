@@ -1,7 +1,7 @@
 # GY-08 — Kaynaklar ve Doğal Döngüler: Bağlayıcı Teknik Sözleşme
 
 - Aşama: GY-08
-- Durum: Mimari sözleşme — uygulama başlamadan önce onaylanacak
+- Durum: Mimari sözleşme — kullanıcı tarafından onaylandı (2026-12-06)
 - Mimari belge dalı: `docs/foundation`
 - Ön koşullar: GY-04 Generation, GY-05 MacroGeography, GY-06 ClimateBiomes ve GY-07 Ecology kabul edilmiş olmalıdır.
 - Dil/araç: C++20, mevcut CMake, Catch2/CTest ve mevcut CI matrisi.
@@ -19,7 +19,7 @@ Sistem ekonomik üretim zinciri veya oyuncu envanteri değildir. Dünya doğal s
 | Alan | Karar |
 |---|---|
 | Çözünürlük | GY-05 makro örnek kafesi; her kayıt kararlı örnek adresine bağlı |
-| Kaynak modeli | Tür kataloğu + örnek başına stok/kapasite/durum |
+| Kaynak modeli | Seed-independent evrensel katalog + seed-dependent dağılım + örnek başına stok/kapasite/durum |
 | Sayısal temsil | Sabit genişlikli tamsayı/fixed-point; canonical artifact'te floating point yok |
 | Üretim | GenerationGraph üzerinden sürümlü, deterministik başlangıç artifact'i |
 | Simülasyon | WorldClock tabanlı günlük doğal döngü; mevsim etkileri WorldCalendar'dan |
@@ -53,12 +53,22 @@ Yasaklar:
 
 - `ResourceTypeId`: Core StrongId ile uyumlu, türler arası karışmayan güçlü kimlik.
 - `ResourceCatalog`: sürüm, generator kimliği/sürümü, konfigürasyon şeması, kararlı sıralı tür tanımları, canonical content hash ve generation metadata hash taşır.
+- Evrensel kaynak kataloğu her dünya/seed için aynı tanımlı kaynak türlerini içerir. Seed katalog türlerini ekleyemez, silemez, kimliklerini veya tanımlarını değiştiremez; yalnızca `ResourceDistribution` ve stokların dünya bazlı üretimini etkiler. Katalog değişikliği açık katalog sürümü/content hash değişikliğidir.
+- Katalog, kaynakları oyun tasarımı açısından en azından `core/essential`, `progression` ve `rare/strategic` erişilebilirlik sınıflarıyla işaretleyebilir. Bu sınıflandırma seed üretimi sırasında tür kataloğunu değiştirmez.
 - Kimlikler unordered-container iterasyonuna veya yürütme sırasına bağlı üretilemez; çakışmalar açık hata olmalıdır.
 - Tür sayısı, özellik aralıkları ve başlangıç dağılımı konfigürasyonla sınırlanır.
 
 Her tür en az: kategori, yenilenebilirlik sınıfı, stok birimi (soyut ve tür başına sabit), uygun biyom/habitat kümesi, yükselti/deniz/karasal koşul kısıtları, başlangıç yoğunluğu aralığı, kapasite, yenilenme kuralı/sürümü, doğal kayıp kuralı/sürümü ve geçerli tüketim kanalı tanımlar.
 
-### 4.2 ResourceStock
+### 4.2 ResourceDistribution ve dünya adaleti
+
+`ResourceDistribution`, evrensel katalogdan ayrı ve seed-dependent bir generation çıktısıdır; uygunluk, bölgesel yoğunluk, yatak/alan dağılımı ve başlangıç stoklarını içerir. Kaynak türü katalogda tanımlı değilse dağılım üretilemez.
+
+- Core/essential ve ilerleme için zorunlu kaynaklar, her geçerli dünya profili için dünya ölçeğinde minimum erişilebilirlik garantisine sahip olmalıdır. Garanti her makro örnekte bulunmayı veya yüzeyde görünmeyi gerektirmez; dünya genelinde oyun ilerlemesini kilitlemeyecek biçimde erişilebilir rezerv bulunmasını gerektirir.
+- Rare/strategic kaynaklar için dünya çapında minimum bulunabilirlik garantisi yoktur; yokluk veya çok düşük miktar geçerli seed sonucu olabilir.
+- Sayısal minimum rezervler ve erişilebilirlik ölçütleri, dünya profili/ölçekleriyle birlikte açık konfigürasyon ve test fixture'larında tanımlanır; örtük veya seed'e göre değişen kurallar olamaz.
+
+### 4.3 ResourceStock
 
 Her makro örnek ve ResourceTypeId çifti için stok kaydı:
 - örnek adresi,
@@ -71,7 +81,7 @@ Her makro örnek ve ResourceTypeId çifti için stok kaydı:
 
 Miktar ve kapasite negatif olamaz; miktar kapasiteyi aşamaz. Kaynak bulunmayan hücre için açıkça sıfır stok veya kayıt yokluğu politikalarından yalnızca biri artifact sürümünde seçilmeli ve tüm API'lerde tutarlı uygulanmalıdır. Sparse temsil tercih edilir; sıfır kayıtların tüm dünya örnekleri için gereksiz çoğaltılması yasaktır.
 
-### 4.3 Bölgesel muhasebe
+### 4.4 Bölgesel muhasebe
 
 Bölgesel toplamlar, authoritative hücre stoklarından deterministik sırayla türetilen sorgu/rapor değerleridir; ikinci mutable stok otoritesi değildir. Bölgesel sınırlar GY-03/World adresleme kayıtlarından gelmelidir. Bir kaynağın stok kaydı tek bir makro örneğe aittir; bölgeler arası çift sayım yapılmaz.
 
@@ -79,10 +89,10 @@ Bölgesel toplamlar, authoritative hücre stoklarından deterministik sırayla t
 
 Generation aşağıdaki mantıksal aşamaları graph üzerinden yürütür:
 1. Girdi ve config sürüm/doğrulama; WorldBounds ve örnek sayısı kontrolü.
-2. ResourceCatalog deterministik üretimi/validasyonu.
-3. Coğrafya, iklim-biyom ve ekoloji girdilerinden kaynak uygunluk maskesi.
-4. Kaynak alan/yoğunluk sinyalinin sürümlü bağımsız RNG domain'lerinde üretimi.
-5. Kapasite ve başlangıç stoklarının uygun makro örneklere dağıtılması.
+2. Seed-independent ResourceCatalog sürüm/hash doğrulaması (katalog seed ile üretilmez);
+3. Coğrafya, iklim-biyom ve ekoloji girdilerinden kaynak uygunluk maskesi;
+4. Seed'e bağlı ResourceDistribution ve kaynak alan/yoğunluk sinyalinin sürümlü bağımsız RNG domain'lerinde üretimi;
+5. Kapasite ve başlangıç stoklarının uygun makro örneklere dağıtılması; core/progression erişilebilirlik invariantlarının doğrulanması;
 6. Global invariant doğrulama ve artifact assembly.
 
 Her aşama fail-fast Result/Diagnostic kullanır. Büyük ara alanlar typed GenerationContext outputs ile paylaşılır; artifact array'leri aşamalar arasında gereksiz kopyalanmaz. Aynı seed/config/generator sürümü ve aynı dependency artifact hash'leri canonical olarak aynı katalog, stok ve metadata hash'lerini üretmelidir. RNG domain adları ve sürümleri sözleşme/ADR'de sabitlenmeden implementation başlamamalıdır.
