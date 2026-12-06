@@ -1,0 +1,174 @@
+# GY-08 — Kaynaklar ve Doğal Döngüler: Bağlayıcı Teknik Sözleşme
+
+- Aşama: GY-08
+- Durum: Mimari sözleşme — uygulama başlamadan önce onaylanacak
+- Mimari belge dalı: `docs/foundation`
+- Ön koşullar: GY-04 Generation, GY-05 MacroGeography, GY-06 ClimateBiomes ve GY-07 Ecology kabul edilmiş olmalıdır.
+- Dil/araç: C++20, mevcut CMake, Catch2/CTest ve mevcut CI matrisi.
+- Kanonik girdiler: MacroGeography, ClimateBiomes, EcologyState/SpeciesCatalog, GenerationGraph/GenerationContext, WorldClock/WorldCalendar.
+- Bu sözleşme GY-08 davranış ve sınırlarını tanımlar; uygulama dalındaki kabul raporu gerçekleşen kanıtı tutar.
+
+## 1. Amaç
+
+GY-08, dünya üzerinde bulunan doğal kaynakların başlangıç dağılımını ve zaman içindeki stok değişimini deterministik, ölçülebilir ve bölgesel olarak muhasebeleştirilebilir hale getirir. Kaynaklar coğrafya, iklim, biyom ve GY-07 ekolojik durumuyla ilişkilendirilir; yenilenme, tüketim ve doğal kayıp açık kurallarla işlenir.
+
+Sistem ekonomik üretim zinciri veya oyuncu envanteri değildir. Dünya doğal sermayesinin simülasyon temelidir; sonraki ekonomi/yerleşim sistemleri bu veriyi tüketebilir.
+
+## 2. Bağlayıcı mimari kararlar
+
+| Alan | Karar |
+|---|---|
+| Çözünürlük | GY-05 makro örnek kafesi; her kayıt kararlı örnek adresine bağlı |
+| Kaynak modeli | Tür kataloğu + örnek başına stok/kapasite/durum |
+| Sayısal temsil | Sabit genişlikli tamsayı/fixed-point; canonical artifact'te floating point yok |
+| Üretim | GenerationGraph üzerinden sürümlü, deterministik başlangıç artifact'i |
+| Simülasyon | WorldClock tabanlı günlük doğal döngü; mevsim etkileri WorldCalendar'dan |
+| Muhasebe | Her gün için başlangıç stok + yenilenme − tüketim − doğal kayıp = bitiş stok; kapasite taşması ayrı overflow olarak raporlanır |
+| Determinizm | Sabit sıralama, RNG domain ayrımı, aynı sürüm/girdi ile aynı canonical hash |
+| İşlem modeli | Günlük değişiklik staged/transactional; doğrulama geçmeden durum yayınlanmaz |
+| Bütçe | GY-07'nin 4 GiB hedefi korunur; GY-08 ölçülen toplam pipeline tepe RSS bütçeyi aşamaz |
+| Kapsam | Doğal stoklar ve doğal akışlar; ekonomi, fiyat, ticaret ve oyuncu envanteri hariç |
+
+## 3. Modül ve bağımlılık sınırları
+
+- `eldoria::resources` doğal kaynak türleri, stok kayıtları, konfigürasyon, doğrulama, canonical serialization/hash ve kaynak adresleme tiplerinin sahibidir.
+- `eldoria::generation` başlangıç kaynak kataloğunu, dağılımı ve `NaturalResources` artifact'ini üretir.
+- `eldoria::simulation` WorldClock günlük sınırlarında yenilenme, tüketim/harici çekim girdileri ve doğal kayıpları uygulayan geçişi yürütür.
+- World/MacroGeography coğrafi kimlik, sınır ve örnek adresleme otoritesidir.
+- ClimateBiomes ve Ecology yalnızca okunur girdidir; GY-08 bunların verisini kopyalayıp ikinci bir otorite oluşturamaz.
+
+Yasaklar:
+- Yeni WorldClock, takvim, RNG altyapısı, coğrafya/biom modeli veya genel scheduler oluşturmak.
+- GY-09 LOD/uzak simülasyon yöneticisini uygulamak.
+- GY-10 ekonomi, yerleşim, ticaret, fiyat, işgücü veya üretim zinciri geliştirmek.
+- Renderer, SDL, App veya UI bağımlılığı eklemek.
+- GY-07 EcologyState'i kaynak sistemi içinde yeniden temsil etmek ya da değiştirmek.
+- Kaynak miktarlarını render frame başına güncellemek.
+
+## 4. Kavramsal veri modeli
+
+İsimler mevcut kod tabanındaki adlandırma/StrongId kurallarına uyarlanabilir; semantik değiştirilemez.
+
+### 4.1 Kaynak kimliği ve katalog
+
+- `ResourceTypeId`: Core StrongId ile uyumlu, türler arası karışmayan güçlü kimlik.
+- `ResourceCatalog`: sürüm, generator kimliği/sürümü, konfigürasyon şeması, kararlı sıralı tür tanımları, canonical content hash ve generation metadata hash taşır.
+- Kimlikler unordered-container iterasyonuna veya yürütme sırasına bağlı üretilemez; çakışmalar açık hata olmalıdır.
+- Tür sayısı, özellik aralıkları ve başlangıç dağılımı konfigürasyonla sınırlanır.
+
+Her tür en az: kategori, yenilenebilirlik sınıfı, stok birimi (soyut ve tür başına sabit), uygun biyom/habitat kümesi, yükselti/deniz/karasal koşul kısıtları, başlangıç yoğunluğu aralığı, kapasite, yenilenme kuralı/sürümü, doğal kayıp kuralı/sürümü ve geçerli tüketim kanalı tanımlar.
+
+### 4.2 ResourceStock
+
+Her makro örnek ve ResourceTypeId çifti için stok kaydı:
+- örnek adresi,
+- ResourceTypeId,
+- mevcut miktar,
+- azami kapasite,
+- kalite/erişilebilirlik oranı (yalnızca tanımlıysa),
+- durum/yenilenme parametreleri,
+- kayıt şema sürümü.
+
+Miktar ve kapasite negatif olamaz; miktar kapasiteyi aşamaz. Kaynak bulunmayan hücre için açıkça sıfır stok veya kayıt yokluğu politikalarından yalnızca biri artifact sürümünde seçilmeli ve tüm API'lerde tutarlı uygulanmalıdır. Sparse temsil tercih edilir; sıfır kayıtların tüm dünya örnekleri için gereksiz çoğaltılması yasaktır.
+
+### 4.3 Bölgesel muhasebe
+
+Bölgesel toplamlar, authoritative hücre stoklarından deterministik sırayla türetilen sorgu/rapor değerleridir; ikinci mutable stok otoritesi değildir. Bölgesel sınırlar GY-03/World adresleme kayıtlarından gelmelidir. Bir kaynağın stok kaydı tek bir makro örneğe aittir; bölgeler arası çift sayım yapılmaz.
+
+## 5. Başlangıç üretimi (Generation)
+
+Generation aşağıdaki mantıksal aşamaları graph üzerinden yürütür:
+1. Girdi ve config sürüm/doğrulama; WorldBounds ve örnek sayısı kontrolü.
+2. ResourceCatalog deterministik üretimi/validasyonu.
+3. Coğrafya, iklim-biyom ve ekoloji girdilerinden kaynak uygunluk maskesi.
+4. Kaynak alan/yoğunluk sinyalinin sürümlü bağımsız RNG domain'lerinde üretimi.
+5. Kapasite ve başlangıç stoklarının uygun makro örneklere dağıtılması.
+6. Global invariant doğrulama ve artifact assembly.
+
+Her aşama fail-fast Result/Diagnostic kullanır. Büyük ara alanlar typed GenerationContext outputs ile paylaşılır; artifact array'leri aşamalar arasında gereksiz kopyalanmaz. Aynı seed/config/generator sürümü ve aynı dependency artifact hash'leri canonical olarak aynı katalog, stok ve metadata hash'lerini üretmelidir. RNG domain adları ve sürümleri sözleşme/ADR'de sabitlenmeden implementation başlamamalıdır.
+
+Kaynak dağılımı biyom sınıfından tek başına türetilmemelidir: MacroGeography deniz/kara, yükselti ve drenaj/havza alanları; ClimateBiomes mevsimsel koşullar; EcologyState ise bitkisel biyokütle veya uygun canlı kaynakları gibi mevcut canlı durum girdileri olarak kullanılabilir. GY-08 bu upstream artifact'leri değiştirmez.
+
+## 6. Günlük doğal döngü ve stok muhasebesi
+
+Simulation günlük dünya zamanı sınırında çalışır; WorldClock ilerletme yetkisi SimulationRuntime'da kalır. Günlük geçişte:
+1. önceki authoritative stok snapshot'ı okunur,
+2. o gün için yenilenme ve doğal kayıp hesapları sabit sıralı kurallarla belirlenir,
+3. tüketim/çekim girdileri açık, doğrulanmış ve deterministik sırada uygulanır,
+4. stoklar [0, capacity] aralığına sınırlandırılır; clamp/overflow/loss ayrı ledger alanlarında raporlanır,
+5. bütün değişiklikler staged state üzerinde doğrulanır,
+6. canonical state ve ledger atomik olarak yayımlanır.
+
+Kaynak stok denkliği her kaynak türü ve örnek için:
+`end = clamp(start + regeneration - extraction - natural_loss, 0, capacity)`.
+Kapasiteye çarpan yenilenme fazlası kaybolur fakat `capacity_overflow` olarak ölçülür; negatif stok yaratacak tüketim sessizce uygulanmaz. Talep mevcut stoktan büyükse gerçekleşen tüketim stokla sınırlanır, karşılanmayan talep `unfulfilled_demand` olarak kaydedilir. Tüm alanlar overflow-safe aritmetik kullanır.
+
+GY-08'in ilk sürümünde tüketici ekonomi sistemi bulunmadığından, tüketim API'si yalnızca doğrulanmış `ResourceDemand/Extraction` girdileri kabul eden saf geçiş sözleşmesidir. İlerideki ekonomi sistemi bu API'yi çağırabilir; kaynak modülü NPC/yerleşim davranışı üretmez.
+
+### 6.1 Yenilenebilir ve yenilenemez kaynaklar
+
+- Yenilenebilir kaynaklar türün sürümlü kuralına göre günlük/mevsimsel uygunluk, stok boşluğu ve mevcut durumdan yenilenir.
+- Yenilenemez kaynaklar için doğal yenilenme sıfırdır; yalnızca açıkça tanımlanmış doğal kayıp veya tüketim stok azaltabilir.
+- Kaynakların sınıfı ve kuralı katalogda açık olmalıdır; runtime'da örtük kategori tahmini yapılmaz.
+- Mevsim geçişi WorldCalendar'dan türetilir; kaynak sistemi mevsim sayaçları oluşturmaz.
+- Ekolojiye bağlı biyokütle türleri, GY-07'den gelen ilgili aggregate ile çelişen ikinci bir canlı biyokütle otoritesi oluşturmayacak şekilde read-only input/derived projection olarak tanımlanmalıdır.
+
+## 7. Determinizm ve canonical format
+
+- Sabit genişlikli alanlar ve açık endian/byte sırası.
+- Hash'e struct belleği, padding, pointer, unordered container veya platforma bağlı serialization girmez.
+- Kaynak türleri ResourceTypeId'ye; stoklar örnek adresi sonra ResourceTypeId'ye göre sıralanır.
+- RNG alanları katalog üretimi, kaynak dağılımı ve gerekiyorsa doğal döngü alt süreçleri için ayrı domain/version kullanır; günlük geçişin RNG kullanıp kullanmadığı açıkça kaydedilir.
+- Canonical content hash authoritative katalog + başlangıç stok alanını kapsar. Generation metadata hash seed, RNG derivation sürümü, generator/config sürümleri ve upstream artifact hash'lerini kapsar.
+- Simulation snapshot hash'i katalog referansı, gün/tick continuation state, authoritative stoklar ve ledger continuation değerlerini sürümlü sırada kapsar.
+- FNV gibi mevcut proje hash'i yalnızca integrity/regression fingerprint'tir; kriptografik güvenlik iddiası yoktur.
+
+## 8. Performans, bellek ve ölçek
+
+- 4 GiB hedef makine sınırı GY-07 ile uyumlu olarak korunur. Benchmark, GY-05 MacroGeography, GY-06 ClimateBiomes, GY-07 Ecology ve GY-08 Resource artifact'lerinin aynı süreçte tutulduğu pipeline peak RSS/working-set ölçümünü raporlar.
+- En az Small 128×64, Medium 512×256, Large 2048×1024 profilleri çalıştırılır.
+- Her profil generation, canonical encode/decode, günlük geçiş ve mevsimsel yeniden değerlendirme (uygulanıyorsa) sürelerini; artifact byte, sparse/dense kayıt sayısı ve tepe bellek ölçümünü raporlar.
+- Bellek için rastgele bir düşük limit seçilmez; 4 GiB üst sınırı, GY-07 kabul edilen pipeline baseline'ı ve artışın açıklanmış bütçesi üzerinden karar verilir. GY-07 Large 2.82 GiB RSS baseline olduğundan, resource implementation admission/budget yaklaşımıyla kalan marjı kanıtlamalıdır.
+- Fiziksel 4 GiB hedef makinede ölçüm yapılmadıysa bunu açıkça CI proxy olarak belirtir; doğrudan donanım doğrulaması iddia edilmez.
+
+## 9. Test ve kabul kriterleri
+
+### Birim ve invariant
+- tür kimlik ayrımı, invalid/duplicate ID ve catalog version rejection,
+- uygun olmayan deniz/biome/elevation/habitat koşullarında dağılımın reddi veya sıfır stok politikası,
+- sıfır, maksimum kapasite, kapasite taşması, negatif/overflow arithmetic,
+- renewable/non-renewable davranış,
+- demand > stock, extraction ordering, unfulfilled demand,
+- günlük ledger denklemi ve bölgesel toplamların authoritative stock ile eşleşmesi,
+- sparse/dense canonical ordering ve hash fixture,
+- malformed config/artifact/snapshot rejection.
+
+### Determinism/integration
+- aynı seed/config/upstream artifacts => aynı catalog/content/metadata hashes,
+- RNG domain izolasyonu; bir domain tüketiminin diğer alanların çıktısını değiştirmemesi,
+- sequential daily stepping ile SimulationRuntime schedule/time-skip yolunun aynı canonical resource state üretmesi,
+- pause sırasında stokların değişmemesi; offline ilerleme olmaması,
+- GY-05/06/07 artifact ve regresyon testleri bozulmaması,
+- save/restore continuation testleri, yalnızca mevcut persistence entegrasyon yüzeyiyle.
+
+### Platform ve kalite
+- Ubuntu Debug/Release,
+- Windows MSYS2 UCRT64 Debug/Release,
+- CTest, clang-format ve mevcut clang-tidy kalite kontrolleri.
+- Üç benchmark profili, rapor artifact'ları ve kabul raporu.
+- Bütün CI matrisinin son commit'te yeşil olması.
+
+GY-08 kapanışında rapor; commit SHA, CI run URL, test sayıları, benchmark CSV, peak RSS, artifact/hash fixture sonuçları, bilinen sınırlamalar ve tüm kriterler için kanıt bağlantıları içermelidir.
+
+## 10. Kapsam dışı ve sonraki aşamalar
+
+- GY-09 hibrit simülasyon/LOD, uzak bölge catch-up veya region activation.
+- GY-10 yerleşim ekonomisi, fiyat, ticaret, üretim zinciri ve nüfus talebi.
+- GY-11 bireysel NPC/actor, pathfinding ve görev sistemi.
+- Kaynak çıkarma animasyonu, UI, renderer, fiziksel gerçek dünya birimleri veya tam hidrodinamik.
+- Yeni persistence formatı/versiyonlama sistemi; yalnızca mevcut snapshot/persistence sözleşmesine ek katılımcı.
+- Paralel generation/simulation.
+
+## 11. Aşama geçiş ilkesi
+
+Bu sözleşme uygulama öncesi bağlayıcı referanstır. GY-08 kod dalında sözleşmeden sapma görülürse önce kanıtlanır ve mimari dalda karar kaydıyla çözülür; uygulama dalında örtük tasarım değişikliği yapılmaz. GY-08, tüm test/CI/perf ve muhasebe invariants kanıtlanmadan kapatılamaz.
