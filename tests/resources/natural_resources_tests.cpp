@@ -213,7 +213,9 @@ TEST_CASE("Natural resource canonical bytes and chunked snapshot participants ro
     REQUIRE(fresh_water);
     auto water_stock = std::find_if(
         original.stocks.begin(), original.stocks.end(), [&](const auto &stock)
-        { return stock.type == fresh_water->id; });
+        {
+            return stock.type == fresh_water->id;
+        });
     REQUIRE(water_stock != original.stocks.end());
     REQUIRE(resources::apply_resource_daily_cycle(
         original, {{water_stock->sample_index, fresh_water->id, 100U, 25U, 10U}}, 1U));
@@ -310,9 +312,14 @@ TEST_CASE("Daily resource time-skip catch-up is seasonally deterministic")
     const auto deltas_for = [&](std::uint64_t day, simulation::WorldSeason season)
     {
         static_cast<void>(day);
-        const auto regen = season == simulation::WorldSeason::spring ? 100U :
-                   season == simulation::WorldSeason::summer ? 200U :
-                   season == simulation::WorldSeason::autumn ? 75U : 25U;
+        std::uint32_t regen = 25U;
+        switch (season)
+        {
+        case simulation::WorldSeason::spring: regen = 100U; break;
+        case simulation::WorldSeason::summer: regen = 200U; break;
+        case simulation::WorldSeason::autumn: regen = 75U; break;
+        case simulation::WorldSeason::winter: break;
+        }
         return std::vector<resources::ResourceDailyDelta>{{sample, fresh->id, regen, 20, 10}};
     };
     for (std::uint64_t day = 1; day <= 91; ++day)
