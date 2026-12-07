@@ -257,11 +257,13 @@ std::uint64_t resource_catalog_canonical_hash() noexcept
 core::Result<void>
 validate_resource_generation_configuration(const ResourceGenerationConfiguration &c)
 {
-    if (c.schema_version != 1)
+    if (c.schema_version != 2)
         return core::Result<void>::failure(
             {core::ErrorCode::unsupported, "Resource config schema unsupported"});
     if (!c.presence_threshold_ppm || c.presence_threshold_ppm > 1000000 ||
-        c.minimum_potential_ppm > 1000000)
+        c.minimum_potential_ppm > 1000000 || !c.minimum_core_reserve_units ||
+        !c.minimum_progression_reserve_units || !c.minimum_accessible_deposit_count ||
+        c.minimum_accessible_deposit_count > 32U)
         return core::Result<void>::failure(
             {core::ErrorCode::out_of_range, "Resource thresholds must be 1..1000000 ppm"});
     return core::Result<void>::success();
@@ -269,7 +271,7 @@ validate_resource_generation_configuration(const ResourceGenerationConfiguration
 core::Result<void> NaturalResourceWorld::validate() const
 {
     if (schema_version != resource_world_schema_version || catalog_schema_version != 1 || generator_version != 1 ||
-        distribution_config_version != 1)
+        distribution_config_version != 2)
         return core::Result<void>::failure(
             {core::ErrorCode::unsupported, "Resource artifact version unsupported"});
     if (!world_id || !columns || !rows || !presence_threshold_ppm ||
@@ -409,6 +411,7 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
     w.seed = g.seed;
     w.columns = g.columns;
     w.rows = g.rows;
+    w.distribution_config_version = resource_distribution_config_version;
     w.catalog_hash = resource_catalog_canonical_hash();
     w.presence_threshold_ppm = cfg.presence_threshold_ppm;
     w.minimum_potential_ppm = cfg.minimum_potential_ppm;

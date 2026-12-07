@@ -22,7 +22,7 @@ inline constexpr std::uint32_t resource_catalog_schema_version = 1U,
                                resource_world_schema_version = 3U, resource_catalog_major = 1U,
                                resource_catalog_minor = 0U, resource_catalog_patch = 0U,
                                resource_generator_version = 1U,
-                               resource_distribution_config_version = 1U;
+                               resource_distribution_config_version = 2U;
 inline constexpr std::string_view resource_generator_identity = "eldoria.resources.natural-distribution";
 inline constexpr std::string_view resource_rng_domain_prefix = "eldoria.resources.distribution.v1";
 inline constexpr std::string_view resource_generation_output_key =
@@ -107,7 +107,7 @@ struct NaturalResourceWorld final
     std::uint64_t world_id{}, seed{};
     std::uint32_t columns{}, rows{}, catalog_schema_version{1U};
     std::uint64_t catalog_hash{};
-    std::uint32_t generator_version{1U}, distribution_config_version{1U},
+    std::uint32_t generator_version{1U}, distribution_config_version{2U},
         presence_threshold_ppm{180000U}, minimum_potential_ppm{250000U};
     ResourceWorldProfile world_profile{ResourceWorldProfile::custom};
     std::uint64_t minimum_core_reserve_units{1000U}, minimum_progression_reserve_units{500U};
