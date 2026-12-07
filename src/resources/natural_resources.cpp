@@ -208,6 +208,33 @@ std::uint64_t ledger_hash(const ResourceDailyLedger &l) noexcept
 }
 } // namespace
 
+core::Result<std::vector<EcologicalPlantBiomassAggregate>>
+aggregate_ecological_plant_biomass(const ecology::EcologyState &state)
+{
+    const auto valid = ecology::validate_ecology_state(state);
+    if (!valid)
+        return core::Result<std::vector<EcologicalPlantBiomassAggregate>>::failure(valid.error());
+
+    std::vector<EcologicalPlantBiomassAggregate> result;
+    result.reserve(state.plants.size());
+    for (const auto &plant : state.plants)
+    {
+        if (plant.biomass == 0U)
+            continue;
+        if (result.empty() || result.back().sample_index != plant.sample_index)
+        {
+            result.push_back({plant.sample_index, plant.biomass});
+            continue;
+        }
+        auto &aggregate = result.back().biomass_value;
+        if (aggregate > std::numeric_limits<std::uint64_t>::max() - plant.biomass)
+            return core::Result<std::vector<EcologicalPlantBiomassAggregate>>::failure(
+                {core::ErrorCode::overflow, "Ecological plant biomass aggregate overflow"});
+        aggregate += plant.biomass;
+    }
+    return core::Result<std::vector<EcologicalPlantBiomassAggregate>>::success(std::move(result));
+}
+
 const std::vector<ResourceTypeDefinition> &resource_catalog() noexcept
 {
     return defs();
