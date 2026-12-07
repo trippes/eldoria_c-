@@ -94,7 +94,7 @@ std::string chunk_id(std::size_t i)
 }
 struct Manifest
 {
-    std::uint64_t total{}, content_hash{}, metadata_hash{}, catalog_hash{};
+    std::uint64_t total{}, content_hash{}, snapshot_hash{}, metadata_hash{}, catalog_hash{};
     std::uint32_t chunk_bytes{}, chunks{};
 };
 std::vector<std::byte> encode_manifest(const Manifest &m)
@@ -106,6 +106,7 @@ std::vector<std::byte> encode_manifest(const Manifest &m)
     w.u32(m.chunk_bytes);
     w.u32(m.chunks);
     w.u64(m.content_hash);
+    w.u64(m.snapshot_hash);
     w.u64(m.metadata_hash);
     w.u64(m.catalog_hash);
     return std::move(w.v);
@@ -113,12 +114,12 @@ std::vector<std::byte> encode_manifest(const Manifest &m)
 } // namespace
 core::Result<std::vector<std::byte>> NaturalResourceWorld::canonical_bytes() const
 {
-    constexpr std::uint32_t magic = 0x53524745U, format = 1U;
+    constexpr std::uint32_t magic = 0x53524745U, format = 2U;
     constexpr std::size_t max_records = 15000000U;
     auto valid = validate();
     if (!valid)
         return core::Result<std::vector<std::byte>>::failure(valid.error());
-    if (stocks.size() > max_records || canonical_hash != calculate_canonical_hash() ||
+    if (stocks.size() > max_records || snapshot_hash != calculate_snapshot_hash() ||
         metadata_hash != calculate_metadata_hash())
         return core::Result<std::vector<std::byte>>::failure(
             {core::ErrorCode::out_of_range, "Resource serialization bounds/fingerprint invalid"});
@@ -139,6 +140,8 @@ core::Result<std::vector<std::byte>> NaturalResourceWorld::canonical_bytes() con
     w.u64(geography_hash);
     w.u64(climate_hash);
     w.u64(last_processed_day);
+    w.u64(ledger_sequence);
+    w.u64(ledger_chain_hash);
     w.u32(static_cast<std::uint32_t>(stocks.size()));
     for (const auto &s : stocks)
     {
@@ -149,6 +152,7 @@ core::Result<std::vector<std::byte>> NaturalResourceWorld::canonical_bytes() con
         w.u32(s.potential_ppm);
     }
     w.u64(canonical_hash);
+    w.u64(snapshot_hash);
     w.u64(metadata_hash);
     if (w.v.size() > 512U * 1024U * 1024U)
         return core::Result<std::vector<std::byte>>::failure(
@@ -184,6 +188,8 @@ NaturalResourceWorld::from_canonical_bytes(std::span<const std::byte> bytes)
         w.geography_hash = r.u64();
         w.climate_hash = r.u64();
         w.last_processed_day = r.u64();
+        w.ledger_sequence = r.u64();
+        w.ledger_chain_hash = r.u64();
         auto count = r.u32();
         if (count > max_records)
             return core::Result<NaturalResourceWorld>::failure(
@@ -192,6 +198,7 @@ NaturalResourceWorld::from_canonical_bytes(std::span<const std::byte> bytes)
         for (std::uint32_t i = 0; i < count; ++i)
             w.stocks.push_back({r.u32(), ResourceTypeId{r.u64()}, r.u64(), r.u64(), r.u32()});
         w.canonical_hash = r.u64();
+        w.snapshot_hash = r.u64();
         w.metadata_hash = r.u64();
         if (r.p != r.v.size())
             return core::Result<NaturalResourceWorld>::failure(
@@ -199,7 +206,7 @@ NaturalResourceWorld::from_canonical_bytes(std::span<const std::byte> bytes)
         auto valid = w.validate();
         if (!valid)
             return core::Result<NaturalResourceWorld>::failure(valid.error());
-        if (w.canonical_hash != w.calculate_canonical_hash() ||
+        if (w.snapshot_hash != w.calculate_snapshot_hash() ||
             w.metadata_hash != w.calculate_metadata_hash())
             return core::Result<NaturalResourceWorld>::failure(
                 {core::ErrorCode::invalid_state, "Resource artifact fingerprint mismatch"});
@@ -317,6 +324,7 @@ assemble_natural_resource_snapshot(const persistence::RestoredParticipants &rest
         m.chunk_bytes = r.u32();
         m.chunks = r.u32();
         m.content_hash = r.u64();
+        m.snapshot_hash = r.u64();
         m.metadata_hash = r.u64();
         m.catalog_hash = r.u64();
         if (r.p != r.v.size())
@@ -349,7 +357,7 @@ assemble_natural_resource_snapshot(const persistence::RestoredParticipants &rest
         if (!world)
             return world;
         if (world.value().canonical_hash != m.content_hash ||
-            world.value().metadata_hash != m.metadata_hash ||
+            world.value().snapshot_hash != m.snapshot_hash || world.value().metadata_hash != m.metadata_hash ||
             world.value().catalog_hash != m.catalog_hash)
             return core::Result<NaturalResourceWorld>::failure(
                 {core::ErrorCode::invalid_state, "Resource manifest fingerprints mismatch"});

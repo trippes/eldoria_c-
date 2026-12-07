@@ -18,7 +18,7 @@ struct ResourceTypeTag final
 };
 using ResourceTypeId = core::StrongId<ResourceTypeTag>;
 inline constexpr std::uint32_t resource_catalog_schema_version = 1U,
-                               resource_world_schema_version = 1U, resource_catalog_major = 1U,
+                               resource_world_schema_version = 2U, resource_catalog_major = 1U,
                                resource_catalog_minor = 0U, resource_catalog_patch = 0U,
                                resource_generator_version = 1U,
                                resource_distribution_config_version = 1U;
@@ -60,6 +60,14 @@ struct ResourceTypeDefinition final
     ResourceRenewability renewability{};
     ResourceProviderStatus provider{};
     std::uint64_t capacity_units{};
+    std::string_view stock_unit{}, suitability_rule_id{}, renewal_rule_id{}, natural_loss_rule_id{},
+        consumption_channel{};
+    std::uint32_t suitability_rule_version{1U}, renewal_rule_version{1U}, natural_loss_rule_version{1U};
+    std::uint16_t habitat_mask{0x0FFFU};
+    bool requires_mountain{false};
+    std::int32_t minimum_elevation{std::numeric_limits<std::int32_t>::min()};
+    std::int32_t maximum_elevation{std::numeric_limits<std::int32_t>::max()};
+    std::uint32_t base_presence_ppm{180000U}, minimum_density_ppm{10000U}, maximum_density_ppm{500000U};
 };
 [[nodiscard]] const std::vector<ResourceTypeDefinition> &resource_catalog() noexcept;
 [[nodiscard]] const ResourceTypeDefinition *find_resource_type(ResourceTypeId) noexcept;
@@ -81,7 +89,7 @@ struct ResourceStock final
 };
 struct NaturalResourceWorld final
 {
-    std::uint32_t schema_version{1U};
+    std::uint32_t schema_version{resource_world_schema_version};
     std::uint64_t world_id{}, seed{};
     std::uint32_t columns{}, rows{}, catalog_schema_version{1U};
     std::uint64_t catalog_hash{};

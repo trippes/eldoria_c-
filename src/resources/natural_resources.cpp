@@ -120,8 +120,33 @@ const std::vector<ResourceTypeDefinition> &defs()
                 code = 1U;
             if (std::any_of(o.begin(), o.end(), [&](const auto &x) { return x.id.value == code; }))
                 throw std::logic_error("ResourceTypeId canonical-name hash collision");
-            o.push_back({ResourceTypeId{code}, d[i].id, d[i].name, d[i].c, d[i].a, d[i].r, d[i].p,
-                         d[i].cap});
+            ResourceTypeDefinition def{ResourceTypeId{code}, d[i].id, d[i].name, d[i].c, d[i].a, d[i].r, d[i].p, d[i].cap};
+            def.stock_unit = d[i].id.starts_with("BIO_") ? "biomass-unit" :
+                (d[i].id.starts_with("WATER_") || d[i].id == "ENR_OIL" || d[i].id == "ENR_NATURAL_GAS") ? "volume-unit" :
+                d[i].id.starts_with("GEM_") ? "piece-unit" : "mass-unit";
+            def.suitability_rule_id = d[i].id == "WATER_FRESH" ? "hydrology.fresh-water.v1" :
+                d[i].id == "WATER_SALT" ? "hydrology.salt-water.v1" :
+                d[i].id == "MIN_CLAY" ? "geology.basin-clay.v1" :
+                (d[i].id == "MIN_SAND" || d[i].id == "MIN_GRAVEL") ? "geology.alluvial-sand-gravel.v1" :
+                d[i].id == "MIN_OBSIDIAN" ? "geology.mountain-obsidian.v1" :
+                d[i].c == C::biological ? "ecology.provider-gated.v1" : "geology.abstract-land-potential.v1";
+            def.renewal_rule_id = d[i].c == C::biological ? "ecology.authoritative-growth.v1" :
+                d[i].r == R::cyclic_environmental ? "hydrology.daily-cycle.v1" :
+                d[i].r == R::slow_forming_nonrenewable_for_v1 ? "geology.slow-formation.v1" : "none.v1";
+            def.natural_loss_rule_id = d[i].c == C::biological ? "ecology.authoritative-loss.v1" :
+                d[i].id == "WATER_FRESH" ? "hydrology.evaporation-loss.v1" :
+                d[i].id == "WATER_SALT" ? "hydrology.no-depletion-loss.v1" : "none.v1";
+            def.consumption_channel = d[i].c == C::biological ? "gy07-harvest" :
+                d[i].c == C::water ? "hydrological-extraction" :
+                d[i].c == C::construction_mineral ? "mineral-extraction" :
+                d[i].c == C::metal_ore ? "ore-extraction" :
+                d[i].c == C::energy_chemical ? "chemical-extraction" : "strategic-extraction";
+            def.habitat_mask = (d[i].id == "WATER_SALT" || d[i].id == "BIO_MARINE_BIOMASS") ? 0x1000U : 0x0FFFU;
+            def.requires_mountain = d[i].id == "MIN_OBSIDIAN";
+            def.base_presence_ppm = d[i].a == A::core_essential ? 300000U : d[i].a == A::rare_strategic ? 50000U : 180000U;
+            def.minimum_density_ppm = d[i].a == A::core_essential ? 100000U : d[i].a == A::rare_strategic ? 10000U : 50000U;
+            def.maximum_density_ppm = d[i].a == A::core_essential ? 800000U : d[i].a == A::rare_strategic ? 250000U : 500000U;
+            o.push_back(def);
         }
         return o;
     }();
@@ -134,29 +159,26 @@ bool active(const ResourceTypeDefinition &d)
 std::uint32_t potential(const ResourceTypeDefinition &d, const generation::MacroGeographySample &g,
                         const generation::ClimateBiomesSample &c)
 {
-    if (d.canonical_id == "WATER_SALT")
-        return g.is_land ? 0U : 900000U;
-    if (d.canonical_id == "WATER_FRESH")
-        return g.is_land ? (g.basin_id ? 850000U : 450000U) : 0U;
-    if (!g.is_land || !generation::is_land_biome(c.biome))
-        return 0;
+    const auto code = static_cast<std::uint8_t>(c.biome);
+    const std::uint16_t sample_habitat = g.is_land && generation::is_land_biome(c.biome) ?
+        static_cast<std::uint16_t>(1U << (code - 1U)) : (!g.is_land ? 0x1000U : 0U);
+    if ((d.habitat_mask & sample_habitat) == 0U || g.elevation < d.minimum_elevation ||
+        g.elevation > d.maximum_elevation || (d.requires_mountain && !g.is_mountain))
+        return 0U;
+    if (d.suitability_rule_id == "hydrology.salt-water.v1") return 900000U;
+    if (d.suitability_rule_id == "hydrology.fresh-water.v1") return g.basin_id ? 850000U : 450000U;
+    if (!g.is_land) return 0U;
     std::uint64_t rain = 0;
-    for (const auto &s : c.seasons)
-        rain += s.precipitation_milli;
-    auto q =
-        std::min(1000000U,
-                 500000U + static_cast<std::uint32_t>(std::min<std::uint64_t>(250000U, rain / 2U)));
-    if (g.is_mountain)
-        q = std::min(1000000U, q + 120000U);
-    if (g.basin_id)
-        q = std::min(1000000U, q + 50000U);
-    if (d.canonical_id == "MIN_CLAY" && !g.basin_id)
+    for (const auto &season : c.seasons) rain += season.precipitation_milli;
+    auto q = std::min(1000000U, 500000U +
+        static_cast<std::uint32_t>(std::min<std::uint64_t>(250000U, rain / 2U)));
+    if (g.is_mountain) q = std::min(1000000U, q + 120000U);
+    if (g.basin_id) q = std::min(1000000U, q + 50000U);
+    if (d.suitability_rule_id == "geology.basin-clay.v1" && !g.basin_id)
         q = q > 150000U ? q - 150000U : 0U;
-    if ((d.canonical_id == "MIN_SAND" || d.canonical_id == "MIN_GRAVEL") &&
+    if (d.suitability_rule_id == "geology.alluvial-sand-gravel.v1" &&
         g.downstream_sample_index == generation::no_downstream_sample)
         q = q > 150000U ? q - 150000U : 0U;
-    if (d.canonical_id == "MIN_OBSIDIAN" && !g.is_mountain)
-        q = 0U;
     return q;
 }
 bool guarantee(const ResourceTypeDefinition &d)
@@ -221,6 +243,12 @@ std::uint64_t resource_catalog_canonical_hash() noexcept
         b(h, static_cast<std::uint8_t>(d.access_class));
         b(h, static_cast<std::uint8_t>(d.renewability));
         b(h, static_cast<std::uint8_t>(d.provider));
+        str(h, d.stock_unit); str(h, d.suitability_rule_id); le(h, d.suitability_rule_version);
+        str(h, d.renewal_rule_id); le(h, d.renewal_rule_version);
+        str(h, d.natural_loss_rule_id); le(h, d.natural_loss_rule_version);
+        str(h, d.consumption_channel); le(h, d.habitat_mask); b(h, d.requires_mountain ? 1U : 0U);
+        le(h, static_cast<std::uint32_t>(d.minimum_elevation)); le(h, static_cast<std::uint32_t>(d.maximum_elevation));
+        le(h, d.base_presence_ppm); le(h, d.minimum_density_ppm); le(h, d.maximum_density_ppm);
         le(h, d.capacity_units);
     }
     return h;
@@ -239,14 +267,15 @@ validate_resource_generation_configuration(const ResourceGenerationConfiguration
 }
 core::Result<void> NaturalResourceWorld::validate() const
 {
-    if (schema_version != 1 || catalog_schema_version != 1 || generator_version != 1 ||
+    if (schema_version != resource_world_schema_version || catalog_schema_version != 1 || generator_version != 1 ||
         distribution_config_version != 1)
         return core::Result<void>::failure(
             {core::ErrorCode::unsupported, "Resource artifact version unsupported"});
     if (!world_id || !columns || !rows || !presence_threshold_ppm ||
         presence_threshold_ppm > 1000000 || minimum_potential_ppm > 1000000 ||
-        catalog_hash != resource_catalog_canonical_hash() ||
-        (metadata_hash && metadata_hash != calculate_metadata_hash()))
+        catalog_hash != resource_catalog_canonical_hash() || !canonical_hash || !snapshot_hash ||
+        !ledger_chain_hash || ledger_sequence != last_processed_day ||
+        metadata_hash != calculate_metadata_hash() || snapshot_hash != calculate_snapshot_hash())
         return core::Result<void>::failure(
             {core::ErrorCode::invalid_argument,
              "Resource world identity/catalog/config fingerprint invalid"});
@@ -271,7 +300,7 @@ core::Result<void> NaturalResourceWorld::validate() const
         prev = s;
         first = false;
     }
-    if (canonical_hash && canonical_hash != calculate_canonical_hash())
+    if (last_processed_day == 0U && canonical_hash != calculate_canonical_hash())
         return core::Result<void>::failure(
             {core::ErrorCode::invalid_state, "Resource hash mismatch"});
     return core::Result<void>::success();
@@ -284,7 +313,6 @@ std::uint64_t NaturalResourceWorld::calculate_canonical_hash() const noexcept
     le(h, catalog_hash);
     le(h, columns);
     le(h, rows);
-    le(h, last_processed_day);
     le(h, static_cast<std::uint32_t>(stocks.size()));
     for (const auto &s : stocks)
     {
@@ -296,17 +324,22 @@ std::uint64_t NaturalResourceWorld::calculate_canonical_hash() const noexcept
     }
     return h;
 }
+std::uint64_t NaturalResourceWorld::calculate_snapshot_hash() const noexcept
+{
+    auto h = F;
+    le(h, world_id); le(h, seed); le(h, catalog_hash); le(h, canonical_hash); le(h, metadata_hash);
+    le(h, last_processed_day); le(h, ledger_sequence); le(h, ledger_chain_hash);
+    le(h, static_cast<std::uint32_t>(stocks.size()));
+    for (const auto &s : stocks) { le(h, s.sample_index); le(h, s.type.value); le(h, s.amount_units); le(h, s.capacity_units); le(h, s.potential_ppm); }
+    return h;
+}
 std::uint64_t NaturalResourceWorld::calculate_metadata_hash() const noexcept
 {
     auto h = F;
-    le(h, world_id);
-    le(h, seed);
-    le(h, generator_version);
-    le(h, distribution_config_version);
-    le(h, presence_threshold_ppm);
-    le(h, minimum_potential_ppm);
-    le(h, geography_hash);
-    le(h, climate_hash);
+    le(h, world_id); le(h, seed); le(h, generator_version); le(h, distribution_config_version);
+    le(h, presence_threshold_ppm); le(h, minimum_potential_ppm);
+    str(h, resource_generator_identity); str(h, resource_rng_domain_prefix);
+    le(h, geography_hash); le(h, climate_hash);
     return h;
 }
 core::Result<NaturalResourceWorld>
@@ -345,7 +378,7 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
         if (!active(d))
             continue;
         auto rr =
-            ctx.create_rng("eldoria.resources.distribution.v1/" + std::string(d.canonical_id));
+            ctx.create_rng(std::string{resource_rng_domain_prefix} + "/" + std::string(d.canonical_id));
         if (!rr)
             return core::Result<NaturalResourceWorld>::failure(rr.error());
         auto rng = rr.value();
@@ -357,11 +390,14 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
             if (p < cfg.minimum_potential_ppm)
                 continue;
             eligible.push_back(i);
-            auto threshold = static_cast<std::uint32_t>(
-                static_cast<std::uint64_t>(cfg.presence_threshold_ppm) * p / 1000000U);
+            const auto scaled_presence = std::min<std::uint64_t>(
+                1000000U, static_cast<std::uint64_t>(d.base_presence_ppm) * cfg.presence_threshold_ppm / 180000U);
+            auto threshold = static_cast<std::uint32_t>(scaled_presence * p / 1000000U);
             if (rng.bounded(1000000U) < threshold)
             {
-                auto amount = 1ULL + rng.bounded(static_cast<std::uint32_t>(d.capacity_units));
+                const auto density = d.minimum_density_ppm +
+                    rng.bounded(d.maximum_density_ppm - d.minimum_density_ppm + 1U);
+                auto amount = std::max<std::uint64_t>(1U, d.capacity_units * density / 1000000U);
                 w.stocks.push_back(
                     {static_cast<std::uint32_t>(i), d.id, amount, d.capacity_units, p});
                 if (present == g.samples.size())
@@ -375,7 +411,9 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
                     {core::ErrorCode::invalid_state,
                      "No eligible sample for guaranteed source " + std::string(d.canonical_id)});
             auto i = eligible[rng.bounded(static_cast<std::uint32_t>(eligible.size()))];
-            w.stocks.push_back({static_cast<std::uint32_t>(i), d.id, 1, d.capacity_units,
+            const auto amount = std::max<std::uint64_t>(
+                1U, d.capacity_units * d.minimum_density_ppm / 1000000U);
+            w.stocks.push_back({static_cast<std::uint32_t>(i), d.id, amount, d.capacity_units,
                                 potential(d, g.samples[i], c.samples[i])});
         }
     }
@@ -387,6 +425,8 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
               });
     w.canonical_hash = w.calculate_canonical_hash();
     w.metadata_hash = w.calculate_metadata_hash();
+    w.ledger_chain_hash = F;
+    w.snapshot_hash = w.calculate_snapshot_hash();
     auto v = w.validate();
     if (!v)
         return core::Result<NaturalResourceWorld>::failure(v.error());
@@ -402,7 +442,7 @@ apply_resource_daily_cycle(NaturalResourceWorld &w, const std::vector<ResourceDa
     auto v = w.validate();
     if (!v)
         return core::Result<ResourceDailyLedger>::failure(v.error());
-    if (day && (w.last_processed_day == UINT64_MAX || day != w.last_processed_day + 1))
+    if (!day || w.last_processed_day == UINT64_MAX || day != w.last_processed_day + 1))
         return core::Result<ResourceDailyLedger>::failure(
             {core::ErrorCode::invalid_state, "Daily cycle must advance exactly one world day"});
     auto ds = deltas;
@@ -448,13 +488,16 @@ apply_resource_daily_cycle(NaturalResourceWorld &w, const std::vector<ResourceDa
         l.entries.push_back({d.sample_index, d.type, start, regen, overflow,
                              d.requested_extraction_units, ex, un, loss, end});
     }
-    if (day)
-        staged.last_processed_day = day;
-    staged.canonical_hash = staged.calculate_canonical_hash();
+    staged.last_processed_day = day;
+    staged.ledger_sequence = day;
+    l.canonical_hash = ledger_hash(l);
+    auto chain = F;
+    le(chain, staged.ledger_chain_hash); le(chain, day); le(chain, l.canonical_hash);
+    staged.ledger_chain_hash = chain;
+    staged.snapshot_hash = staged.calculate_snapshot_hash();
     auto sv = staged.validate();
     if (!sv)
         return core::Result<ResourceDailyLedger>::failure(sv.error());
-    l.canonical_hash = ledger_hash(l);
     w = std::move(staged);
     return core::Result<ResourceDailyLedger>::success(std::move(l));
 }

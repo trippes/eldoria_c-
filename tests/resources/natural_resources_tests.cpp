@@ -110,6 +110,7 @@ TEST_CASE("Daily ledger accounts capacity overflow and unmet demand with transac
     REQUIRE(wi != w.stocks.end());
     auto s = *wi;
     auto before = w.canonical_hash;
+    auto snapshot_before = w.snapshot_hash;
     auto l = resources::apply_resource_daily_cycle(
         w, {{s.sample_index, s.type, s.capacity_units, s.capacity_units + 100, 100}}, 1);
     REQUIRE(l);
@@ -119,7 +120,8 @@ TEST_CASE("Daily ledger accounts capacity overflow and unmet demand with transac
     REQUIRE(e.unfulfilled_demand_units == 100);
     REQUIRE(e.end_units == 0);
     REQUIRE(w.last_processed_day == 1);
-    REQUIRE(w.canonical_hash != before);
+    REQUIRE(w.canonical_hash == before);
+    REQUIRE(w.snapshot_hash != snapshot_before);
     REQUIRE(w.validate());
     auto snap = w;
     REQUIRE_FALSE(resources::apply_resource_daily_cycle(
@@ -183,6 +185,7 @@ TEST_CASE("Natural resource canonical bytes and chunked snapshot participants ro
     REQUIRE(decoded);
     REQUIRE(decoded.value().canonical_hash == original.canonical_hash);
     REQUIRE(decoded.value().metadata_hash == original.metadata_hash);
+    REQUIRE(decoded.value().snapshot_hash == original.snapshot_hash);
     REQUIRE(decoded.value().stocks == original.stocks);
     auto participants = resources::create_natural_resource_snapshot_participants(original, 8192);
     REQUIRE(participants.size() > 2);
