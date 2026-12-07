@@ -63,24 +63,6 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }} --parallel 2
       - name: Run automated tests
         run: ctest --preset ${{ matrix.preset }}
-      - name: Print GY-06 benchmark measurements
-        run: ctest --preset ${{ matrix.preset }} --verbose -R "Climate biomes benchmark"
-      - name: Upload macro geography benchmark reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: macro-geography-${{ runner.os }}-${{ matrix.preset }}
-          path: |
-            build/${{ matrix.preset }}/macro-geography-*.txt
-            build/${{ matrix.preset }}/tests/macro-geography-seed-corpus.txt
-          if-no-files-found: warn
-      - name: Upload climate and biome benchmark reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: climate-biomes-${{ runner.os }}-${{ matrix.preset }}
-          path: build/${{ matrix.preset }}/climate-biomes-*.txt
-          if-no-files-found: warn
   build-and-test-windows:
     name: ${{ matrix.preset }} / Windows (MSYS2 UCRT64)
     runs-on: windows-latest
@@ -110,24 +92,6 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }} --parallel 2
       - name: Run automated tests
         run: ctest --preset ${{ matrix.preset }}
-      - name: Print GY-06 benchmark measurements
-        run: ctest --preset ${{ matrix.preset }} --verbose -R "Climate biomes benchmark"
-      - name: Upload macro geography benchmark reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: macro-geography-${{ runner.os }}-${{ matrix.preset }}
-          path: |
-            build/${{ matrix.preset }}/macro-geography-*.txt
-            build/${{ matrix.preset }}/tests/macro-geography-seed-corpus.txt
-          if-no-files-found: warn
-      - name: Upload climate and biome benchmark reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: climate-biomes-${{ runner.os }}-${{ matrix.preset }}
-          path: build/${{ matrix.preset }}/climate-biomes-*.txt
-          if-no-files-found: warn
   cpp-quality:
     name: C++ formatting and static analysis
     runs-on: ubuntu-latest
