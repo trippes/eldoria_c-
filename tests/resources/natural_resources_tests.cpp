@@ -365,8 +365,10 @@ TEST_CASE("GY-08 exposes plant biomass only as a read-only aggregate of authorit
     const auto aggregate = resources::aggregate_ecological_plant_biomass(state);
     REQUIRE(aggregate);
     REQUIRE(aggregate.value().size() == 2U);
-    REQUIRE(aggregate.value()[0] == resources::EcologicalPlantBiomassAggregate{0U, 200U});
-    REQUIRE(aggregate.value()[1] == resources::EcologicalPlantBiomassAggregate{1U, 50U});
+    REQUIRE(aggregate.value()[0].sample_index == 0U);
+    REQUIRE(aggregate.value()[0].biomass_value == 200U);
+    REQUIRE(aggregate.value()[1].sample_index == 1U);
+    REQUIRE(aggregate.value()[1].biomass_value == 50U);
     REQUIRE(state == original);
 }
 
