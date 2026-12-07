@@ -117,6 +117,7 @@ endif()
 
 add_executable(eldoria_resource_tests resources/natural_resources_tests.cpp)
 target_link_libraries(eldoria_resource_tests PRIVATE eldoria::resources Catch2::Catch2WithMain)
+target_compile_definitions(eldoria_resource_tests PRIVATE ELDORIA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_compile_features(eldoria_resource_tests PRIVATE cxx_std_20)
 set_target_properties(eldoria_resource_tests PROPERTIES CXX_EXTENSIONS OFF)
 catch_discover_tests(eldoria_resource_tests)
