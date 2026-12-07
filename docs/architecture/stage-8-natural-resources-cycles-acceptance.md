@@ -1,4 +1,4 @@
-# GY-08 — Kaynaklar ve Doğal Döngüler Kabul ve Kapanış Kanıt Kaydı
+# GY-08 — Kaynaklar ve Doğal Döngüler: Uygulama ve Kabul Kanıt Kaydı
 
 Bu belge GY-08'in **uygulama ve kabul kanıt kaydıdır**. Gerçekleşen kapsamı, commit/test/CI kanıtlarını ve açık kalite/performance kapılarını korur. Aşamanın kullanıcı kararıyla şimdilik kapatılması ve GY-09'a devri ayrı [GY-08 Kapanış Raporu](stage-8-natural-resources-cycles-closure-report.md) içinde tutulur. Bu belgenin mimari dalda bulunması uygulama dalındaki kodun taşındığı veya değiştirildiği anlamına gelmez.
 
