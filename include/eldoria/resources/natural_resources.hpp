@@ -19,7 +19,7 @@ struct ResourceTypeTag final
 };
 using ResourceTypeId = core::StrongId<ResourceTypeTag>;
 inline constexpr std::uint32_t resource_catalog_schema_version = 1U,
-                               resource_world_schema_version = 2U, resource_catalog_major = 1U,
+                               resource_world_schema_version = 3U, resource_catalog_major = 1U,
                                resource_catalog_minor = 0U, resource_catalog_patch = 0U,
                                resource_generator_version = 1U,
                                resource_distribution_config_version = 1U;
@@ -76,10 +76,21 @@ struct ResourceTypeDefinition final
 [[nodiscard]] const ResourceTypeDefinition *find_resource_type(ResourceTypeId) noexcept;
 [[nodiscard]] const ResourceTypeDefinition *find_resource_type(std::string_view) noexcept;
 [[nodiscard]] std::uint64_t resource_catalog_canonical_hash() noexcept;
+enum class ResourceWorldProfile : std::uint8_t
+{
+    automatic,
+    small_128x64,
+    medium_512x256,
+    large_2048x1024,
+    custom
+};
 struct ResourceGenerationConfiguration final
 {
-    std::uint32_t schema_version{1U}, presence_threshold_ppm{180000U},
+    std::uint32_t schema_version{2U}, presence_threshold_ppm{180000U},
         minimum_potential_ppm{250000U};
+    ResourceWorldProfile profile{ResourceWorldProfile::automatic};
+    std::uint64_t minimum_core_reserve_units{1000U}, minimum_progression_reserve_units{500U};
+    std::uint32_t minimum_accessible_deposit_count{1U};
 };
 struct ResourceStock final
 {

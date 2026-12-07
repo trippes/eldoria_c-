@@ -275,7 +275,8 @@ core::Result<void> NaturalResourceWorld::validate() const
     if (!world_id || !columns || !rows || !presence_threshold_ppm ||
         presence_threshold_ppm > 1000000 || minimum_potential_ppm > 1000000 ||
         catalog_hash != resource_catalog_canonical_hash() || !canonical_hash || !snapshot_hash ||
-        !ledger_chain_hash || ledger_sequence != last_processed_day ||
+        !ledger_chain_hash || ledger_sequence != last_processed_day || !minimum_core_reserve_units ||
+        !minimum_progression_reserve_units || !minimum_accessible_deposit_count ||
         metadata_hash != calculate_metadata_hash() || snapshot_hash != calculate_snapshot_hash())
         return core::Result<void>::failure(
             {core::ErrorCode::invalid_argument,
@@ -364,7 +365,42 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
         return core::Result<NaturalResourceWorld>::failure(
             {core::ErrorCode::invalid_state,
              "Upstream geography/climate world, seed and grid mismatch"});
+    auto resolved_profile = cfg.profile;
+    auto core_reserve = cfg.minimum_core_reserve_units;
+    auto progression_reserve = cfg.minimum_progression_reserve_units;
+    const auto set_profile = [&](ResourceWorldProfile profile, std::uint64_t core, std::uint64_t progression) {
+        resolved_profile = profile; core_reserve = core; progression_reserve = progression;
+    };
+    if (cfg.profile == ResourceWorldProfile::automatic)
+    {
+        if (g.columns == 128U && g.rows == 64U) set_profile(ResourceWorldProfile::small_128x64, 10000U, 5000U);
+        else if (g.columns == 512U && g.rows == 256U) set_profile(ResourceWorldProfile::medium_512x256, 50000U, 25000U);
+        else if (g.columns == 2048U && g.rows == 1024U) set_profile(ResourceWorldProfile::large_2048x1024, 250000U, 125000U);
+        else set_profile(ResourceWorldProfile::custom, cfg.minimum_core_reserve_units, cfg.minimum_progression_reserve_units);
+    }
+    else if (cfg.profile == ResourceWorldProfile::small_128x64)
+    {
+        if (g.columns != 128U || g.rows != 64U) return core::Result<NaturalResourceWorld>::failure({core::ErrorCode::invalid_argument, "Small resource profile dimensions mismatch"});
+        set_profile(cfg.profile, 10000U, 5000U);
+    }
+    else if (cfg.profile == ResourceWorldProfile::medium_512x256)
+    {
+        if (g.columns != 512U || g.rows != 256U) return core::Result<NaturalResourceWorld>::failure({core::ErrorCode::invalid_argument, "Medium resource profile dimensions mismatch"});
+        set_profile(cfg.profile, 50000U, 25000U);
+    }
+    else if (cfg.profile == ResourceWorldProfile::large_2048x1024)
+    {
+        if (g.columns != 2048U || g.rows != 1024U) return core::Result<NaturalResourceWorld>::failure({core::ErrorCode::invalid_argument, "Large resource profile dimensions mismatch"});
+        set_profile(cfg.profile, 250000U, 125000U);
+    }
+    else if (cfg.profile != ResourceWorldProfile::custom)
+        return core::Result<NaturalResourceWorld>::failure({core::ErrorCode::invalid_argument, "Unknown resource world profile"});
+
     NaturalResourceWorld w{};
+    w.world_profile = resolved_profile;
+    w.minimum_core_reserve_units = core_reserve;
+    w.minimum_progression_reserve_units = progression_reserve;
+    w.minimum_accessible_deposit_count = cfg.minimum_accessible_deposit_count;
     w.world_id = g.world_id.value;
     w.seed = g.seed;
     w.columns = g.columns;
@@ -430,17 +466,50 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
                 }
             }
             const auto &eligible = eligible_by_landmass.at(selected_landmass);
-            const bool already_present = std::any_of(
-                w.stocks.begin(), w.stocks.end(), [&](const auto &stock) {
-                    return stock.type == d.id && g.samples[stock.sample_index].landmass_id == selected_landmass;
-                });
-            if (!already_present)
+            const auto required_units = d.access_class == A::core_essential ?
+                w.minimum_core_reserve_units : w.minimum_progression_reserve_units;
+            std::uint64_t accessible_units = 0U;
+            std::uint32_t accessible_deposits = 0U;
+            for (const auto &stock : w.stocks)
+                if (stock.type == d.id && g.samples[stock.sample_index].landmass_id == selected_landmass)
+                {
+                    accessible_units += stock.amount_units;
+                    ++accessible_deposits;
+                }
+            for (auto &stock : w.stocks)
+                if (stock.type == d.id && g.samples[stock.sample_index].landmass_id == selected_landmass &&
+                    accessible_units < required_units && stock.amount_units < stock.capacity_units)
+                {
+                    const auto increase = std::min(required_units - accessible_units,
+                                                  stock.capacity_units - stock.amount_units);
+                    stock.amount_units += increase;
+                    accessible_units += increase;
+                }
+            std::vector<std::size_t> candidates;
+            for (auto sample : eligible)
+                if (std::none_of(w.stocks.begin(), w.stocks.end(), [&](const auto &stock) {
+                        return stock.type == d.id && stock.sample_index == sample;
+                    }))
+                    candidates.push_back(sample);
+            while (accessible_units < required_units ||
+                   accessible_deposits < w.minimum_accessible_deposit_count)
             {
-                auto sample = eligible[rng.bounded(static_cast<std::uint32_t>(eligible.size()))];
-                const auto amount = std::max<std::uint64_t>(
+                if (candidates.empty())
+                    return core::Result<NaturalResourceWorld>::failure(
+                        {core::ErrorCode::invalid_state, "Accessible reserve minimum cannot be satisfied for " +
+                         std::string(d.canonical_id)});
+                const auto chosen = rng.bounded(static_cast<std::uint32_t>(candidates.size()));
+                const auto sample = candidates[chosen];
+                candidates[chosen] = candidates.back();
+                candidates.pop_back();
+                const auto minimum_density = std::max<std::uint64_t>(
                     1U, d.capacity_units * d.minimum_density_ppm / 1000000U);
+                const auto remaining = required_units > accessible_units ? required_units - accessible_units : 0U;
+                const auto amount = std::min(d.capacity_units, std::max(minimum_density, remaining));
                 w.stocks.push_back({static_cast<std::uint32_t>(sample), d.id, amount, d.capacity_units,
                                     potential(d, g.samples[sample], c.samples[sample])});
+                accessible_units += amount;
+                ++accessible_deposits;
             }
         }
     }
