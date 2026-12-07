@@ -22,8 +22,9 @@ generation::GenerationConfiguration cfg(std::uint64_t seed)
 }
 simulation::WorldCalendarDefinition standard_calendar()
 {
-    const auto path = std::filesystem::path{ELDORIA_SOURCE_DIR} /
-                      "content/calendars/eldoria.standard.v1.calendar";
+    const auto path =
+        std::filesystem::path{ELDORIA_SOURCE_DIR} /
+        "content/calendars/eldoria.standard.v1.calendar";
     std::ifstream input{path};
     if (!input)
         throw std::runtime_error{"Could not open standard Eldoria calendar"};
@@ -210,9 +211,9 @@ TEST_CASE("Natural resource canonical bytes and chunked snapshot participants ro
     auto original = make(context);
     const auto *fresh_water = resources::find_resource_type("WATER_FRESH");
     REQUIRE(fresh_water);
-    auto water_stock = std::find_if(original.stocks.begin(), original.stocks.end(),
-                                    [&](const auto &stock)
-                                    { return stock.type == fresh_water->id; });
+    auto water_stock = std::find_if(
+        original.stocks.begin(), original.stocks.end(), [&](const auto &stock)
+        { return stock.type == fresh_water->id; });
     REQUIRE(water_stock != original.stocks.end());
     REQUIRE(resources::apply_resource_daily_cycle(
         original, {{water_stock->sample_index, fresh_water->id, 100U, 25U, 10U}}, 1U));
@@ -291,8 +292,7 @@ TEST_CASE("Natural resources is a GenerationGraph stage with explicit upstream d
     REQUIRE(
         context.output<resources::NaturalResourceWorld>(resources::resource_generation_output_key));
 }
-TEST_CASE(
-    "Daily resource callback catches up skipped days with seasonal calendar deterministically")
+TEST_CASE("Daily resource time-skip catch-up is seasonally deterministic")
 {
     generation::GenerationContext sequential_context{cfg(4243)};
     generation::GenerationContext skipped_context{cfg(4243)};
@@ -311,8 +311,8 @@ TEST_CASE(
     {
         static_cast<void>(day);
         const auto regen = season == simulation::WorldSeason::spring ? 100U :
-                           season == simulation::WorldSeason::summer  ? 200U :
-                           season == simulation::WorldSeason::autumn  ? 75U : 25U;
+                   season == simulation::WorldSeason::summer ? 200U :
+                   season == simulation::WorldSeason::autumn ? 75U : 25U;
         return std::vector<resources::ResourceDailyDelta>{{sample, fresh->id, regen, 20, 10}};
     };
     for (std::uint64_t day = 1; day <= 91; ++day)
