@@ -395,7 +395,8 @@ TEST_CASE("Daily resource time-skip catch-up is seasonally deterministic")
     REQUIRE(sequential.ledger_chain_hash == skipped.ledger_chain_hash);
 }
 
-TEST_CASE("GY-08 exposes plant biomass only as a read-only aggregate of authoritative GY-07 state")
+TEST_CASE(
+    "GY-08 exposes plant biomass only as a read-only aggregate of authoritative GY-07 state")
 {
     ecology::EcologyState state{};
     state.macro_columns = 2U;
@@ -453,17 +454,19 @@ TEST_CASE("WorldSession save/load preserves natural resource continuation")
 
     simulation::persistence::SnapshotParticipantRegistry registry;
     resources::register_natural_resource_snapshot_factories(registry);
-    const auto participants = resources::create_natural_resource_snapshot_participants(world, 8192U);
+    const auto participants =
+        resources::create_natural_resource_snapshot_participants(world, 8192U);
     save.participants = registry.capture(participants);
 
     const auto encoded = simulation::persistence::encode(save);
     const auto decoded = simulation::persistence::decode(encoded);
-    auto session = simulation::persistence::WorldSession::restore(
-        std::move(definition), decoded, {}, {}, nullptr, registry);
+    auto session = simulation::persistence::WorldSession::restore(std::move(definition), decoded, {},
+                                                                  {}, nullptr, registry);
 
     const auto resumed_save = session->snapshot();
     const auto restored_participants = registry.restore(resumed_save.participants);
-    const auto resumed_world = resources::assemble_natural_resource_snapshot(restored_participants);
+    const auto resumed_world =
+        resources::assemble_natural_resource_snapshot(restored_participants);
     REQUIRE(resumed_world);
     REQUIRE(resumed_world.value().world_id == world.world_id);
     REQUIRE(resumed_world.value().canonical_hash == world.canonical_hash);
@@ -474,19 +477,19 @@ TEST_CASE("WorldSession save/load preserves natural resource continuation")
     REQUIRE(resumed_world.value().stocks == world.stocks);
 }
 
-
-TEST_CASE("Built-in natural cycles derive deterministic seasonal water changes and bind to the pipeline")
+TEST_CASE(
+    "Built-in natural cycles derive deterministic seasonal water changes and bind to the pipeline")
 {
     generation::GenerationContext context{cfg(9208U)};
     const auto macro_config = mc();
     auto geography = generation::generate_macro_geography(context.configuration(), macro_config);
     REQUIRE(geography);
     REQUIRE(context.put_output("macro_geography", geography.value()));
-    auto climate = generation::generate_climate_biomes(
-        context, macro_config, generation::ClimateConfig{});
+    auto climate = generation::generate_climate_biomes(context, macro_config,
+                                                        generation::ClimateConfig{});
     REQUIRE(climate);
-    auto world = resources::generate_natural_resources(
-        context, geography.value(), climate.value());
+    auto world = resources::generate_natural_resources(context, geography.value(),
+                                                        climate.value());
     REQUIRE(world);
 
     const auto spring = resources::calculate_resource_daily_deltas(
@@ -505,15 +508,15 @@ TEST_CASE("Built-in natural cycles derive deterministic seasonal water changes a
         REQUIRE(spring.value()[i].natural_loss_units == repeated.value()[i].natural_loss_units);
         const auto *definition = resources::find_resource_type(spring.value()[i].type);
         REQUIRE(definition);
-        REQUIRE(definition->canonical_id == "WATER_FRESH" ||
-                definition->canonical_id == "WATER_SALT");
-        const auto stock = std::find_if(
-            world.value().stocks.begin(), world.value().stocks.end(),
-            [&](const auto &entry)
-            {
-                return entry.sample_index == spring.value()[i].sample_index &&
-                       entry.type == spring.value()[i].type;
-            });
+        REQUIRE((definition->canonical_id == "WATER_FRESH" ||
+                 definition->canonical_id == "WATER_SALT"));
+        const auto stock = std::find_if(world.value().stocks.begin(), world.value().stocks.end(),
+                                        [&](const auto &entry)
+                                        {
+                                            return entry.sample_index ==
+                                                       spring.value()[i].sample_index &&
+                                                   entry.type == spring.value()[i].type;
+                                        });
         REQUIRE(stock != world.value().stocks.end());
         if (definition->canonical_id == "WATER_SALT")
         {
@@ -530,9 +533,8 @@ TEST_CASE("Built-in natural cycles derive deterministic seasonal water changes a
                 regional.precipitation_milli / generation::maximum_precipitation_milli;
             const auto regeneration_rate =
                 precipitation_factor * (1000000U - regional.aridity_ppm) / 1000000U;
-            const auto loss_rate =
-                resources::resource_fresh_water_natural_loss_rate_ppm *
-                regional.aridity_ppm / 1000000U;
+            const auto loss_rate = resources::resource_fresh_water_natural_loss_rate_ppm *
+                                   regional.aridity_ppm / 1000000U;
             REQUIRE(spring.value()[i].regeneration_units ==
                     stock->capacity_units * regeneration_rate / 1000000U);
             REQUIRE(spring.value()[i].natural_loss_units ==
@@ -549,8 +551,8 @@ TEST_CASE("Built-in natural cycles derive deterministic seasonal water changes a
     simulation::WorldCalendar calendar{calendar_definition, {}};
     simulation::SimulationPipeline pipeline;
     REQUIRE(resources::register_resource_daily_system(
-        pipeline, world.value(), calendar, calendar_definition.ticks_per_day(),
-        geography.value(), climate.value()));
+        pipeline, world.value(), calendar, calendar_definition.ticks_per_day(), geography.value(),
+        climate.value()));
     const auto ticks = calendar_definition.ticks_per_day();
     const auto first_day = pipeline.execute_tick(
         {ticks - 1U, ticks, simulation::SimulationStep{1U}});
