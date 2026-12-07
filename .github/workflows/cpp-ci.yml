@@ -11,6 +11,8 @@ on:
       - 'docs/**'
       - '**/*.md'
       - 'README.md'
+      - '.github/workflows/cpp-ci.yml'
+      - 'tests/ecology/ecology_benchmark.cpp'
   pull_request:
     branches:
       - feature/world-time-core
@@ -22,6 +24,8 @@ on:
       - 'docs/**'
       - '**/*.md'
       - 'README.md'
+      - '.github/workflows/cpp-ci.yml'
+      - 'tests/ecology/ecology_benchmark.cpp'
   workflow_dispatch:
     inputs:
       profile:
