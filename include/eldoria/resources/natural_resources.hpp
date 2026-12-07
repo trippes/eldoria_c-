@@ -97,9 +97,9 @@ struct NaturalResourceWorld final
     std::uint64_t catalog_hash{};
     std::uint32_t generator_version{1U}, distribution_config_version{1U},
         presence_threshold_ppm{180000U}, minimum_potential_ppm{250000U};
-    std::uint64_t geography_hash{}, climate_hash{}, last_processed_day{};
+    std::uint64_t geography_hash{}, climate_hash{}, last_processed_day{}, ledger_sequence{}, ledger_chain_hash{};
     std::vector<ResourceStock> stocks;
-    std::uint64_t canonical_hash{}, metadata_hash{};
+    std::uint64_t canonical_hash{}, snapshot_hash{}, metadata_hash{};
     [[nodiscard]] core::Result<void> validate() const;
     [[nodiscard]] std::uint64_t calculate_canonical_hash() const noexcept;
     [[nodiscard]] std::uint64_t calculate_metadata_hash() const noexcept;
