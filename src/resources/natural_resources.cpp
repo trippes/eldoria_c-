@@ -520,15 +520,19 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
                     ++accessible_deposits;
                 }
             }
-            for (auto &stock : w.stocks)
-                if (stock.type == d.id && g.samples[stock.sample_index].landmass_id == selected_landmass &&
-                    accessible_units < required_units && stock.amount_units < stock.capacity_units)
+            for (std::size_t stock_index = resource_stock_begin;
+                 stock_index < w.stocks.size() && accessible_units < required_units; ++stock_index)
+            {
+                auto &stock = w.stocks[stock_index];
+                if (g.samples[stock.sample_index].landmass_id == selected_landmass &&
+                    stock.amount_units < stock.capacity_units)
                 {
                     const auto increase = std::min(required_units - accessible_units,
-                                                  stock.capacity_units - stock.amount_units);
+                                                    stock.capacity_units - stock.amount_units);
                     stock.amount_units += increase;
                     accessible_units += increase;
                 }
+            }
             std::vector<std::size_t> candidates;
             for (auto sample : eligible)
                 if (has_stock[sample] == 0U)
