@@ -102,6 +102,7 @@ struct NaturalResourceWorld final
     std::uint64_t canonical_hash{}, snapshot_hash{}, metadata_hash{};
     [[nodiscard]] core::Result<void> validate() const;
     [[nodiscard]] std::uint64_t calculate_canonical_hash() const noexcept;
+    [[nodiscard]] std::uint64_t calculate_snapshot_hash() const noexcept;
     [[nodiscard]] std::uint64_t calculate_metadata_hash() const noexcept;
     [[nodiscard]] core::Result<std::vector<std::byte>> canonical_bytes() const;
     [[nodiscard]] static core::Result<NaturalResourceWorld>
