@@ -2,16 +2,16 @@
 #include "eldoria/resources/natural_resources.hpp"
 #include "eldoria/resources/natural_resources_persistence.hpp"
 #include "eldoria/simulation/ecology_simulation.hpp"
-#include "eldoria/simulation/world_calendar.hpp"
 #include "eldoria/simulation/persistence/ecology_snapshot_participant.hpp"
+#include "eldoria/simulation/world_calendar.hpp"
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <string>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 #ifdef _WIN32
@@ -109,14 +109,16 @@ generation::MacroGeographyConfiguration make_macro(std::uint32_t columns, std::u
 }
 simulation::WorldCalendarDefinition standard_calendar()
 {
-    const auto path = std::filesystem::path{ELDORIA_SOURCE_DIR} / "content/calendars/eldoria.standard.v1.calendar";
+    const auto path =
+        std::filesystem::path{ELDORIA_SOURCE_DIR} / "content/calendars/eldoria.standard.v1.calendar";
     std::ifstream input{path};
-    if (!input) throw std::runtime_error("Cannot open standard calendar for resource benchmark");
+    if (!input)
+        throw std::runtime_error("Cannot open standard calendar for resource benchmark");
     return simulation::load_world_calendar_definition(input);
 }
-std::vector<resources::ResourceDailyDelta> resource_deltas(const resources::NaturalResourceWorld &world,
-                                                            std::size_t limit,
-                                                            simulation::WorldSeason season)
+std::vector<resources::ResourceDailyDelta>
+resource_deltas(const resources::NaturalResourceWorld &world, std::size_t limit,
+                simulation::WorldSeason season)
 {
     const auto count = std::min(limit, world.stocks.size());
     std::vector<resources::ResourceDailyDelta> deltas;
@@ -185,11 +187,13 @@ bool run_profile(const Profile &profile, Report &report)
         [&]
         {
             auto result = resource_stage.execute(context);
-            if (!result) throw std::runtime_error(result.error().message);
+            if (!result)
+                throw std::runtime_error(result.error().message);
         });
     auto resource_ref = context.output<resources::NaturalResourceWorld>(
         resources::resource_generation_output_key);
-    if (!resource_ref) throw std::runtime_error(resource_ref.error().message);
+    if (!resource_ref)
+        throw std::runtime_error(resource_ref.error().message);
     const auto &resource_world = resource_ref.value().get();
     report.resource_row(profile.name, "natural_resource_generation", resource_generation_ms, 0U,
                         resource_world.stocks.size());
@@ -198,7 +202,8 @@ bool run_profile(const Profile &profile, Report &report)
         [&]
         {
             auto bytes = resource_world.canonical_bytes();
-            if (!bytes) throw std::runtime_error(bytes.error().message);
+            if (!bytes)
+                throw std::runtime_error(bytes.error().message);
             canonical_bytes = bytes.value().size();
             auto decoded = resources::NaturalResourceWorld::from_canonical_bytes(bytes.value());
             if (!decoded || decoded.value().snapshot_hash != resource_world.snapshot_hash ||
@@ -218,7 +223,8 @@ bool run_profile(const Profile &profile, Report &report)
             resource_participants =
                 resources::create_natural_resource_snapshot_participants(resource_world);
             resource_saved = resource_registry.capture(resource_participants);
-            for (const auto &part : resource_saved) resource_save_bytes += part.payload.size();
+            for (const auto &part : resource_saved)
+                resource_save_bytes += part.payload.size();
             resource_participants.clear();
             resource_participants.shrink_to_fit();
         });
@@ -243,7 +249,8 @@ bool run_profile(const Profile &profile, Report &report)
         [&]
         {
             auto result = resources::apply_resource_daily_cycle(daily_resource_world, daily_deltas, 1U);
-            if (!result) throw std::runtime_error(result.error().message);
+            if (!result)
+                throw std::runtime_error(result.error().message);
         });
     report.resource_row(profile.name, "resource_daily_transition_up_to_100k", resource_daily_ms,
                         daily_deltas.size() * sizeof(resources::ResourceDailyDelta),
@@ -351,23 +358,27 @@ bool run_profile(const Profile &profile, Report &report)
                 return core::Result<std::vector<resources::ResourceDailyDelta>>::success(
                     resource_deltas(resource_world, 1000U, season));
             });
-        if (!registered) throw std::runtime_error(registered.error().message);
+        if (!registered)
+            throw std::runtime_error(registered.error().message);
         const auto resource_skip_ms = measure(
             [&]
             {
                 const auto target = 360U * ticks_per_day;
                 auto result = resource_pipeline.execute_tick(
                     {target - 1U, target, simulation::SimulationStep{1U}});
-                if (!result.succeeded()) throw std::runtime_error(result.message);
+                if (!result.succeeded())
+                    throw std::runtime_error(result.message);
             });
         if (resource_normal.stocks != resource_skipped.stocks ||
             resource_normal.snapshot_hash != resource_skipped.snapshot_hash ||
             resource_normal.ledger_chain_hash != resource_skipped.ledger_chain_hash)
             throw std::runtime_error("GY-08 360-day sequential/time-skip state mismatch");
         report.resource_row(profile.name, "resource_360_day_sequential", resource_normal_ms,
-                            1000U * sizeof(resources::ResourceDailyDelta), resource_normal.stocks.size());
+                            1000U * sizeof(resources::ResourceDailyDelta),
+                            resource_normal.stocks.size());
         report.resource_row(profile.name, "resource_360_day_time_skip", resource_skip_ms,
-                            1000U * sizeof(resources::ResourceDailyDelta), resource_skipped.stocks.size());
+                            1000U * sizeof(resources::ResourceDailyDelta),
+                            resource_skipped.stocks.size());
 
     }
     return true;
@@ -383,9 +394,11 @@ int main(int argc, char **argv)
             {"small", 128U, 64U}, {"medium", 512U, 256U}, {"large", 2048U, 1024U}};
         for (const auto &profile : profiles)
         {
-            if (!run_profile(profile, report)) return 2;
+            if (!run_profile(profile, report))
+                return 2;
             if (peak_memory_bytes() > 4ULL * 1024ULL * 1024ULL * 1024ULL)
-                throw std::runtime_error("World simulation benchmark exceeded 4 GiB peak RSS budget");
+                throw std::runtime_error(
+                    "World simulation benchmark exceeded 4 GiB peak RSS budget");
         }
         std::cout << "Ecology benchmark report: " << output << " peak RSS=" << peak_memory_bytes()
                   << " bytes\n";

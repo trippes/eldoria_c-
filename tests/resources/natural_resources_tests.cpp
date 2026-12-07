@@ -1,14 +1,14 @@
 #include "eldoria/generation/climate_config.hpp"
 #include "eldoria/generation/generation_context.hpp"
 #include "eldoria/generation/generation_graph.hpp"
-#include "eldoria/simulation/world_calendar.hpp"
-#include <fstream>
-#include <stdexcept>
 #include "eldoria/resources/natural_resources.hpp"
 #include "eldoria/resources/natural_resources_persistence.hpp"
+#include "eldoria/simulation/world_calendar.hpp"
 #include <algorithm>
 #include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <fstream>
+#include <stdexcept>
 using namespace eldoria;
 namespace
 {
@@ -22,9 +22,10 @@ generation::GenerationConfiguration cfg(std::uint64_t seed)
 }
 simulation::WorldCalendarDefinition standard_calendar()
 {
-    const std::string path = std::string{ELDORIA_SOURCE_DIR} + "/content/calendars/eldoria.standard.v1.calendar";
+    const auto path = std::filesystem::path{ELDORIA_SOURCE_DIR} / "content/calendars/eldoria.standard.v1.calendar";
     std::ifstream input{path};
-    if (!input) throw std::runtime_error{"Could not open standard Eldoria calendar: " + path};
+    if (!input)
+        throw std::runtime_error{"Could not open standard Eldoria calendar"};
     return simulation::load_world_calendar_definition(input);
 }
 
@@ -303,9 +304,9 @@ TEST_CASE("Daily resource callback catches up skipped days with seasonal calenda
     const auto deltas_for = [&](std::uint64_t day, simulation::WorldSeason season)
     {
         static_cast<void>(day);
-        const auto regen = season == simulation::WorldSeason::spring ? 100U :
-                           season == simulation::WorldSeason::summer ? 200U :
-                           season == simulation::WorldSeason::autumn ? 75U : 25U;
+        const auto regen = season == simulation::WorldSeason::spring   ? 100U :
+                           season == simulation::WorldSeason::summer    ? 200U :
+                           season == simulation::WorldSeason::autumn    ? 75U  : 25U;
         return std::vector<resources::ResourceDailyDelta>{{sample, fresh->id, regen, 20, 10}};
     };
     for (std::uint64_t day = 1; day <= 91; ++day)
