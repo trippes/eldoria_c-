@@ -184,6 +184,9 @@ bool run_profile(const Profile &profile, Report &report)
         });
     report.row(profile.name, "initial_distribution", initial_ms, 0U, &artifact.state);
     resources::NaturalResourcesGenerationStage resource_stage;
+    std::cerr << "[benchmark] " << profile.name
+              << " starting natural_resource_generation samples=" << g.samples.size()
+              << " active_resource_types=34\\n";
     const auto resource_generation_ms = measure(
         [&]
         {
@@ -191,6 +194,9 @@ bool run_profile(const Profile &profile, Report &report)
             if (!result)
                 throw std::runtime_error(result.error().message);
         });
+    std::cerr << "[benchmark] " << profile.name
+              << " completed natural_resource_generation elapsed_ms="
+              << resource_generation_ms << '\\n';
     auto resource_ref =
         context.output<resources::NaturalResourceWorld>(resources::resource_generation_output_key);
     if (!resource_ref)
@@ -393,17 +399,32 @@ int main(int argc, char **argv)
     try
     {
         const std::filesystem::path output = argc > 1 ? argv[1] : "ecology-benchmark.csv";
-        Report report(output);
+        const std::string selected_profile = argc > 2 ? argv[2] : "all";
         const std::vector<Profile> profiles{
             {"small", 128U, 64U}, {"medium", 512U, 256U}, {"large", 2048U, 1024U}};
+        if (selected_profile != "all" && selected_profile != "small" &&
+            selected_profile != "medium" && selected_profile != "large")
+            throw std::invalid_argument("Profile must be small, medium, large or all");
+
+        Report report(output);
+        bool selected_any = false;
         for (const auto &profile : profiles)
         {
+            if (selected_profile != "all" && selected_profile != profile.name)
+                continue;
+            selected_any = true;
+            std::cerr << "[benchmark] starting profile=" << profile.name << " grid="
+                      << profile.columns << "x" << profile.rows << '\n';
             if (!run_profile(profile, report))
                 return 2;
             if (peak_memory_bytes() > 4ULL * 1024ULL * 1024ULL * 1024ULL)
                 throw std::runtime_error(
                     "World simulation benchmark exceeded 4 GiB peak RSS budget");
+            std::cerr << "[benchmark] completed profile=" << profile.name
+                      << " peak_rss_bytes=" << peak_memory_bytes() << '\n';
         }
+        if (!selected_any)
+            throw std::runtime_error("No benchmark profile was selected");
         std::cout << "Ecology benchmark report: " << output << " peak RSS=" << peak_memory_bytes()
                   << " bytes\n";
         return 0;
