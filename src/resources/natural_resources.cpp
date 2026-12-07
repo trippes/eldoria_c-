@@ -1,6 +1,7 @@
 #include "eldoria/resources/natural_resources.hpp"
 #include "eldoria/core/random/deterministic_rng.hpp"
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <span>
 #include <stdexcept>
@@ -493,4 +494,19 @@ core::Result<void> register_resource_daily_system(simulation::SimulationPipeline
     }
     return core::Result<void>::success();
 }
+std::string_view NaturalResourcesGenerationStage::id() const noexcept { return "natural-resources"; }
+std::span<const std::string_view> NaturalResourcesGenerationStage::dependencies() const noexcept {
+    static constexpr std::array<std::string_view,2> required{"macro-geography","climate-biomes"};
+    return required;
+}
+core::Result<void> NaturalResourcesGenerationStage::execute(generation::GenerationContext& context) const {
+    auto geography=context.output<generation::MacroGeography>("macro_geography");
+    if(!geography)return core::Result<void>::failure(geography.error());
+    auto climate=context.output<generation::ClimateBiomes>("climate_biomes");
+    if(!climate)return core::Result<void>::failure(climate.error());
+    auto generated=generate_natural_resources(context,geography.value().get(),climate.value().get(),configuration_);
+    if(!generated)return core::Result<void>::failure(generated.error());
+    return core::Result<void>::success();
+}
+
 } // namespace eldoria::resources

@@ -3,6 +3,7 @@
 #include "eldoria/core/strong_id.hpp"
 #include "eldoria/generation/climate_biomes.hpp"
 #include "eldoria/generation/macro_geography.hpp"
+#include "eldoria/generation/generation_stage.hpp"
 #include "eldoria/simulation/simulation_pipeline.hpp"
 #include <cstddef>
 #include <cstdint>
