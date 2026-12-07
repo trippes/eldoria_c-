@@ -10,7 +10,7 @@
 
 ## 1. Amaç
 
-GY-08, dünya üzerinde bulunan doğal kaynakların başlangıç dağılımını ve zaman içindeki stok değişimini deterministik, ölçülebilir ve bölgesel olarak muhasebeleştirilebilir hale getirir. Kaynaklar coğrafya, iklim, biyom ve GY-07 ekolojik durumuyla ilişkilendirilir; yenilenme, tüketim ve doğal kayıp açık kurallarla işlenir.
+GY-08, dünya üzerinde bulunan doğal kaynakların başlangıç dağılımını ve zaman içindeki stok değişimini deterministik, ölçülebilir ve bölgesel olarak muhasebeleştirilebilir hale getirir. Kaynaklar coğrafya, biyom, mevsim ve GY-07 ekolojik durumuyla ilişkilendirilir; yenilenme, tüketim ve doğal kayıp oyun odaklı, basit ve sürümlü kurallarla işlenir. GY-08 bir hava durumu, iklim veya fiziksel hidroloji simülasyonu değildir.
 
 Sistem ekonomik üretim zinciri veya oyuncu envanteri değildir. Dünya doğal sermayesinin simülasyon temelidir; sonraki ekonomi/yerleşim sistemleri bu veriyi tüketebilir.
 
@@ -32,7 +32,7 @@ GY-08 yalnızca doğal kaynakların evrensel kataloğunu, dünya/biome/coğrafya
 | Kaynak modeli | Seed-independent evrensel katalog + seed-dependent dağılım + örnek başına stok/kapasite/durum |
 | Sayısal temsil | Sabit genişlikli tamsayı/fixed-point; canonical artifact'te floating point yok |
 | Üretim | GenerationGraph üzerinden sürümlü, deterministik başlangıç artifact'i |
-| Simülasyon | WorldClock tabanlı günlük doğal döngü; mevsim etkileri WorldCalendar'dan |
+| Simülasyon | WorldClock tabanlı günlük stok geçişi; basit çevresel uygunluk ve mevsim etkileri WorldCalendar/ClimateBiomes girdilerinden |
 | Muhasebe | Her gün için başlangıç stok + yenilenme − tüketim − doğal kayıp = bitiş stok; kapasite taşması ayrı overflow olarak raporlanır |
 | Determinizm | Sabit sıralama, RNG domain ayrımı, aynı sürüm/girdi ile aynı canonical hash |
 | İşlem modeli | Günlük değişiklik staged/transactional; doğrulama geçmeden durum yayınlanmaz |
@@ -109,7 +109,7 @@ Generation aşağıdaki mantıksal aşamaları graph üzerinden yürütür:
 
 Her aşama fail-fast Result/Diagnostic kullanır. Büyük ara alanlar typed GenerationContext outputs ile paylaşılır; artifact array'leri aşamalar arasında gereksiz kopyalanmaz. Aynı seed/config/generator sürümü ve aynı dependency artifact hash'leri canonical olarak aynı katalog, stok ve metadata hash'lerini üretmelidir. RNG domain adları ve sürümleri sözleşme/ADR'de sabitlenmeden implementation başlamamalıdır.
 
-Kaynak dağılımı biyom sınıfından tek başına türetilmemelidir: MacroGeography deniz/kara, yükselti ve drenaj/havza alanları; ClimateBiomes mevsimsel koşullar; EcologyState ise bitkisel biyokütle veya uygun canlı kaynakları gibi mevcut canlı durum girdileri olarak kullanılabilir. GY-08 bu upstream artifact'leri değiştirmez.
+Kaynak dağılımı biyom sınıfından tek başına türetilmemelidir: MacroGeography deniz/kara, yükselti ve drenaj/havza alanları; ClimateBiomes bölgesel/mevsimsel sınıflandırma; EcologyState ise bitkisel biyokütle veya uygun canlı kaynakları gibi mevcut canlı durum girdileri olarak kullanılabilir. Bu girdiler oyun kurallarına uygun bölgesel farklılıklar üretmek içindir; günlük hava durumu veya fiziksel çevre denklemleri kurmak için değildir. GY-08 bu upstream artifact'leri değiştirmez.
 
 ## 6. Günlük doğal döngü ve stok muhasebesi
 
@@ -129,10 +129,13 @@ GY-08'in ilk sürümünde tüketici ekonomi sistemi bulunmadığından, tüketim
 
 ### 6.1 Yenilenebilir ve yenilenemez kaynaklar
 
-- Yenilenebilir kaynaklar türün sürümlü kuralına göre günlük/mevsimsel uygunluk, stok boşluğu ve mevcut durumdan yenilenir.
+- Yenilenebilir kaynaklar türün sürümlü oyun kuralına göre günlük veya mevsimsel olarak yenilenebilir. Hesap, kaynak türü, bölgesel uygunluk, mevcut stok/kapasite ve gerekiyorsa mevsim bilgisini kullanır.
 - Yenilenemez kaynaklar için doğal yenilenme sıfırdır; yalnızca açıkça tanımlanmış doğal kayıp veya tüketim stok azaltabilir.
 - Kaynakların sınıfı ve kuralı katalogda açık olmalıdır; runtime'da örtük kategori tahmini yapılmaz.
 - Mevsim geçişi WorldCalendar'dan türetilir; kaynak sistemi mevsim sayaçları oluşturmaz.
+- ClimateBiomes girdileri bölgesel/mevsimsel uygunluk veya basit katsayı seçimi için kullanılabilir. Günlük yağış, sıcaklık, rüzgâr, buharlaşma, akış veya hava olayı üretilmez; fiziksel hidroloji/meteoroloji denklemleri uygulanmaz.
+- Kural parametreleri sabit genişlikli/fixed-point ve sürümlü olmalı, stok sınırlarını korumalı ve oyun dengesi amacıyla ayarlanabilir olmalıdır. Bu sözleşme gerçek dünya fiziksel katsayıları zorunlu kılmaz; parametreler ilgili kaynak kuralı etkinleştirilmeden önce açık config ve test fixture'ında tanımlanır.
+- WATER_FRESH/WATER_SALT gibi çevresel kaynaklarda döngü, ayrıntılı su çevrimi değil; bölgesel uygunluk, mevsimsel durum ve sınırlı stok yenilenmesi/kaybı kurallarıdır. Tam hidrodinamik model kapsam dışıdır.
 - Ekolojiye bağlı biyokütle türleri, GY-07'den gelen ilgili aggregate ile çelişen ikinci bir canlı biyokütle otoritesi oluşturmayacak şekilde read-only input/derived projection olarak tanımlanmalıdır.
 
 ## 7. Determinizm ve canonical format
@@ -159,7 +162,8 @@ GY-08'in ilk sürümünde tüketici ekonomi sistemi bulunmadığından, tüketim
 - tür kimlik ayrımı, invalid/duplicate ID ve catalog version rejection,
 - uygun olmayan deniz/biome/elevation/habitat koşullarında dağılımın reddi veya sıfır stok politikası,
 - sıfır, maksimum kapasite, kapasite taşması, negatif/overflow arithmetic,
-- renewable/non-renewable davranış,
+- renewable/non-renewable davranış ve basit bölgesel/mevsimsel kural sonuçları,
+- fiziksel hava durumu/hidroloji simülasyonu gerektirmeden aynı girdilerde deterministik yenilenme,
 - demand > stock, extraction ordering, unfulfilled demand,
 - günlük ledger denklemi ve bölgesel toplamların authoritative stock ile eşleşmesi,
 - sparse/dense canonical ordering ve hash fixture,
@@ -190,7 +194,7 @@ GY-08 kapanışında rapor; commit SHA, CI run URL, test sayıları, benchmark C
 - GY-09 hibrit simülasyon/LOD, uzak bölge catch-up veya region activation.
 - GY-10 yerleşim ekonomisi, fiyat, ticaret, üretim zinciri ve nüfus talebi.
 - GY-11 bireysel NPC/actor, pathfinding ve görev sistemi.
-- Kaynak çıkarma animasyonu, UI, renderer, fiziksel gerçek dünya birimleri veya tam hidrodinamik.
+- Kaynak çıkarma animasyonu, UI, renderer, fiziksel gerçek dünya birimleri, günlük hava durumu simülasyonu, meteorolojik tahmin, fiziksel buharlaşma/yağış hesapları veya tam hidrodinamik.
 - Yeni persistence formatı/versiyonlama sistemi; yalnızca mevcut snapshot/persistence sözleşmesine ek katılımcı.
 - Paralel generation/simulation.
 
