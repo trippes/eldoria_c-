@@ -3,7 +3,7 @@
 - Durum: Genel yol haritası; GY-01, GY-02, GY-02B, GY-03, GY-04, GY-05 ve GY-06 tamamlandı.
 - Sürüm: 0.2
 
-> **Güncel durum notu (2026-12-04):** GY-02B, GY-03, GY-04, GY-05 ve GY-06 tamamlanmış ve kapatılmıştır. GY-06'nın iklim/biyom veri modeli, algoritma ve RNG sözleşmeleri [GY-06 Mimari Planı](../architecture/stage-6-climate-biomes-plan.md) ile [ADR-0009](../decisions/ADR-0009-climate-biome-generation.md); uygulama kanıtları [GY-06 Kabul Kaydı](../architecture/stage-6-climate-biomes-acceptance.md) içinde tutulur. GY-02B'nin kanonik mimari kaydı [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md); GY-03'ün adresleme sözleşmesi [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md) ve [ADR-0007](../decisions/ADR-0007-world-grid-addressing.md); GY-04'ün uygulama kapsamı, kabul kanıtları ve sınırları [Prosedürel Üretim Çekirdeği Uygulama Kaydı](../architecture/procedural-generation-core-implementation.md) içindedir. Aşağıdaki tamamlanmış aşamaların kapsam ve kabul maddeleri tarihsel kayıt niteliğindedir; açık iş listesi değildir.
+> **Güncel durum notu (2026-12-07):** GY-02B–GY-08 arasındaki çalışmaların mevcut durumları ilgili kabul ve kapanış kayıtlarında açıklanır. GY-08, kullanıcı kararıyla mevcut kapsamı bakımından şimdilik kapatılmıştır; bu idari kapanış açık teknik kalite/performance kapılarının geçtiği veya resmî teknik kabul verildiği anlamına gelmez. GY-06'nın iklim/biyom veri modeli, algoritma ve RNG sözleşmeleri [GY-06 Mimari Planı](../architecture/stage-6-climate-biomes-plan.md) ile [ADR-0009](../decisions/ADR-0009-climate-biome-generation.md); uygulama kanıtları [GY-06 Kabul Kaydı](../architecture/stage-6-climate-biomes-acceptance.md) içinde tutulur. GY-02B'nin kanonik mimari kaydı [Dünya Zamanı Çekirdeği — Birleşik Mimari ve Tamamlanma Dosyası](../architecture/world-time-core-complete.md); GY-03'ün adresleme sözleşmesi [Bölgesel Dünya Koordinatları ve Adresleme](../architecture/regional-world-addressing.md) ve [ADR-0007](../decisions/ADR-0007-world-grid-addressing.md); GY-04'ün uygulama kapsamı, kabul kanıtları ve sınırları [Prosedürel Üretim Çekirdeği Uygulama Kaydı](../architecture/procedural-generation-core-implementation.md) içindedir. Aşağıdaki tamamlanmış aşamaların kapsam ve kabul maddeleri tarihsel kayıt niteliğindedir; açık iş listesi değildir.
 
 ## Geliştirme ilkeleri
 
@@ -192,23 +192,21 @@ Kapsam sınırları: kıta AABB zarfları kesin poligon değildir; iklim, biyom,
 
 GY-07 kapatılmıştır; aşağıdaki kapsam tarihsel kayıt niteliğindedir, açık iş listesi değildir.
 
-## GY-08 — Kaynaklar ve doğal döngüler
+## GY-08 — Kaynaklar ve doğal döngüler (KAPSAM ŞİMDİLİK KAPATILDI — 2026-12-07)
 
-**Durum: Mimari sözleşme hazırlandı; uygulama henüz başlamadı.** Bağlayıcı tasarım [GY-08 Kaynaklar ve Doğal Döngüler Teknik Sözleşmesi](../architecture/stage-8-natural-resources-cycles-contract.md) içinde tanımlıdır.
+**Durum:** GY-08 uygulama çalışması, kullanıcının 2026-12-07 tarihli kararıyla mevcut kapsamı bakımından şimdilik kapatılmıştır. Bu, açık kalite/performance kapılarının başarılı olduğu veya resmî teknik kabul verildiği anlamına gelmez. Açık kapılar GY-09 sırasında toplu denetim ve planlama kapsamında yeniden ele alınacaktır.
 
-Kapsam:
-- doğal kaynak katalogları ve makro örnek başına authoritative stok,
-- coğrafya, iklim/biyom ve ekoloji girdilerine bağlı deterministik başlangıç dağılımı,
-- yenilenebilir/yenilenemez kaynak davranışı,
-- WorldClock günlük sınırlarında yenilenme, tüketim, doğal kayıp ve kapasite muhasebesi,
-- canonical serialization/hash, snapshot devamlılığı, benchmark ve çapraz-platform doğrulama.
+**Uygulanan kapsamın kaydı:** Evrensel 48 türlük katalog; 34 etkin biyolojik olmayan kaynak sağlayıcısı; GY-05 MacroGeography ve GY-06 ClimateBiomes girdileriyle deterministik dağılım; stok/kapasite ve günlük ledger; canonical serialization/hash; SaveGame SnapshotParticipant köprüsü; SimulationPipeline günlük geçişi ve time-skip catch-up; GY-07 EcologyState için salt-okunur biyokütle projection'ı; deterministik günlük su sağlayıcısı. Ayrıntılı uygulama envanteri ve kanıt sınırları [GY-08 Kabul Kaydı](../architecture/stage-8-natural-resources-cycles-acceptance.md) içindedir.
 
-Kabul:
-- stok muhasebesi `end = clamp(start + regeneration - extraction - natural_loss, 0, capacity)` invariantsını sağlamalı,
-- kapasite taşması ve karşılanmayan talep sessizce kaybolmamalı; ledger'da izlenmeli,
-- aynı sürümlü seed/config/upstream artifact'leri aynı canonical sonuç üretmeli,
-- sequential stepping ve runtime/time-skip aynı sonucu vermeli,
-- GY-07'nin 4 GiB hedef bütçesi ve mevcut CI matrisi korunmalıdır.
+**Kapanış ve devir kayıtları:**
+- [GY-08 Bağlayıcı Teknik Sözleşmesi](../architecture/stage-8-natural-resources-cycles-contract.md)
+- [GY-08 Evrensel Doğal Kaynak Kataloğu v1.0](../architecture/stage-8-universal-resource-catalog-v1.md)
+- [GY-08 Kabul ve Uygulama Kanıt Kaydı](../architecture/stage-8-natural-resources-cycles-acceptance.md)
+- [GY-08 Kapanış Raporu](../architecture/stage-8-natural-resources-cycles-closure-report.md)
+
+**Açık teknik kalite/performance kapıları:** Son kaydedilmiş CI run #590'da dört platform yapılandırmasının build ve CTest işleri başarılıdır; clang-format başarısız olduğu için clang-tidy çalışmamıştır. Benchmark işleri atlanmış; Small/Medium/Large ölçümleri, benchmark raporları ve 4 GiB peak RSS kanıtı elde edilmemiştir. Bu sonuçlar kabul kaydında commit ve run kapsamıyla sınırlandırılmıştır. Kullanıcının talimatı gereği yeni CI veya benchmark çalışması başlatılmayacaktır; açık kapılar GY-09 toplu değerlendirmesine devredilmiştir.
+
+**Katalog/erişilebilirlik istisnası:** Katalogda 48 tür bulunur. 34 etkin biyolojik olmayan tür için sözleşmede tanımlı etkin kaynak koşulları geçerlidir. 14 biyolojik tür katalogda tanımlı kalır ancak GY-07 authoritative harvest/yield sağlayıcısı ve doğrulanmış GY-08 entegrasyonu bulunmadığından etkin değildir. Bu 14 tür etkin kaynak sayısına ve dünya ölçeğindeki erişilebilirlik garantisine dahil değildir.
 
 ## GY-09 — Hibrit simülasyon altyapısı
 
