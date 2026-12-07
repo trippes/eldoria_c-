@@ -109,8 +109,8 @@ generation::MacroGeographyConfiguration make_macro(std::uint32_t columns, std::u
 }
 simulation::WorldCalendarDefinition standard_calendar()
 {
-    const auto path = std::filesystem::path{ELDORIA_SOURCE_DIR} /
-        "content/calendars/eldoria.standard.v1.calendar";
+    const auto root = std::filesystem::path{ELDORIA_SOURCE_DIR};
+    const auto path = root / "content" / "calendars" / "eldoria.standard.v1.calendar";
     std::ifstream input{path};
     if (!input)
         throw std::runtime_error("Cannot open standard calendar for resource benchmark");
@@ -379,9 +379,9 @@ bool run_profile(const Profile &profile, Report &report)
         report.resource_row(profile.name, "resource_360_day_sequential", resource_normal_ms,
                             1000U * sizeof(resources::ResourceDailyDelta),
                             resource_normal.stocks.size());
-        report.resource_row(profile.name, "resource_360_day_time_skip", resource_skip_ms,
-                            1000U * sizeof(resources::ResourceDailyDelta),
-                            resource_skipped.stocks.size());
+        report.resource_row(
+            profile.name, "resource_360_day_time_skip", resource_skip_ms,
+            1000U * sizeof(resources::ResourceDailyDelta), resource_skipped.stocks.size());
 
     }
     return true;

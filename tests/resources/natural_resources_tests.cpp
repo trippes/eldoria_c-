@@ -22,9 +22,8 @@ generation::GenerationConfiguration cfg(std::uint64_t seed)
 }
 simulation::WorldCalendarDefinition standard_calendar()
 {
-    const auto path =
-        std::filesystem::path{ELDORIA_SOURCE_DIR} /
-        "content/calendars/eldoria.standard.v1.calendar";
+    const auto root = std::filesystem::path{ELDORIA_SOURCE_DIR};
+    const auto path = root / "content" / "calendars" / "eldoria.standard.v1.calendar";
     std::ifstream input{path};
     if (!input)
         throw std::runtime_error{"Could not open standard Eldoria calendar"};
@@ -211,11 +210,9 @@ TEST_CASE("Natural resource canonical bytes and chunked snapshot participants ro
     auto original = make(context);
     const auto *fresh_water = resources::find_resource_type("WATER_FRESH");
     REQUIRE(fresh_water);
-    auto water_stock = std::find_if(
-        original.stocks.begin(), original.stocks.end(), [&](const auto &stock)
-        {
-            return stock.type == fresh_water->id;
-        });
+    auto water_stock =
+        std::find_if(original.stocks.begin(), original.stocks.end(),
+                     [&](const auto &stock) { return stock.type == fresh_water->id; });
     REQUIRE(water_stock != original.stocks.end());
     REQUIRE(resources::apply_resource_daily_cycle(
         original, {{water_stock->sample_index, fresh_water->id, 100U, 25U, 10U}}, 1U));
@@ -315,10 +312,17 @@ TEST_CASE("Daily resource time-skip catch-up is seasonally deterministic")
         std::uint32_t regen = 25U;
         switch (season)
         {
-        case simulation::WorldSeason::spring: regen = 100U; break;
-        case simulation::WorldSeason::summer: regen = 200U; break;
-        case simulation::WorldSeason::autumn: regen = 75U; break;
-        case simulation::WorldSeason::winter: break;
+        case simulation::WorldSeason::spring:
+            regen = 100U;
+            break;
+        case simulation::WorldSeason::summer:
+            regen = 200U;
+            break;
+        case simulation::WorldSeason::autumn:
+            regen = 75U;
+            break;
+        case simulation::WorldSeason::winter:
+            break;
         }
         return std::vector<resources::ResourceDailyDelta>{{sample, fresh->id, regen, 20, 10}};
     };
