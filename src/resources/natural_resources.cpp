@@ -217,7 +217,9 @@ aggregate_ecological_plant_biomass(const ecology::EcologyState &state)
         return core::Result<std::vector<EcologicalPlantBiomassAggregate>>::failure(valid.error());
 
     std::vector<EcologicalPlantBiomassAggregate> result;
-    result.reserve(state.plants.size());
+    const auto sample_count = static_cast<std::uint64_t>(state.macro_columns) * state.macro_rows;
+    result.reserve(static_cast<std::size_t>(
+        std::min<std::uint64_t>(state.plants.size(), sample_count)));
     for (const auto &plant : state.plants)
     {
         if (plant.biomass == 0U)
