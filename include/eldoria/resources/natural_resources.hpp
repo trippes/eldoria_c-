@@ -5,6 +5,7 @@
 #include "eldoria/generation/generation_stage.hpp"
 #include "eldoria/generation/macro_geography.hpp"
 #include "eldoria/simulation/simulation_pipeline.hpp"
+#include "eldoria/simulation/world_calendar.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -137,9 +138,10 @@ struct ResourceDailyLedger final
 apply_resource_daily_cycle(NaturalResourceWorld &, const std::vector<ResourceDailyDelta> &,
                            std::uint64_t completed_world_day = 0U);
 using ResourceDailyDeltaProvider =
-    std::function<core::Result<std::vector<ResourceDailyDelta>>(std::uint64_t)>;
+    std::function<core::Result<std::vector<ResourceDailyDelta>>(std::uint64_t, simulation::WorldSeason)>;
 [[nodiscard]] core::Result<void> register_resource_daily_system(simulation::SimulationPipeline &,
                                                                 NaturalResourceWorld &,
+                                                                const simulation::WorldCalendar &,
                                                                 std::uint64_t ticks_per_day,
                                                                 ResourceDailyDeltaProvider);
 class NaturalResourcesGenerationStage final : public generation::GenerationStage

@@ -502,32 +502,44 @@ apply_resource_daily_cycle(NaturalResourceWorld &w, const std::vector<ResourceDa
     return core::Result<ResourceDailyLedger>::success(std::move(l));
 }
 core::Result<void> register_resource_daily_system(simulation::SimulationPipeline &p,
-                                                  NaturalResourceWorld &w, std::uint64_t ticks,
+                                                  NaturalResourceWorld &w,
+                                                  const simulation::WorldCalendar &calendar,
+                                                  std::uint64_t ticks,
                                                   ResourceDailyDeltaProvider provider)
 {
     if (!ticks || !provider)
         return core::Result<void>::failure(
-            {core::ErrorCode::invalid_argument, "ticks/day and provider required"});
+            {core::ErrorCode::invalid_argument, "calendar, ticks/day and provider required"});
     try
     {
         p.register_system(
             {"eldoria.resources.daily-cycle", simulation::TickPhase::world_state_transitions, 10},
-            [&w, ticks, provider = std::move(provider)](const simulation::TickContext &c)
+            [&w, &calendar, ticks, provider = std::move(provider)](const simulation::TickContext &c)
             {
                 if (!c.target_tick || c.target_tick % ticks)
                     return simulation::PipelineOperationResult::success();
-                auto day = c.target_tick / ticks;
-                if (day <= w.last_processed_day)
+                const auto target_day = c.target_tick / ticks;
+                if (target_day <= w.last_processed_day)
                     return simulation::PipelineOperationResult::success();
-                if (w.last_processed_day == UINT64_MAX || day != w.last_processed_day + 1)
-                    return simulation::PipelineOperationResult::failure(
-                        "Resource cycle skipped a day boundary");
-                auto d = provider(day);
-                if (!d)
-                    return simulation::PipelineOperationResult::failure(d.error().message);
-                auto a = apply_resource_daily_cycle(w, d.value(), day);
-                return a ? simulation::PipelineOperationResult::success()
-                         : simulation::PipelineOperationResult::failure(a.error().message);
+                while (w.last_processed_day < target_day)
+                {
+                    if (w.last_processed_day == UINT64_MAX)
+                        return simulation::PipelineOperationResult::failure("Resource day counter overflow");
+                    const auto next_day = w.last_processed_day + 1U;
+                    if (next_day - 1U > UINT64_MAX / ticks)
+                        return simulation::PipelineOperationResult::failure("Calendar tick multiplication overflow");
+                    const auto day_start = core::time::WorldTick{(next_day - 1U) * ticks};
+                    simulation::WorldSeason season;
+                    try { season = calendar.date_at(day_start).season; }
+                    catch (const std::exception &e) { return simulation::PipelineOperationResult::failure(e.what()); }
+                    auto deltas = provider(next_day, season);
+                    if (!deltas)
+                        return simulation::PipelineOperationResult::failure(deltas.error().message);
+                    auto applied = apply_resource_daily_cycle(w, deltas.value(), next_day);
+                    if (!applied)
+                        return simulation::PipelineOperationResult::failure(applied.error().message);
+                }
+                return simulation::PipelineOperationResult::success();
             });
     }
     catch (const std::exception &e)

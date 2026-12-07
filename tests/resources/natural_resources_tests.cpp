@@ -1,6 +1,9 @@
 #include "eldoria/generation/climate_config.hpp"
 #include "eldoria/generation/generation_context.hpp"
 #include "eldoria/generation/generation_graph.hpp"
+#include "eldoria/simulation/world_calendar.hpp"
+#include <fstream>
+#include <stdexcept>
 #include "eldoria/resources/natural_resources.hpp"
 #include "eldoria/resources/natural_resources_persistence.hpp"
 #include <algorithm>
@@ -16,6 +19,14 @@ generation::GenerationConfiguration cfg(std::uint64_t seed)
             "gy08.test",
             {1, 0, 0}};
 }
+simulation::WorldCalendarDefinition standard_calendar()
+{
+    const std::string path = std::string{ELDORIA_SOURCE_DIR} + "/content/calendars/eldoria.standard.v1.calendar";
+    std::ifstream input{path};
+    if (!input) throw std::runtime_error{"Could not open standard Eldoria calendar: " + path};
+    return simulation::load_world_calendar_definition(input);
+}
+
 generation::MacroGeographyConfiguration mc()
 {
     generation::MacroGeographyConfiguration c{};
@@ -156,6 +167,8 @@ TEST_CASE("Daily resource callback is registered in the world-state phase at day
                                     [&](const auto &entry) { return entry.type == fresh->id; });
     REQUIRE(stock != world.stocks.end());
     const auto sample = stock->sample_index;
+    auto calendar_definition = standard_calendar();
+    simulation::WorldCalendar calendar{calendar_definition, {}};
     simulation::SimulationPipeline pipeline;
     std::uint32_t calls = 0;
     REQUIRE(resources::register_resource_daily_system(
@@ -163,6 +176,7 @@ TEST_CASE("Daily resource callback is registered in the world-state phase at day
         [&](std::uint64_t day)
         {
             REQUIRE(day == 1);
+            REQUIRE(season == simulation::WorldSeason::spring);
             ++calls;
             return core::Result<std::vector<resources::ResourceDailyDelta>>::success(
                 std::vector<resources::ResourceDailyDelta>{{sample, fresh->id, 0, 1, 0}});
@@ -253,4 +267,45 @@ TEST_CASE("Natural resources is a GenerationGraph stage with explicit upstream d
             std::vector<std::string>{"macro-geography", "climate-biomes", "natural-resources"});
     REQUIRE(
         context.output<resources::NaturalResourceWorld>(resources::resource_generation_output_key));
+}
+TEST_CASE("Daily resource callback catches up skipped days with seasonal calendar deterministically")
+{
+    generation::GenerationContext sequential_context{cfg(919)};
+    generation::GenerationContext skipped_context{cfg(919)};
+    auto sequential = make(sequential_context);
+    auto skipped = make(skipped_context);
+    const auto *fresh = resources::find_resource_type("WATER_FRESH");
+    REQUIRE(fresh);
+    auto stock = std::find_if(sequential.stocks.begin(), sequential.stocks.end(),
+                              [&](const auto &entry) { return entry.type == fresh->id; });
+    REQUIRE(stock != sequential.stocks.end());
+    const auto sample = stock->sample_index;
+    auto definition = standard_calendar();
+    const auto ticks = definition.ticks_per_day();
+    simulation::WorldCalendar calendar{definition, {}};
+    const auto deltas_for = [&](std::uint64_t day, simulation::WorldSeason season) {
+        const auto regen = season == simulation::WorldSeason::spring ? 100U :
+                           season == simulation::WorldSeason::summer ? 200U :
+                           season == simulation::WorldSeason::autumn ? 75U : 25U;
+        return std::vector<resources::ResourceDailyDelta>{{sample, fresh->id, regen, 20, 10}};
+    };
+    for (std::uint64_t day = 1; day <= 91; ++day) {
+        const auto season = calendar.date_at((day - 1U) * ticks).season;
+        REQUIRE(resources::apply_resource_daily_cycle(sequential, deltas_for(day, season), day));
+    }
+    simulation::SimulationPipeline pipeline;
+    REQUIRE(resources::register_resource_daily_system(
+        pipeline, skipped, calendar, ticks,
+        [&](std::uint64_t day, simulation::WorldSeason season) {
+            return core::Result<std::vector<resources::ResourceDailyDelta>>::success(deltas_for(day, season));
+        }));
+    const auto target = 91U * ticks;
+    const auto result = pipeline.execute_tick({target - 1U, target, simulation::SimulationStep{1}});
+    REQUIRE(result.succeeded());
+    REQUIRE(sequential.last_processed_day == 91);
+    REQUIRE(skipped.last_processed_day == 91);
+    REQUIRE(sequential.stocks == skipped.stocks);
+    REQUIRE(sequential.canonical_hash == skipped.canonical_hash);
+    REQUIRE(sequential.snapshot_hash == skipped.snapshot_hash);
+    REQUIRE(sequential.ledger_chain_hash == skipped.ledger_chain_hash);
 }
