@@ -109,8 +109,8 @@ generation::MacroGeographyConfiguration make_macro(std::uint32_t columns, std::u
 }
 simulation::WorldCalendarDefinition standard_calendar()
 {
-    const auto path =
-        std::filesystem::path{ELDORIA_SOURCE_DIR} / "content/calendars/eldoria.standard.v1.calendar";
+    const auto path = std::filesystem::path{ELDORIA_SOURCE_DIR} /
+                      "content/calendars/eldoria.standard.v1.calendar";
     std::ifstream input{path};
     if (!input)
         throw std::runtime_error("Cannot open standard calendar for resource benchmark");
@@ -190,8 +190,8 @@ bool run_profile(const Profile &profile, Report &report)
             if (!result)
                 throw std::runtime_error(result.error().message);
         });
-    auto resource_ref = context.output<resources::NaturalResourceWorld>(
-        resources::resource_generation_output_key);
+    auto resource_ref =
+        context.output<resources::NaturalResourceWorld>(resources::resource_generation_output_key);
     if (!resource_ref)
         throw std::runtime_error(resource_ref.error().message);
     const auto &resource_world = resource_ref.value().get();
@@ -248,7 +248,8 @@ bool run_profile(const Profile &profile, Report &report)
     const auto resource_daily_ms = measure(
         [&]
         {
-            auto result = resources::apply_resource_daily_cycle(daily_resource_world, daily_deltas, 1U);
+            auto result =
+                resources::apply_resource_daily_cycle(daily_resource_world, daily_deltas, 1U);
             if (!result)
                 throw std::runtime_error(result.error().message);
         });
@@ -346,8 +347,10 @@ bool run_profile(const Profile &profile, Report &report)
                 {
                     const auto season = calendar.date_at((day - 1U) * ticks_per_day).season;
                     auto deltas = resource_deltas(resource_world, 1000U, season);
-                    auto applied = resources::apply_resource_daily_cycle(resource_normal, deltas, day);
-                    if (!applied) throw std::runtime_error(applied.error().message);
+                    auto applied =
+                        resources::apply_resource_daily_cycle(resource_normal, deltas, day);
+                    if (!applied)
+                        throw std::runtime_error(applied.error().message);
                 }
             });
         simulation::SimulationPipeline resource_pipeline;

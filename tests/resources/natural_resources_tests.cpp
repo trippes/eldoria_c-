@@ -22,7 +22,8 @@ generation::GenerationConfiguration cfg(std::uint64_t seed)
 }
 simulation::WorldCalendarDefinition standard_calendar()
 {
-    const auto path = std::filesystem::path{ELDORIA_SOURCE_DIR} / "content/calendars/eldoria.standard.v1.calendar";
+    const auto path =
+        std::filesystem::path{ELDORIA_SOURCE_DIR} / "content/calendars/eldoria.standard.v1.calendar";
     std::ifstream input{path};
     if (!input)
         throw std::runtime_error{"Could not open standard Eldoria calendar"};
@@ -105,7 +106,8 @@ TEST_CASE("Generation is repeatable per seed and ensures active core/progression
         if (d.provider == resources::ResourceProviderStatus::active_v1 &&
             d.access_class != resources::ResourceAccessClass::rare_strategic)
         {
-            auto stock = std::find_if(x.stocks.begin(), x.stocks.end(), [&](const auto &s) { return s.type == d.id; });
+            auto stock = std::find_if(x.stocks.begin(), x.stocks.end(),
+                                      [&](const auto &s) { return s.type == d.id; });
             REQUIRE(stock != x.stocks.end());
             const auto &sample = geography.value().get().samples[stock->sample_index];
             if (d.canonical_id == "WATER_SALT")
@@ -183,7 +185,8 @@ TEST_CASE("Daily resource callback is registered in the world-state phase at day
     simulation::SimulationPipeline pipeline;
     std::uint32_t calls = 0;
     REQUIRE(resources::register_resource_daily_system(
-        pipeline, world, calendar, calendar_definition.ticks_per_day(), [&](std::uint64_t day, simulation::WorldSeason season)
+        pipeline, world, calendar, calendar_definition.ticks_per_day(),
+        [&](std::uint64_t day, simulation::WorldSeason season)
         {
             REQUIRE(day == 1);
             REQUIRE(season == simulation::WorldSeason::spring);
@@ -196,7 +199,8 @@ TEST_CASE("Daily resource callback is registered in the world-state phase at day
     REQUIRE(boundary.succeeded());
     REQUIRE(calls == 1);
     REQUIRE(world.last_processed_day == 1);
-    const auto non_boundary = pipeline.execute_tick({ticks, ticks + 1U, simulation::SimulationStep{1}});
+    const auto non_boundary =
+        pipeline.execute_tick({ticks, ticks + 1U, simulation::SimulationStep{1U}});
     REQUIRE(non_boundary.succeeded());
     REQUIRE(calls == 1);
 }
@@ -207,7 +211,8 @@ TEST_CASE("Natural resource canonical bytes and chunked snapshot participants ro
     const auto *fresh_water = resources::find_resource_type("WATER_FRESH");
     REQUIRE(fresh_water);
     auto water_stock = std::find_if(original.stocks.begin(), original.stocks.end(),
-                                    [&](const auto &stock) { return stock.type == fresh_water->id; });
+                                    [&](const auto &stock)
+                                    { return stock.type == fresh_water->id; });
     REQUIRE(water_stock != original.stocks.end());
     REQUIRE(resources::apply_resource_daily_cycle(
         original, {{water_stock->sample_index, fresh_water->id, 100U, 25U, 10U}}, 1U));
@@ -304,9 +309,9 @@ TEST_CASE("Daily resource callback catches up skipped days with seasonal calenda
     const auto deltas_for = [&](std::uint64_t day, simulation::WorldSeason season)
     {
         static_cast<void>(day);
-        const auto regen = season == simulation::WorldSeason::spring   ? 100U :
-                           season == simulation::WorldSeason::summer    ? 200U :
-                           season == simulation::WorldSeason::autumn    ? 75U  : 25U;
+        const auto regen = season == simulation::WorldSeason::spring ? 100U :
+                           season == simulation::WorldSeason::summer  ? 200U :
+                           season == simulation::WorldSeason::autumn  ? 75U : 25U;
         return std::vector<resources::ResourceDailyDelta>{{sample, fresh->id, regen, 20, 10}};
     };
     for (std::uint64_t day = 1; day <= 91; ++day)
