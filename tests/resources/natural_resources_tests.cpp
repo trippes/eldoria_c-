@@ -172,8 +172,7 @@ TEST_CASE("Daily resource callback is registered in the world-state phase at day
     simulation::SimulationPipeline pipeline;
     std::uint32_t calls = 0;
     REQUIRE(resources::register_resource_daily_system(
-        pipeline, world, 60,
-        [&](std::uint64_t day)
+        pipeline, world, calendar, 60, [&](std::uint64_t day, simulation::WorldSeason season)
         {
             REQUIRE(day == 1);
             REQUIRE(season == simulation::WorldSeason::spring);
