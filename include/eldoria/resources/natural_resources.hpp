@@ -8,28 +8,121 @@
 #include <functional>
 #include <string_view>
 #include <vector>
-namespace eldoria::resources {
-struct ResourceTypeTag final{}; using ResourceTypeId=core::StrongId<ResourceTypeTag>;
-inline constexpr std::uint32_t resource_catalog_schema_version=1U,resource_world_schema_version=1U,resource_catalog_major=1U,resource_catalog_minor=0U,resource_catalog_patch=0U,resource_generator_version=1U,resource_distribution_config_version=1U;
-inline constexpr std::string_view resource_generation_output_key="eldoria.resources.natural-world.v1";
-enum class ResourceCategory:std::uint8_t{biological,water,construction_mineral,metal_ore,energy_chemical,gemstone};
-enum class ResourceAccessClass:std::uint8_t{core_essential,progression,rare_strategic};
-enum class ResourceRenewability:std::uint8_t{renewable,cyclic_environmental,non_renewable,slow_forming_nonrenewable_for_v1};
-enum class ResourceProviderStatus:std::uint8_t{active_v1,blocked_missing_ecology_harvest_provider};
-struct ResourceTypeDefinition final{ResourceTypeId id{};std::string_view canonical_id,display_name;ResourceCategory category{};ResourceAccessClass access_class{};ResourceRenewability renewability{};ResourceProviderStatus provider{};std::uint64_t capacity_units{};};
-[[nodiscard]] const std::vector<ResourceTypeDefinition>& resource_catalog()noexcept;
-[[nodiscard]] const ResourceTypeDefinition* find_resource_type(ResourceTypeId)noexcept;
-[[nodiscard]] const ResourceTypeDefinition* find_resource_type(std::string_view)noexcept;
-[[nodiscard]] std::uint64_t resource_catalog_canonical_hash()noexcept;
-struct ResourceGenerationConfiguration final{std::uint32_t schema_version{1U},presence_threshold_ppm{180000U},minimum_potential_ppm{250000U};};
-struct ResourceStock final{std::uint32_t sample_index{};ResourceTypeId type{};std::uint64_t amount_units{},capacity_units{};std::uint32_t potential_ppm{};[[nodiscard]]friend constexpr bool operator==(const ResourceStock&,const ResourceStock&)noexcept=default;};
-struct NaturalResourceWorld final{std::uint32_t schema_version{1U};std::uint64_t world_id{},seed{};std::uint32_t columns{},rows{},catalog_schema_version{1U};std::uint64_t catalog_hash{};std::uint32_t generator_version{1U},distribution_config_version{1U},presence_threshold_ppm{180000U},minimum_potential_ppm{250000U};std::uint64_t geography_hash{},climate_hash{},last_processed_day{};std::vector<ResourceStock>stocks;std::uint64_t canonical_hash{},metadata_hash{};[[nodiscard]]core::Result<void>validate()const;[[nodiscard]]std::uint64_t calculate_canonical_hash()const noexcept;[[nodiscard]]std::uint64_t calculate_metadata_hash()const noexcept;};
-[[nodiscard]]core::Result<void>validate_resource_generation_configuration(const ResourceGenerationConfiguration&);
-[[nodiscard]]core::Result<NaturalResourceWorld>generate_natural_resources(generation::GenerationContext&,const generation::MacroGeography&,const generation::ClimateBiomes&,const ResourceGenerationConfiguration& = {});
-struct ResourceDailyDelta final{std::uint32_t sample_index{};ResourceTypeId type{};std::uint64_t regeneration_units{},requested_extraction_units{},natural_loss_units{};};
-struct ResourceDailyLedgerEntry final{std::uint32_t sample_index{};ResourceTypeId type{};std::uint64_t start_units{},regeneration_applied_units{},capacity_overflow_units{},requested_extraction_units{},actual_extraction_units{},unfulfilled_demand_units{},natural_loss_applied_units{},end_units{};};
-struct ResourceDailyLedger final{std::vector<ResourceDailyLedgerEntry>entries;std::uint64_t completed_world_day{},canonical_hash{};};
-[[nodiscard]]core::Result<ResourceDailyLedger>apply_resource_daily_cycle(NaturalResourceWorld&,const std::vector<ResourceDailyDelta>&,std::uint64_t completed_world_day=0U);
-using ResourceDailyDeltaProvider=std::function<core::Result<std::vector<ResourceDailyDelta>>(std::uint64_t)>;
-[[nodiscard]]core::Result<void>register_resource_daily_system(simulation::SimulationPipeline&,NaturalResourceWorld&,std::uint64_t ticks_per_day,ResourceDailyDeltaProvider);
-}
+namespace eldoria::resources
+{
+struct ResourceTypeTag final
+{
+};
+using ResourceTypeId = core::StrongId<ResourceTypeTag>;
+inline constexpr std::uint32_t resource_catalog_schema_version = 1U,
+                               resource_world_schema_version = 1U, resource_catalog_major = 1U,
+                               resource_catalog_minor = 0U, resource_catalog_patch = 0U,
+                               resource_generator_version = 1U,
+                               resource_distribution_config_version = 1U;
+inline constexpr std::string_view resource_generation_output_key =
+    "eldoria.resources.natural-world.v1";
+enum class ResourceCategory : std::uint8_t
+{
+    biological,
+    water,
+    construction_mineral,
+    metal_ore,
+    energy_chemical,
+    gemstone
+};
+enum class ResourceAccessClass : std::uint8_t
+{
+    core_essential,
+    progression,
+    rare_strategic
+};
+enum class ResourceRenewability : std::uint8_t
+{
+    renewable,
+    cyclic_environmental,
+    non_renewable,
+    slow_forming_nonrenewable_for_v1
+};
+enum class ResourceProviderStatus : std::uint8_t
+{
+    active_v1,
+    blocked_missing_ecology_harvest_provider
+};
+struct ResourceTypeDefinition final
+{
+    ResourceTypeId id{};
+    std::string_view canonical_id, display_name;
+    ResourceCategory category{};
+    ResourceAccessClass access_class{};
+    ResourceRenewability renewability{};
+    ResourceProviderStatus provider{};
+    std::uint64_t capacity_units{};
+};
+[[nodiscard]] const std::vector<ResourceTypeDefinition> &resource_catalog() noexcept;
+[[nodiscard]] const ResourceTypeDefinition *find_resource_type(ResourceTypeId) noexcept;
+[[nodiscard]] const ResourceTypeDefinition *find_resource_type(std::string_view) noexcept;
+[[nodiscard]] std::uint64_t resource_catalog_canonical_hash() noexcept;
+struct ResourceGenerationConfiguration final
+{
+    std::uint32_t schema_version{1U}, presence_threshold_ppm{180000U},
+        minimum_potential_ppm{250000U};
+};
+struct ResourceStock final
+{
+    std::uint32_t sample_index{};
+    ResourceTypeId type{};
+    std::uint64_t amount_units{}, capacity_units{};
+    std::uint32_t potential_ppm{};
+    [[nodiscard]] friend constexpr bool operator==(const ResourceStock &,
+                                                   const ResourceStock &) noexcept = default;
+};
+struct NaturalResourceWorld final
+{
+    std::uint32_t schema_version{1U};
+    std::uint64_t world_id{}, seed{};
+    std::uint32_t columns{}, rows{}, catalog_schema_version{1U};
+    std::uint64_t catalog_hash{};
+    std::uint32_t generator_version{1U}, distribution_config_version{1U},
+        presence_threshold_ppm{180000U}, minimum_potential_ppm{250000U};
+    std::uint64_t geography_hash{}, climate_hash{}, last_processed_day{};
+    std::vector<ResourceStock> stocks;
+    std::uint64_t canonical_hash{}, metadata_hash{};
+    [[nodiscard]] core::Result<void> validate() const;
+    [[nodiscard]] std::uint64_t calculate_canonical_hash() const noexcept;
+    [[nodiscard]] std::uint64_t calculate_metadata_hash() const noexcept;
+};
+[[nodiscard]] core::Result<void>
+validate_resource_generation_configuration(const ResourceGenerationConfiguration &);
+[[nodiscard]] core::Result<NaturalResourceWorld>
+generate_natural_resources(generation::GenerationContext &, const generation::MacroGeography &,
+                           const generation::ClimateBiomes &,
+                           const ResourceGenerationConfiguration & = {});
+struct ResourceDailyDelta final
+{
+    std::uint32_t sample_index{};
+    ResourceTypeId type{};
+    std::uint64_t regeneration_units{}, requested_extraction_units{}, natural_loss_units{};
+};
+struct ResourceDailyLedgerEntry final
+{
+    std::uint32_t sample_index{};
+    ResourceTypeId type{};
+    std::uint64_t start_units{}, regeneration_applied_units{}, capacity_overflow_units{},
+        requested_extraction_units{}, actual_extraction_units{}, unfulfilled_demand_units{},
+        natural_loss_applied_units{}, end_units{};
+};
+struct ResourceDailyLedger final
+{
+    std::vector<ResourceDailyLedgerEntry> entries;
+    std::uint64_t completed_world_day{}, canonical_hash{};
+};
+[[nodiscard]] core::Result<ResourceDailyLedger>
+apply_resource_daily_cycle(NaturalResourceWorld &, const std::vector<ResourceDailyDelta> &,
+                           std::uint64_t completed_world_day = 0U);
+using ResourceDailyDeltaProvider =
+    std::function<core::Result<std::vector<ResourceDailyDelta>>(std::uint64_t)>;
+[[nodiscard]] core::Result<void> register_resource_daily_system(simulation::SimulationPipeline &,
+                                                                NaturalResourceWorld &,
+                                                                std::uint64_t ticks_per_day,
+                                                                ResourceDailyDeltaProvider);
+} // namespace eldoria::resources
