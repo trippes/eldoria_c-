@@ -2,13 +2,13 @@
 #include "eldoria/core/error.hpp"
 #include "eldoria/core/strong_id.hpp"
 #include "eldoria/generation/climate_biomes.hpp"
-#include "eldoria/generation/macro_geography.hpp"
 #include "eldoria/generation/generation_stage.hpp"
+#include "eldoria/generation/macro_geography.hpp"
 #include "eldoria/simulation/simulation_pipeline.hpp"
 #include <cstddef>
 #include <cstdint>
-#include <span>
 #include <functional>
+#include <span>
 #include <string_view>
 #include <vector>
 namespace eldoria::resources
@@ -94,7 +94,8 @@ struct NaturalResourceWorld final
     [[nodiscard]] std::uint64_t calculate_canonical_hash() const noexcept;
     [[nodiscard]] std::uint64_t calculate_metadata_hash() const noexcept;
     [[nodiscard]] core::Result<std::vector<std::byte>> canonical_bytes() const;
-    [[nodiscard]] static core::Result<NaturalResourceWorld> from_canonical_bytes(std::span<const std::byte>);
+    [[nodiscard]] static core::Result<NaturalResourceWorld>
+        from_canonical_bytes(std::span<const std::byte>);
 };
 [[nodiscard]] core::Result<void>
 validate_resource_generation_configuration(const ResourceGenerationConfiguration &);
@@ -132,7 +133,7 @@ using ResourceDailyDeltaProvider =
                                                                 ResourceDailyDeltaProvider);
 class NaturalResourcesGenerationStage final : public generation::GenerationStage
 {
-public:
+  public:
     explicit NaturalResourcesGenerationStage(ResourceGenerationConfiguration configuration = {})
         : configuration_{configuration}
     {
@@ -141,7 +142,7 @@ public:
     [[nodiscard]] std::span<const std::string_view> dependencies() const noexcept override;
     [[nodiscard]] core::Result<void> execute(generation::GenerationContext &) const override;
 
-private:
+  private:
     ResourceGenerationConfiguration configuration_{};
 };
 } // namespace eldoria::resources

@@ -157,7 +157,8 @@ TEST_CASE("Daily resource callback is registered in the world-state phase at day
     simulation::SimulationPipeline pipeline;
     std::uint32_t calls = 0;
     REQUIRE(resources::register_resource_daily_system(
-        pipeline, world, 60, [&](std::uint64_t day)
+        pipeline, world, 60,
+        [&](std::uint64_t day)
         {
             REQUIRE(day == 1);
             ++calls;
@@ -204,12 +205,25 @@ TEST_CASE("Natural resource canonical bytes and chunked snapshot participants ro
 
 class GraphProbe final : public generation::GenerationStage
 {
-public:
-    GraphProbe(std::string id, std::vector<std::string_view> deps) : id_{std::move(id)}, deps_{std::move(deps)} {}
-    std::string_view id() const noexcept override { return id_; }
-    std::span<const std::string_view> dependencies() const noexcept override { return deps_; }
-    core::Result<void> execute(generation::GenerationContext&) const override { return core::Result<void>::success(); }
-private:
+  public:
+    GraphProbe(std::string id, std::vector<std::string_view> deps)
+        : id_{std::move(id)}, deps_{std::move(deps)}
+    {
+    }
+    std::string_view id() const noexcept override
+    {
+        return id_;
+    }
+    std::span<const std::string_view> dependencies() const noexcept override
+    {
+        return deps_;
+    }
+    core::Result<void> execute(generation::GenerationContext &) const override
+    {
+        return core::Result<void>::success();
+    }
+
+  private:
     std::string id_;
     std::vector<std::string_view> deps_;
 };
@@ -220,16 +234,19 @@ TEST_CASE("Natural resources is a GenerationGraph stage with explicit upstream d
     auto geography = generation::generate_macro_geography(context.configuration(), macro_config);
     REQUIRE(geography);
     REQUIRE(context.put_output("macro_geography", geography.value()));
-    auto climate = generation::generate_climate_biomes(context, macro_config, generation::ClimateConfig{});
+    auto climate =
+        generation::generate_climate_biomes(context, macro_config, generation::ClimateConfig{});
     REQUIRE(climate);
     GraphProbe macro{"macro-geography", {}};
     GraphProbe climate_stage{"climate-biomes", {"macro-geography"}};
     resources::NaturalResourcesGenerationStage resource_stage;
-    std::array<const generation::GenerationStage *, 3> stages{&macro, &climate_stage, &resource_stage};
+    std::array<const generation::GenerationStage *, 3> stages{&macro, &climate_stage,
+                                                              &resource_stage};
     generation::GenerationGraph graph;
     auto report = graph.execute(stages, context);
     REQUIRE(report);
     REQUIRE(report.value().execution_order ==
             std::vector<std::string>{"macro-geography", "climate-biomes", "natural-resources"});
-    REQUIRE(context.output<resources::NaturalResourceWorld>(resources::resource_generation_output_key));
+    REQUIRE(
+        context.output<resources::NaturalResourceWorld>(resources::resource_generation_output_key));
 }
