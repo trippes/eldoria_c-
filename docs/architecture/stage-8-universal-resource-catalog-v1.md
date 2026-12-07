@@ -138,7 +138,7 @@ GY-06'nın 12 biyomu ve GY-05'in mevcut coğrafi girdileri kaynak uygunluğu iç
 
 GY-05 ayrıntılı litoloji, fay, kayaç tabakası veya gerçek maden jeolojisi sunmadığından metal/mineral yatakları ilk sürümde yalnızca deterministik soyut oyun potansiyeliyle modellenebilir. Bu sınırlama belge ve UI/diagnostic anlatımında korunmalıdır.
 
-GY-07 mevcut katalogda türleri prosedürel üretir ve her kaynak verimini (lif, reçine, meyve, deri vb.) garanti etmez. Bu nedenle yield traits/provider eklenmeden bu biyolojik kaynak türlerinin gerçek stok üreticisi etkinleştirilmemelidir.
+GY-07 mevcut katalogda türleri prosedürel üretir ancak her kaynak verimini (lif, reçine, meyve, deri vb.) sağlayan authoritative harvest/yield arayüzü sunmaz. GY-08'deki salt-okunur biyokütle aggregate projection'ı yalnızca ekolojik durumun görünümüdür; hasat, verim veya çıkarım sağlayıcısı değildir. Bu nedenle 14 biyolojik katalog türü, ilgili GY-07 yield traits/provider ve GY-08 generation/ledger entegrasyonu ile testleri sağlanana kadar bilinçli olarak etkinleştirilmez; bunlar 34 etkin provider sayısına dahil değildir.
 
 ## 7. Etkinleştirme kapısı
 
