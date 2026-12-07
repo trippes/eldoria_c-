@@ -349,3 +349,35 @@ TEST_CASE("Daily resource time-skip catch-up is seasonally deterministic")
     REQUIRE(sequential.snapshot_hash == skipped.snapshot_hash);
     REQUIRE(sequential.ledger_chain_hash == skipped.ledger_chain_hash);
 }
+
+TEST_CASE("GY-08 exposes plant biomass only as a read-only aggregate of authoritative GY-07 state")
+{
+    ecology::EcologyState state{};
+    state.macro_columns = 2U;
+    state.macro_rows = 1U;
+    const ecology::HabitatSuitability habitat{ecology::SuitabilityClass::optimal, 800000U};
+    state.plants = {
+        {0U, ecology::PlantSpeciesId{1U}, 500000U, 250000U, 120U, 0U, 0U, 0U, habitat},
+        {0U, ecology::PlantSpeciesId{2U}, 400000U, 200000U, 80U, 0U, 0U, 0U, habitat},
+        {1U, ecology::PlantSpeciesId{1U}, 300000U, 150000U, 50U, 0U, 0U, 0U, habitat}};
+    const auto original = state;
+
+    const auto aggregate = resources::aggregate_ecological_plant_biomass(state);
+    REQUIRE(aggregate);
+    REQUIRE(aggregate.value().size() == 2U);
+    REQUIRE(aggregate.value()[0] == resources::EcologicalPlantBiomassAggregate{0U, 200U});
+    REQUIRE(aggregate.value()[1] == resources::EcologicalPlantBiomassAggregate{1U, 50U});
+    REQUIRE(state == original);
+}
+
+TEST_CASE("GY-08 rejects malformed GY-07 state when deriving plant biomass")
+{
+    ecology::EcologyState state{};
+    state.macro_columns = 1U;
+    state.macro_rows = 1U;
+    state.plants = {{1U, ecology::PlantSpeciesId{1U}, 500000U, 250000U, 10U,
+                     0U, 0U, 0U,
+                     ecology::HabitatSuitability{ecology::SuitabilityClass::optimal, 800000U}}};
+
+    REQUIRE_FALSE(resources::aggregate_ecological_plant_biomass(state));
+}
