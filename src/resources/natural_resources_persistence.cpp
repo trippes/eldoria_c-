@@ -1,6 +1,8 @@
 #include "eldoria/resources/natural_resources_persistence.hpp"
 #include "eldoria/simulation/persistence/save_game.hpp"
 #include <algorithm>
+#include <cstddef>
+#include <limits>
 #include <iomanip>
 #include <map>
 #include <sstream>
@@ -25,6 +27,40 @@ std::string chunk_id(std::size_t i){std::ostringstream s;s<<"eldoria.resources.v
 struct Manifest{std::uint64_t total{},content_hash{},metadata_hash{},catalog_hash{};std::uint32_t chunk_bytes{},chunks{};};
 std::vector<std::byte>encode_manifest(const Manifest&m){Writer w;w.u32(manifest_magic);w.u32(manifest_version);w.u64(m.total);w.u32(m.chunk_bytes);w.u32(m.chunks);w.u64(m.content_hash);w.u64(m.metadata_hash);w.u64(m.catalog_hash);return std::move(w.v);}
 }
+core::Result<std::vector<std::byte>> NaturalResourceWorld::canonical_bytes() const
+{
+    constexpr std::uint32_t magic=0x53524745U,format=1U;
+    constexpr std::size_t max_records=15000000U;
+    auto valid=validate();if(!valid)return core::Result<std::vector<std::byte>>::failure(valid.error());
+    if(stocks.size()>max_records||canonical_hash!=calculate_canonical_hash()||metadata_hash!=calculate_metadata_hash())
+        return core::Result<std::vector<std::byte>>::failure({core::ErrorCode::out_of_range,"Resource serialization bounds/fingerprint invalid"});
+    Writer w;w.u32(magic);w.u32(format);w.u32(schema_version);w.u64(world_id);w.u64(seed);w.u32(columns);w.u32(rows);
+    w.u32(catalog_schema_version);w.u64(catalog_hash);w.u32(generator_version);w.u32(distribution_config_version);
+    w.u32(presence_threshold_ppm);w.u32(minimum_potential_ppm);w.u64(geography_hash);w.u64(climate_hash);w.u64(last_processed_day);
+    w.u32(static_cast<std::uint32_t>(stocks.size()));
+    for(const auto&s:stocks){w.u32(s.sample_index);w.u64(s.type.value);w.u64(s.amount_units);w.u64(s.capacity_units);w.u32(s.potential_ppm);}
+    w.u64(canonical_hash);w.u64(metadata_hash);
+    if(w.v.size()>512U*1024U*1024U)return core::Result<std::vector<std::byte>>::failure({core::ErrorCode::out_of_range,"Resource artifact exceeds save byte limit"});
+    return core::Result<std::vector<std::byte>>::success(std::move(w.v));
+}
+core::Result<NaturalResourceWorld> NaturalResourceWorld::from_canonical_bytes(std::span<const std::byte>bytes)
+{
+    constexpr std::uint32_t magic=0x53524745U,format=1U;constexpr std::size_t max_records=15000000U;
+    try{
+        if(bytes.size()>512U*1024U*1024U)return core::Result<NaturalResourceWorld>::failure({core::ErrorCode::out_of_range,"Resource artifact exceeds byte limit"});
+        Reader r{bytes};if(r.u32()!=magic||r.u32()!=format)return core::Result<NaturalResourceWorld>::failure({core::ErrorCode::unsupported,"Resource artifact magic/version unsupported"});
+        NaturalResourceWorld w{};w.schema_version=r.u32();w.world_id=r.u64();w.seed=r.u64();w.columns=r.u32();w.rows=r.u32();
+        w.catalog_schema_version=r.u32();w.catalog_hash=r.u64();w.generator_version=r.u32();w.distribution_config_version=r.u32();
+        w.presence_threshold_ppm=r.u32();w.minimum_potential_ppm=r.u32();w.geography_hash=r.u64();w.climate_hash=r.u64();w.last_processed_day=r.u64();
+        auto count=r.u32();if(count>max_records)return core::Result<NaturalResourceWorld>::failure({core::ErrorCode::out_of_range,"Resource stock count exceeds cap"});
+        w.stocks.reserve(count);for(std::uint32_t i=0;i<count;++i)w.stocks.push_back({r.u32(),ResourceTypeId{r.u64()},r.u64(),r.u64(),r.u32()});
+        w.canonical_hash=r.u64();w.metadata_hash=r.u64();if(r.p!=r.v.size())return core::Result<NaturalResourceWorld>::failure({core::ErrorCode::invalid_argument,"Resource artifact has trailing bytes"});
+        auto valid=w.validate();if(!valid)return core::Result<NaturalResourceWorld>::failure(valid.error());
+        if(w.canonical_hash!=w.calculate_canonical_hash()||w.metadata_hash!=w.calculate_metadata_hash())return core::Result<NaturalResourceWorld>::failure({core::ErrorCode::invalid_state,"Resource artifact fingerprint mismatch"});
+        return core::Result<NaturalResourceWorld>::success(std::move(w));
+    }catch(const std::exception&e){return core::Result<NaturalResourceWorld>::failure({core::ErrorCode::invalid_argument,e.what()});}
+}
+
 std::vector<std::unique_ptr<persistence::SnapshotParticipant>>create_natural_resource_snapshot_participants(const NaturalResourceWorld&w,std::size_t chunk_bytes){
  if(!chunk_bytes||chunk_bytes>persistence::maximum_payload_size)throw std::invalid_argument("Resource snapshot chunk size outside payload bound");
  auto bytes=w.canonical_bytes();if(!bytes)throw std::invalid_argument(bytes.error().message);const auto&v=bytes.value();const auto count=std::max<std::size_t>(1U,(v.size()+chunk_bytes-1U)/chunk_bytes);
