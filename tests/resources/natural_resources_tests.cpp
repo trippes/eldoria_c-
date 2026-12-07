@@ -97,11 +97,20 @@ TEST_CASE("Generation is repeatable per seed and ensures active core/progression
     generation::GenerationContext z{cfg(4243)};
     auto q = make(z);
     REQUIRE(x.canonical_hash != q.canonical_hash);
+    auto geography = a.output<generation::MacroGeography>("macro_geography");
+    REQUIRE(geography);
     for (auto &d : resources::resource_catalog())
         if (d.provider == resources::ResourceProviderStatus::active_v1 &&
             d.access_class != resources::ResourceAccessClass::rare_strategic)
-            REQUIRE(std::any_of(x.stocks.begin(), x.stocks.end(),
-                                [&](auto &s) { return s.type == d.id; }));
+        {
+            auto stock = std::find_if(x.stocks.begin(), x.stocks.end(), [&](const auto &s) { return s.type == d.id; });
+            REQUIRE(stock != x.stocks.end());
+            const auto &sample = geography.value().get().samples[stock->sample_index];
+            if (d.canonical_id == "WATER_SALT")
+                REQUIRE_FALSE(sample.is_land);
+            else
+                REQUIRE(sample.landmass_kind == generation::LandmassKind::major);
+        }
     REQUIRE(std::none_of(x.stocks.begin(), x.stocks.end(),
                          [](auto &s)
                          {

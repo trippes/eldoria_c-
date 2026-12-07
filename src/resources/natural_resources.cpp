@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <span>
 #include <stdexcept>
 #include <tuple>
@@ -382,14 +383,13 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
         if (!rr)
             return core::Result<NaturalResourceWorld>::failure(rr.error());
         auto rng = rr.value();
-        std::vector<std::size_t> eligible;
-        std::size_t present = g.samples.size();
+        std::map<std::uint32_t, std::vector<std::size_t>> eligible_by_landmass;
         for (std::size_t i = 0; i < g.samples.size(); ++i)
         {
             auto p = potential(d, g.samples[i], c.samples[i]);
             if (p < cfg.minimum_potential_ppm)
                 continue;
-            eligible.push_back(i);
+            eligible_by_landmass[g.samples[i].landmass_id].push_back(i);
             const auto scaled_presence = std::min<std::uint64_t>(
                 1000000U, static_cast<std::uint64_t>(d.base_presence_ppm) * cfg.presence_threshold_ppm / 180000U);
             auto threshold = static_cast<std::uint32_t>(scaled_presence * p / 1000000U);
@@ -400,21 +400,48 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
                 auto amount = std::max<std::uint64_t>(1U, d.capacity_units * density / 1000000U);
                 w.stocks.push_back(
                     {static_cast<std::uint32_t>(i), d.id, amount, d.capacity_units, p});
-                if (present == g.samples.size())
-                    present = i;
             }
         }
-        if (guarantee(d) && present == g.samples.size())
+        if (guarantee(d))
         {
-            if (eligible.empty())
+            if (eligible_by_landmass.empty())
                 return core::Result<NaturalResourceWorld>::failure(
                     {core::ErrorCode::invalid_state,
-                     "No eligible sample for guaranteed source " + std::string(d.canonical_id)});
-            auto i = eligible[rng.bounded(static_cast<std::uint32_t>(eligible.size()))];
-            const auto amount = std::max<std::uint64_t>(
-                1U, d.capacity_units * d.minimum_density_ppm / 1000000U);
-            w.stocks.push_back({static_cast<std::uint32_t>(i), d.id, amount, d.capacity_units,
-                                potential(d, g.samples[i], c.samples[i])});
+                     "No eligible connected landmass/habitat for guaranteed source " + std::string(d.canonical_id)});
+            bool has_major = false;
+            for (const auto &[landmass, samples] : eligible_by_landmass)
+                if (std::any_of(samples.begin(), samples.end(), [&](auto sample) {
+                        return g.samples[sample].landmass_kind == generation::LandmassKind::major;
+                    }))
+                    has_major = true;
+            std::uint32_t selected_landmass = eligible_by_landmass.begin()->first;
+            std::size_t selected_count = 0;
+            for (const auto &[landmass, samples] : eligible_by_landmass)
+            {
+                const bool major = std::any_of(samples.begin(), samples.end(), [&](auto sample) {
+                    return g.samples[sample].landmass_kind == generation::LandmassKind::major;
+                });
+                if (has_major && !major)
+                    continue;
+                if (samples.size() > selected_count)
+                {
+                    selected_landmass = landmass;
+                    selected_count = samples.size();
+                }
+            }
+            const auto &eligible = eligible_by_landmass.at(selected_landmass);
+            const bool already_present = std::any_of(
+                w.stocks.begin(), w.stocks.end(), [&](const auto &stock) {
+                    return stock.type == d.id && g.samples[stock.sample_index].landmass_id == selected_landmass;
+                });
+            if (!already_present)
+            {
+                auto sample = eligible[rng.bounded(static_cast<std::uint32_t>(eligible.size()))];
+                const auto amount = std::max<std::uint64_t>(
+                    1U, d.capacity_units * d.minimum_density_ppm / 1000000U);
+                w.stocks.push_back({static_cast<std::uint32_t>(sample), d.id, amount, d.capacity_units,
+                                    potential(d, g.samples[sample], c.samples[sample])});
+            }
         }
     }
     std::sort(w.stocks.begin(), w.stocks.end(),
