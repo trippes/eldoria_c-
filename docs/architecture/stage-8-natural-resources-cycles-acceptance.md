@@ -1,14 +1,17 @@
-# GY-08 — Kaynaklar ve Doğal Döngüler Kabul Kaydı
+# GY-08 — Kaynaklar ve Doğal Döngüler Kabul ve Kapanış Kanıt Kaydı
+
+Bu belge GY-08'in tekil **kabul kaydı ve kapanış raporu** işlevini birlikte görür. Uygulama kanıtlarını, doğrulama sonuçlarını, açık kalite/performance kapılarını ve resmî kabul kararını aynı yerde tutar; ayrı bir kapanış raporu dosyası oluşturulmaz. Bu belgenin mimari dalda bulunması uygulama dalındaki kodun taşındığı veya değiştirildiği anlamına gelmez.
 
 - Branch: `feature/kaynaklar-ve-dogal-donguler`
 - Bağlayıcı referans: `docs/foundation` GY-08 contract + universal catalog v1.0
 - Son incelenen uygulama commit'i: `f8b7692136070aeb85b678d5f847448b4e54e03b`
-- Durum: **Kod ve platform test kapsamı tamamlandı; kalite biçimlendirmesi ve performans kabul kanıtları açık.**
+- Durum: **Uygulama kapsamı tamamlandı; resmî teknik kabul beklemede.**
+- Rapor niteliği: Uygulama kanıtları ve açık kabul kapıları birlikte kaydedilir; bu belge resmî kapanış/onay anlamına gelmez.
 
 ## Uygulanan kapsam
 
 - 48 sabit ResourceTypeId; canonical ID sıralaması ve versioned FNV-1a katalog fingerprint.
-- 34 non-biological provider etkin; 14 biyolojik tür, GY-07 authoritative harvest/yield provider bulunmadığı için bilinçli olarak kapalı.
+- 34 non-biological provider etkin; 14 biyolojik tür katalogda tanımlı kalmakla birlikte GY-07 authoritative harvest/yield provider ve doğrulanmış çıkarım/yield entegrasyonu bulunmadığı için bilinçli olarak etkinleştirilmemiştir. GY-07 biyokütlesinin salt-okunur aggregate projection'ı, hasat/yield sağlayıcısı veya çıkarım yetkisi yerine geçmez.
 - MacroGeography/ClimateBiomes world, seed, grid ve artifact hash uyumu.
 - Domain-separated RNG, sparse stock field, capacity invariants, content/metadata fingerprints.
 - Aktif core/progression türleri için world-artifact seviyesinde erişilebilir stok garantisi.
@@ -30,9 +33,9 @@ Katsayılar soyut oyun dengesi değerleridir; fiziksel ölçüm veya gerçek dü
 - Mevsim sırası `WorldSeason` ve `ClimateSeason` enum'larında spring/summer/autumn/winter olarak aynıdır.
 - Diğer kaynak türlerine GY-08 v1 için yeni günlük yenilenme/kayıp katsayısı uydurulmaz.
 
-## Mevcut test kanıtları
+## Test kapsamı envanteri ve çalıştırma kanıtının sınırı
 
-Aşağıdaki senaryolar `tests/resources/natural_resources_tests.cpp` içinde mevcuttur:
+Aşağıdaki senaryolar `tests/resources/natural_resources_tests.cpp` içinde tanımlıdır. Bu liste test kapsamının kodda bulunduğunu gösterir; her senaryonun son commit üzerinde ayrıca çalıştırıldığı iddiası değildir:
 
 - Katalog kimlikleri, canonical hash/fingerprint ve provider durumları.
 - Kaynak generation determinism, geography/climate uyumu, dağılım ve erişilebilir rezerv invariants.
@@ -86,19 +89,20 @@ Benchmark kodunun bulunması ölçümün çalıştırıldığı veya bütçenin 
 
 ## Açık doğrulama / kabul engelleri
 
-- Son kod değişiklikleri için CMake build ve Catch2/CTest çalıştırma sonucu bu oturumda elde edilmedi.
-- Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release son commit CI sonuçları doğrulanmadı.
-- clang-format / clang-tidy ve golden hash fixture doğrulamaları son commit için kanıtlanmadı.
-- Small/Medium/Large benchmark çıktıları ve 4 GiB peak RSS sonucu elde edilmedi.
-- Kullanıcının açık talimatı gereği yeni CI/workflow veya benchmark çalışması başlatılmadı.
+- Run #590, `f8b7692136070aeb85b678d5f847448b4e54e03b` uygulama commit'inde Ubuntu Debug/Release ve Windows MSYS2 UCRT64 Debug/Release build + CTest adımlarının başarılı olduğunu gösterir. Bu kanıt yalnızca söz konusu commit ve run kapsamı için geçerlidir; daha sonraki kod commit'leri için ayrıca sonuç varsayılmaz.
+- `clang-format --dry-run --Werror` başarısızdır; raporlanan beş dosya için biçimlendirme kapısı açık/başarısız durumdadır.
+- clang-tidy adımı, önceki formatting adımı başarısız olduğu için çalışmamıştır; statik analiz kapısı açık durumdadır.
+- Small/Medium/Large benchmark sonuçları, benchmark CSV/raporları ve 4 GiB peak RSS ölçümü mevcut değildir; performans/bellek kapısı açık durumdadır.
+- Golden hash fixture sonuçlarının son uygulama commit'inde CI tarafından doğrulandığına ilişkin bağımsız kanıt bu kayıtta bulunmamaktadır.
+- Kullanıcının açık talimatı gereği yeni CI/workflow veya benchmark çalışması başlatılmamıştır.
 
 ## Kabul kararı
 
-GY-08'in kod/API kapsamı tamamlanmıştır. Run #590 ile dört hedef platformda build ve CTest doğrulaması başarılıdır. Bununla birlikte clang-format kapısı başarısız, clang-tidy çalıştırılmamış ve benchmark/4 GiB peak RSS kanıtları elde edilmemiştir. Bu nedenle **uygulama tamamlandı; resmî teknik kabul açık kalite ve performans kapıları nedeniyle beklemede** olarak kaydedilir. Kullanıcının mevcut talimatı gereği yeni CI veya benchmark çalışması başlatılmayacaktır.
+GY-08 uygulama kapsamı ve mevcut API yüzeyi tamamlanmış olarak kaydedilmiştir; bu ifade resmî kabul anlamına gelmez. Run #590'da dört hedef platformun build ve CTest adımları başarılıdır. Buna karşılık clang-format kapısı başarısız, clang-tidy çalıştırılmamış, benchmark çıktıları ve 4 GiB peak RSS kanıtı elde edilmemiştir. Bu nedenle karar **resmî teknik kabul verilmedi; GY-08 kabulü kalite ve performans kapıları tamamlanana kadar AÇIK/BEKLEMEDE** şeklindedir. Bu rapor, kapıların tamamlandığına dair yeni kanıt eklenmedikçe kendiliğinden kapanmış sayılmaz. Kullanıcının mevcut talimatı gereği yeni CI veya benchmark çalışması başlatılmayacaktır.
 
-## Kapsam dışı
+## Açık istisna ve kapsam dışı
 
-- GY-07 harvest/yield mutasyon sağlayıcısı olmadan 14 biyolojik kaynak türünü aktif etmek.
+- 14 biyolojik kaynak türü katalogda tanımlıdır ancak GY-07 authoritative harvest/yield sağlayıcısı ve doğrulanmış çıkarım entegrasyonu bulunmadığından etkin değildir. GY-07 bitkisel biyokütlesinin read-only projection'ı bu gereksinimi karşılamaz. Bu 14 tür, etkin kaynak sayısına ve etkin kaynaklara uygulanan erişilebilirlik garantisine dahil değildir; etkinleştirme için ilgili provider, generation/ledger entegrasyonu, test ve benchmark kapıları tamamlanmalıdır.
 - İşlenmiş ürün, rafinasyon, imalat, ekonomi, ticaret veya oyuncu envanteri.
 - Fiziksel meteoroloji/hidrodinamik, günlük yağış veya buharlaşma simülasyonu.
 - GY-09 LOD/uzak simülasyon ve sonraki aşama sistemleri.
