@@ -29,6 +29,10 @@ inline constexpr std::string_view resource_generator_identity = "eldoria.resourc
 inline constexpr std::string_view resource_rng_domain_prefix = "eldoria.resources.distribution.v1";
 inline constexpr std::string_view resource_generation_output_key =
     "eldoria.resources.natural-world.v1";
+/// Abstract gameplay rates in parts per million per world day; not physical coefficients.
+inline constexpr std::uint32_t resource_fresh_water_regeneration_rate_ppm = 1000U;
+inline constexpr std::uint32_t resource_fresh_water_natural_loss_rate_ppm = 500U;
+inline constexpr std::uint32_t resource_salt_water_regeneration_rate_ppm = 1000U;
 enum class ResourceCategory : std::uint8_t
 {
     biological,
