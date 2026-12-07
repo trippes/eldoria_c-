@@ -130,4 +130,18 @@ using ResourceDailyDeltaProvider =
                                                                 NaturalResourceWorld &,
                                                                 std::uint64_t ticks_per_day,
                                                                 ResourceDailyDeltaProvider);
+class NaturalResourcesGenerationStage final : public generation::GenerationStage
+{
+public:
+    explicit NaturalResourcesGenerationStage(ResourceGenerationConfiguration configuration = {})
+        : configuration_{configuration}
+    {
+    }
+    [[nodiscard]] std::string_view id() const noexcept override;
+    [[nodiscard]] std::span<const std::string_view> dependencies() const noexcept override;
+    [[nodiscard]] core::Result<void> execute(generation::GenerationContext &) const override;
+
+private:
+    ResourceGenerationConfiguration configuration_{};
+};
 } // namespace eldoria::resources
