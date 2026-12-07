@@ -1,12 +1,12 @@
 # GY-08 — Kaynaklar ve Doğal Döngüler Kabul ve Kapanış Kanıt Kaydı
 
-Bu belge GY-08'in tekil **kabul kaydı ve kapanış raporu** işlevini birlikte görür. Uygulama kanıtlarını, doğrulama sonuçlarını, açık kalite/performance kapılarını ve resmî kabul kararını aynı yerde tutar; ayrı bir kapanış raporu dosyası oluşturulmaz. Bu belgenin mimari dalda bulunması uygulama dalındaki kodun taşındığı veya değiştirildiği anlamına gelmez.
+Bu belge GY-08'in **uygulama ve kabul kanıt kaydıdır**. Gerçekleşen kapsamı, commit/test/CI kanıtlarını ve açık kalite/performance kapılarını korur. Aşamanın kullanıcı kararıyla şimdilik kapatılması ve GY-09'a devri ayrı [GY-08 Kapanış Raporu](stage-8-natural-resources-cycles-closure-report.md) içinde tutulur. Bu belgenin mimari dalda bulunması uygulama dalındaki kodun taşındığı veya değiştirildiği anlamına gelmez.
 
 - Branch: `feature/kaynaklar-ve-dogal-donguler`
 - Bağlayıcı referans: `docs/foundation` GY-08 contract + universal catalog v1.0
 - Son incelenen uygulama commit'i: `f8b7692136070aeb85b678d5f847448b4e54e03b`
-- Durum: **Uygulama kapsamı tamamlandı; resmî teknik kabul beklemede.**
-- Rapor niteliği: Uygulama kanıtları ve açık kabul kapıları birlikte kaydedilir; bu belge resmî kapanış/onay anlamına gelmez.
+- Durum: **GY-08 çalışması kullanıcı kararıyla 2026-12-07 tarihinde şimdilik kapatıldı; resmî teknik kabul verilmedi. Açık kapılar GY-09 toplu değerlendirmesine devredildi.**
+- Rapor niteliği: Uygulama kanıtları ve açık kabul kapıları kaydıdır; idari kapanışın kapsamı ayrı kapanış raporunda açıklanır.
 
 ## Uygulanan kapsam
 
@@ -98,7 +98,7 @@ Benchmark kodunun bulunması ölçümün çalıştırıldığı veya bütçenin 
 
 ## Kabul kararı
 
-GY-08 uygulama kapsamı ve mevcut API yüzeyi tamamlanmış olarak kaydedilmiştir; bu ifade resmî kabul anlamına gelmez. Run #590'da dört hedef platformun build ve CTest adımları başarılıdır. Buna karşılık clang-format kapısı başarısız, clang-tidy çalıştırılmamış, benchmark çıktıları ve 4 GiB peak RSS kanıtı elde edilmemiştir. Bu nedenle karar **resmî teknik kabul verilmedi; GY-08 kabulü kalite ve performans kapıları tamamlanana kadar AÇIK/BEKLEMEDE** şeklindedir. Bu rapor, kapıların tamamlandığına dair yeni kanıt eklenmedikçe kendiliğinden kapanmış sayılmaz. Kullanıcının mevcut talimatı gereği yeni CI veya benchmark çalışması başlatılmayacaktır.
+GY-08'in mevcut uygulama çalışması kullanıcı kararıyla 2026-12-07 tarihinde şimdilik kapatılmıştır. Bu karar **resmî teknik kabul değildir**. Run #590'da dört hedef platformun build ve CTest adımları başarılıdır. Buna karşılık clang-format kapısı başarısız, clang-tidy çalıştırılmamış, benchmark çıktıları ve 4 GiB peak RSS kanıtı elde edilmemiştir. Bu nedenle teknik kabul verilmemiş; açık kalite/performance kapıları GY-09 sırasında yapılacak toplu denetim ve planlamaya devredilmiştir. Bu kayıttaki kanıtlar yalnızca belirtilen commit ve CI run kapsamı için geçerlidir. Kullanıcının talimatı gereği yeni CI veya benchmark çalışması başlatılmayacaktır. İdari kapanışın sınırları [GY-08 Kapanış Raporu](stage-8-natural-resources-cycles-closure-report.md) içinde kayıtlıdır.
 
 ## Açık istisna ve kapsam dışı
 
