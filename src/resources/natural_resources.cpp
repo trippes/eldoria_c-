@@ -655,6 +655,94 @@ apply_resource_daily_cycle(NaturalResourceWorld &w, const std::vector<ResourceDa
     w = std::move(staged);
     return core::Result<ResourceDailyLedger>::success(std::move(l));
 }
+core::Result<std::vector<ResourceDailyDelta>>
+calculate_resource_daily_deltas(const NaturalResourceWorld &world,
+                                const generation::MacroGeography &geography,
+                                const generation::ClimateBiomes &climate,
+                                simulation::WorldSeason season)
+{
+    constexpr std::uint64_t ppm_scale = 1000000U;
+    constexpr std::uint64_t fresh_water_base_regeneration_ppm = 1000U;
+    constexpr std::uint64_t fresh_water_base_loss_ppm = 500U;
+    constexpr std::uint64_t salt_water_regeneration_ppm = 1000U;
+
+    const auto season_index = static_cast<std::size_t>(season);
+    if (season_index >= generation::climate_season_count)
+        return core::Result<std::vector<ResourceDailyDelta>>::failure(
+            {core::ErrorCode::invalid_argument, "Unknown season for natural resource cycle"});
+
+    auto world_valid = world.validate();
+    if (!world_valid)
+        return core::Result<std::vector<ResourceDailyDelta>>::failure(world_valid.error());
+    auto geography_valid = geography.validate();
+    if (!geography_valid)
+        return core::Result<std::vector<ResourceDailyDelta>>::failure(geography_valid.error());
+    auto climate_valid = climate.validate();
+    if (!climate_valid)
+        return core::Result<std::vector<ResourceDailyDelta>>::failure(climate_valid.error());
+
+    const auto climate_hash = climate.calculate_content_hash();
+    if (!climate_hash)
+        return core::Result<std::vector<ResourceDailyDelta>>::failure(climate_hash.error());
+    if (world.world_id != geography.world_id.value || world.world_id != climate.world_id.value ||
+        world.columns != geography.columns || world.rows != geography.rows ||
+        world.columns != climate.columns || world.rows != climate.rows ||
+        world.geography_hash != geography.content_hash() || world.climate_hash != climate_hash.value() ||
+        geography.samples.size() != climate.samples.size())
+        return core::Result<std::vector<ResourceDailyDelta>>::failure(
+            {core::ErrorCode::invalid_state,
+             "Natural resource cycle inputs do not match the generated world artifacts"});
+
+    std::vector<ResourceDailyDelta> deltas;
+    deltas.reserve(world.stocks.size() / 8U + 1U);
+    for (const auto &stock : world.stocks)
+    {
+        if (stock.sample_index >= geography.samples.size())
+            return core::Result<std::vector<ResourceDailyDelta>>::failure(
+                {core::ErrorCode::out_of_range, "Resource stock sample is outside climate/geography artifacts"});
+
+        const auto *definition = find_resource_type(stock.type);
+        if (!definition || !active(*definition))
+            return core::Result<std::vector<ResourceDailyDelta>>::failure(
+                {core::ErrorCode::invalid_state, "Natural cycle encountered an inactive resource type"});
+
+        const auto &geo = geography.samples[stock.sample_index];
+        const auto &climate_sample = climate.samples[stock.sample_index];
+        std::uint64_t regeneration = 0U;
+        std::uint64_t natural_loss = 0U;
+
+        if (definition->canonical_id == "WATER_FRESH")
+        {
+            if (!geo.is_land || !climate_sample.is_land)
+                return core::Result<std::vector<ResourceDailyDelta>>::failure(
+                    {core::ErrorCode::invalid_state, "Freshwater stock is assigned to a non-land sample"});
+
+            const auto &regional_season = climate_sample.seasons[season_index];
+            const auto precipitation_factor =
+                fresh_water_base_regeneration_ppm * regional_season.precipitation_milli /
+                generation::maximum_precipitation_milli;
+            const auto moisture_factor = ppm_scale - regional_season.aridity_ppm;
+            const auto regeneration_rate_ppm = precipitation_factor * moisture_factor / ppm_scale;
+            const auto loss_rate_ppm =
+                fresh_water_base_loss_ppm * regional_season.aridity_ppm / ppm_scale;
+            regeneration = stock.capacity_units * regeneration_rate_ppm / ppm_scale;
+            natural_loss = stock.amount_units * loss_rate_ppm / ppm_scale;
+        }
+        else if (definition->canonical_id == "WATER_SALT")
+        {
+            if (geo.is_land || climate_sample.is_land)
+                return core::Result<std::vector<ResourceDailyDelta>>::failure(
+                    {core::ErrorCode::invalid_state, "Saltwater stock is assigned to a land sample"});
+            regeneration = stock.capacity_units * salt_water_regeneration_ppm / ppm_scale;
+        }
+
+        if (regeneration != 0U || natural_loss != 0U)
+            deltas.push_back({stock.sample_index, stock.type, regeneration, 0U, natural_loss});
+    }
+
+    return core::Result<std::vector<ResourceDailyDelta>>::success(std::move(deltas));
+}
+
 core::Result<void> register_resource_daily_system(simulation::SimulationPipeline &p,
                                                   NaturalResourceWorld &w,
                                                   const simulation::WorldCalendar &calendar,
@@ -701,6 +789,18 @@ core::Result<void> register_resource_daily_system(simulation::SimulationPipeline
         return core::Result<void>::failure({core::ErrorCode::invalid_state, e.what()});
     }
     return core::Result<void>::success();
+}
+core::Result<void> register_resource_daily_system(
+    simulation::SimulationPipeline &pipeline, NaturalResourceWorld &world,
+    const simulation::WorldCalendar &calendar, std::uint64_t ticks_per_day,
+    const generation::MacroGeography &geography, const generation::ClimateBiomes &climate)
+{
+    return register_resource_daily_system(
+        pipeline, world, calendar, ticks_per_day,
+        [&world, &geography, &climate](std::uint64_t, simulation::WorldSeason season)
+        {
+            return calculate_resource_daily_deltas(world, geography, climate, season);
+        });
 }
 std::string_view NaturalResourcesGenerationStage::id() const noexcept
 {
