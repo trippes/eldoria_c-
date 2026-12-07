@@ -185,7 +185,8 @@ bool run_profile(const Profile &profile, Report &report)
     report.row(profile.name, "initial_distribution", initial_ms, 0U, &artifact.state);
     resources::NaturalResourcesGenerationStage resource_stage;
     std::cerr << "[benchmark] " << profile.name
-              << " starting natural_resource_generation samples=" << g.samples.size()
+              << " starting natural_resource_generation samples="
+              << (static_cast<std::uint64_t>(profile.columns) * profile.rows)
               << " active_resource_types=34\n";
     const auto resource_generation_ms = measure(
         [&]
