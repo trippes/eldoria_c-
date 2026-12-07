@@ -66,8 +66,9 @@ struct Report
                << (state ? state->populations.size() : 0U) << ",0\n";
         output.flush();
     }
-    void resource_row(const char *profile, const char *operation, double ms,
-                      std::uint64_t bytes, std::uint64_t stocks)
+    void resource_row(
+        const char *profile, const char *operation, double ms, std::uint64_t bytes,
+        std::uint64_t stocks)
     {
         output << profile << ',' << operation << ',' << ms << ',' << peak_memory_bytes() << ','
                << bytes << ",0,0,0," << stocks << '\n';
@@ -379,8 +380,8 @@ bool run_profile(const Profile &profile, Report &report)
         report.resource_row(profile.name, "resource_360_day_sequential", resource_normal_ms,
                             1000U * sizeof(resources::ResourceDailyDelta),
                             resource_normal.stocks.size());
-        report.resource_row(profile.name, "resource_360_day_time_skip", resource_skip_ms,
-                            1000U * sizeof(resources::ResourceDailyDelta),
+        report.resource_row(profile.name, "resource_360_day_time_skip",
+                            resource_skip_ms, 1000U * sizeof(resources::ResourceDailyDelta),
                             resource_skipped.stocks.size());
 
     }
