@@ -506,8 +506,37 @@ TEST_CASE("Built-in natural cycles derive deterministic seasonal water changes a
         REQUIRE(definition);
         REQUIRE(definition->canonical_id == "WATER_FRESH" ||
                 definition->canonical_id == "WATER_SALT");
+        const auto stock = std::find_if(
+            world.value().stocks.begin(), world.value().stocks.end(),
+            [&](const auto &entry)
+            {
+                return entry.sample_index == spring.value()[i].sample_index &&
+                       entry.type == spring.value()[i].type;
+            });
+        REQUIRE(stock != world.value().stocks.end());
         if (definition->canonical_id == "WATER_SALT")
+        {
             REQUIRE(spring.value()[i].natural_loss_units == 0U);
+            REQUIRE(spring.value()[i].regeneration_units ==
+                    stock->capacity_units * resources::resource_salt_water_regeneration_rate_ppm /
+                        1000000U);
+        }
+        else
+        {
+            const auto &regional = climate.value().samples[stock->sample_index].seasons[0U];
+            const auto precipitation_factor =
+                resources::resource_fresh_water_regeneration_rate_ppm *
+                regional.precipitation_milli / generation::maximum_precipitation_milli;
+            const auto regeneration_rate =
+                precipitation_factor * (1000000U - regional.aridity_ppm) / 1000000U;
+            const auto loss_rate =
+                resources::resource_fresh_water_natural_loss_rate_ppm *
+                regional.aridity_ppm / 1000000U;
+            REQUIRE(spring.value()[i].regeneration_units ==
+                    stock->capacity_units * regeneration_rate / 1000000U);
+            REQUIRE(spring.value()[i].natural_loss_units ==
+                    stock->amount_units * loss_rate / 1000000U);
+        }
     }
 
     auto mismatched_world = world.value();
