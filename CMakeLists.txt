@@ -57,6 +57,12 @@ target_compile_features(eldoria_simulation PUBLIC cxx_std_20)
 target_compile_definitions(eldoria_simulation PUBLIC "ELDORIA_VERSION=\"${PROJECT_VERSION}\"")
 set_target_properties(eldoria_simulation PROPERTIES CXX_EXTENSIONS OFF)
 
+add_library(eldoria_resources src/resources/natural_resources.cpp)
+add_library(eldoria::resources ALIAS eldoria_resources)
+target_link_libraries(eldoria_resources PUBLIC eldoria::core eldoria::generation eldoria::simulation)
+target_compile_features(eldoria_resources PUBLIC cxx_std_20)
+set_target_properties(eldoria_resources PROPERTIES CXX_EXTENSIONS OFF)
+
 if(ELDORIA_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)

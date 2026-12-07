@@ -6,12 +6,14 @@ on:
       - feature/procedural-generation-core
       - feature/climate-biomes
       - feature/ekoloji-ve-canli-sistemleri
+      - feature/kaynaklar-ve-dogal-donguler
   pull_request:
     branches:
       - feature/world-time-core
       - feature/procedural-generation-core
       - feature/climate-biomes
       - feature/ekoloji-ve-canli-sistemleri
+      - feature/kaynaklar-ve-dogal-donguler
   workflow_dispatch:
 permissions:
   contents: read
@@ -108,12 +110,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes clang-format clang-tidy
       - name: Check GY-07 formatting
-        run: clang-format --dry-run --Werror src/ecology/species_catalog.cpp src/ecology/ecology_state.cpp src/ecology/ecology_generation.cpp tests/ecology/species_catalog_tests.cpp tests/ecology/ecology_generation_tests.cpp tests/ecology/ecology_state_tests.cpp include/eldoria/simulation/ecology_simulation.hpp src/simulation/ecology_simulation.cpp src/simulation/persistence/ecology_snapshot_participant.cpp tests/ecology/ecology_simulation_tests.cpp tests/ecology/ecology_persistence_tests.cpp include/eldoria/simulation/persistence/ecology_snapshot_participant.hpp tests/ecology/ecology_benchmark.cpp
+        run: clang-format --dry-run --Werror src/resources/natural_resources.cpp include/eldoria/resources/natural_resources.hpp tests/resources/natural_resources_tests.cpp src/ecology/species_catalog.cpp src/ecology/ecology_state.cpp src/ecology/ecology_generation.cpp tests/ecology/species_catalog_tests.cpp tests/ecology/ecology_generation_tests.cpp tests/ecology/ecology_state_tests.cpp include/eldoria/simulation/ecology_simulation.hpp src/simulation/ecology_simulation.cpp src/simulation/persistence/ecology_snapshot_participant.cpp tests/ecology/ecology_simulation_tests.cpp tests/ecology/ecology_persistence_tests.cpp include/eldoria/simulation/persistence/ecology_snapshot_participant.hpp tests/ecology/ecology_benchmark.cpp
       - name: Configure compilation database
         run: cmake --preset debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
       - name: Run clang-tidy on GY-06 implementation
         run: |
           clang-tidy -p build/debug \
+            src/resources/natural_resources.cpp \
             src/generation/climate_fields.cpp \
             src/generation/climate_precipitation.cpp \
             src/generation/biome_classification.cpp \
