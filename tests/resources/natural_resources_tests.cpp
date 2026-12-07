@@ -481,6 +481,7 @@ TEST_CASE("Built-in natural cycles derive deterministic seasonal water changes a
     const auto macro_config = mc();
     auto geography = generation::generate_macro_geography(context.configuration(), macro_config);
     REQUIRE(geography);
+    REQUIRE(context.put_output("macro_geography", geography.value()));
     auto climate = generation::generate_climate_biomes(
         context, macro_config, generation::ClimateConfig{});
     REQUIRE(climate);
