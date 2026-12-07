@@ -662,9 +662,6 @@ calculate_resource_daily_deltas(const NaturalResourceWorld &world,
                                 simulation::WorldSeason season)
 {
     constexpr std::uint64_t ppm_scale = 1000000U;
-    constexpr std::uint64_t fresh_water_base_regeneration_ppm = 1000U;
-    constexpr std::uint64_t fresh_water_base_loss_ppm = 500U;
-    constexpr std::uint64_t salt_water_regeneration_ppm = 1000U;
 
     const auto season_index = static_cast<std::size_t>(season);
     if (season_index >= generation::climate_season_count)
@@ -719,12 +716,12 @@ calculate_resource_daily_deltas(const NaturalResourceWorld &world,
 
             const auto &regional_season = climate_sample.seasons[season_index];
             const auto precipitation_factor =
-                fresh_water_base_regeneration_ppm * regional_season.precipitation_milli /
+                resource_fresh_water_regeneration_rate_ppm * regional_season.precipitation_milli /
                 generation::maximum_precipitation_milli;
             const auto moisture_factor = ppm_scale - regional_season.aridity_ppm;
             const auto regeneration_rate_ppm = precipitation_factor * moisture_factor / ppm_scale;
             const auto loss_rate_ppm =
-                fresh_water_base_loss_ppm * regional_season.aridity_ppm / ppm_scale;
+                resource_fresh_water_natural_loss_rate_ppm * regional_season.aridity_ppm / ppm_scale;
             regeneration = stock.capacity_units * regeneration_rate_ppm / ppm_scale;
             natural_loss = stock.amount_units * loss_rate_ppm / ppm_scale;
         }
@@ -733,7 +730,7 @@ calculate_resource_daily_deltas(const NaturalResourceWorld &world,
             if (geo.is_land || climate_sample.is_land)
                 return core::Result<std::vector<ResourceDailyDelta>>::failure(
                     {core::ErrorCode::invalid_state, "Saltwater stock is assigned to a land sample"});
-            regeneration = stock.capacity_units * salt_water_regeneration_ppm / ppm_scale;
+            regeneration = stock.capacity_units * resource_salt_water_regeneration_rate_ppm / ppm_scale;
         }
 
         if (regeneration != 0U || natural_loss != 0U)
