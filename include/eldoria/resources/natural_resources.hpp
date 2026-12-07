@@ -166,11 +166,24 @@ apply_resource_daily_cycle(NaturalResourceWorld &, const std::vector<ResourceDai
                            std::uint64_t completed_world_day = 0U);
 using ResourceDailyDeltaProvider =
     std::function<core::Result<std::vector<ResourceDailyDelta>>(std::uint64_t, simulation::WorldSeason)>;
+
+/// Produces deterministic, game-scale daily changes from existing regional climate data.
+/// Climate indices are relative gameplay inputs, not physical weather measurements.
+[[nodiscard]] core::Result<std::vector<ResourceDailyDelta>>
+calculate_resource_daily_deltas(const NaturalResourceWorld &, const generation::MacroGeography &,
+                                const generation::ClimateBiomes &, simulation::WorldSeason);
+
 [[nodiscard]] core::Result<void> register_resource_daily_system(simulation::SimulationPipeline &,
                                                                 NaturalResourceWorld &,
                                                                 const simulation::WorldCalendar &,
                                                                 std::uint64_t ticks_per_day,
                                                                 ResourceDailyDeltaProvider);
+
+/// The referenced world, geography and climate artifacts must outlive the pipeline.
+[[nodiscard]] core::Result<void> register_resource_daily_system(
+    simulation::SimulationPipeline &, NaturalResourceWorld &, const simulation::WorldCalendar &,
+    std::uint64_t ticks_per_day, const generation::MacroGeography &,
+    const generation::ClimateBiomes &);
 class NaturalResourcesGenerationStage final : public generation::GenerationStage
 {
   public:
