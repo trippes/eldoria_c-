@@ -93,6 +93,7 @@ public:
 
     [[nodiscard]] WorldCalendarDate date_at(core::time::WorldTick tick) const;
     [[nodiscard]] const WorldCalendarEpoch& epoch() const noexcept { return epoch_; }
+    [[nodiscard]] std::uint64_t ticks_per_day() const { return definition_.ticks_per_day(); }
 
 private:
     WorldCalendarDefinition definition_;

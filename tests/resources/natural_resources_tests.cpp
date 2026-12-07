@@ -181,7 +181,7 @@ TEST_CASE("Daily resource callback is registered in the world-state phase at day
     simulation::SimulationPipeline pipeline;
     std::uint32_t calls = 0;
     REQUIRE(resources::register_resource_daily_system(
-        pipeline, world, calendar, 60, [&](std::uint64_t day, simulation::WorldSeason season)
+        pipeline, world, calendar, calendar_definition.ticks_per_day(), [&](std::uint64_t day, simulation::WorldSeason season)
         {
             REQUIRE(day == 1);
             REQUIRE(season == simulation::WorldSeason::spring);
@@ -189,11 +189,12 @@ TEST_CASE("Daily resource callback is registered in the world-state phase at day
             return core::Result<std::vector<resources::ResourceDailyDelta>>::success(
                 std::vector<resources::ResourceDailyDelta>{{sample, fresh->id, 0, 1, 0}});
         }));
-    const auto boundary = pipeline.execute_tick({59, 60, simulation::SimulationStep{1}});
+    const auto ticks = calendar_definition.ticks_per_day();
+    const auto boundary = pipeline.execute_tick({ticks - 1U, ticks, simulation::SimulationStep{1}});
     REQUIRE(boundary.succeeded());
     REQUIRE(calls == 1);
     REQUIRE(world.last_processed_day == 1);
-    const auto non_boundary = pipeline.execute_tick({60, 61, simulation::SimulationStep{1}});
+    const auto non_boundary = pipeline.execute_tick({ticks, ticks + 1U, simulation::SimulationStep{1}});
     REQUIRE(non_boundary.succeeded());
     REQUIRE(calls == 1);
 }

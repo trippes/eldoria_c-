@@ -539,14 +539,14 @@ core::Result<void> register_resource_daily_system(simulation::SimulationPipeline
                                                   std::uint64_t ticks,
                                                   ResourceDailyDeltaProvider provider)
 {
-    if (!ticks || !provider)
+    if (!ticks || ticks != calendar.ticks_per_day() || !provider)
         return core::Result<void>::failure(
             {core::ErrorCode::invalid_argument, "calendar, ticks/day and provider required"});
     try
     {
         p.register_system(
             {"eldoria.resources.daily-cycle", simulation::TickPhase::world_state_transitions, 10},
-            [&w, &calendar, ticks, provider = std::move(provider)](const simulation::TickContext &c)
+            [&w, calendar, ticks, provider = std::move(provider)](const simulation::TickContext &c)
             {
                 if (!c.target_tick || c.target_tick % ticks)
                     return simulation::PipelineOperationResult::success();
