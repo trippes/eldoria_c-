@@ -2,8 +2,8 @@
 
 - Branch: `feature/kaynaklar-ve-dogal-donguler`
 - Bağlayıcı referans: `docs/foundation` GY-08 contract + universal catalog v1.0
-- Son incelenen uygulama commit'i: `6c3dcb1a25608e6240bae86ed5b23a9fe82cb019`
-- Durum: **Uygulama kapsamı tamamlandı; resmî kabul doğrulama kanıtları bekliyor.**
+- Son incelenen uygulama commit'i: `f8b7692136070aeb85b678d5f847448b4e54e03b`
+- Durum: **Kod ve platform test kapsamı tamamlandı; kalite biçimlendirmesi ve performans kabul kanıtları açık.**
 
 ## Uygulanan kapsam
 
@@ -55,6 +55,15 @@ Yerleşik sağlayıcı uygulama/test commitleri:
 - Yerleşik sağlayıcı sequential/time-skip parity testi: `6c3dcb1a25608e6240bae86ed5b23a9fe82cb019`
 - Lambda lifetime capture düzeltmesi: `63cf70d7209cb7cf9090b7ebfee020f4cc3bcc75`
 
+## CI doğrulama kaydı
+
+- Run #590 (`47893379914`), uygulama commit'i `f8b7692136070aeb85b678d5f847448b4e54e03b` üzerinde tamamlandı.
+- Ubuntu Debug, Ubuntu Release, Windows MSYS2 UCRT64 Debug ve Windows MSYS2 UCRT64 Release işlerinin tamamı başarılı oldu; her platformda CMake configure/build ve CTest adımları geçti.
+- C++ formatting/static-analysis işi `clang-format --dry-run --Werror` aşamasında başarısız oldu. Raporlanan dosyalar: `include/eldoria/resources/natural_resources.hpp`, `src/resources/natural_resources.cpp`, `src/resources/natural_resources_persistence.cpp`, `tests/resources/natural_resources_tests.cpp`, `tests/ecology/ecology_benchmark.cpp`.
+- Bu nedenle clang-tidy adımı çalışmadı. GY-08'e ait kodun platform derleme/test doğrulaması başarılıdır; biçimlendirme ve statik analiz doğrulaması başarılı değildir.
+- Benchmark işleri atlandı. Benchmark veya 4 GiB peak RSS sonucu bu kayıtta başarılı kabul edilmez.
+- Run: https://github.com/trippes/eldoria_c-/actions/runs/47893379914
+
 ## Runtime ve persistence sınırı
 
 - Kaynak modülü, mevcut SimulationPipeline'a açıkça kaydedilebilen bir günlük sistem sağlar; yeni WorldClock, scheduler veya ikinci runtime oluşturmaz.
@@ -85,7 +94,7 @@ Benchmark kodunun bulunması ölçümün çalıştırıldığı veya bütçenin 
 
 ## Kabul kararı
 
-GY-08'in tanımlı kod/API kapsamı uygulanmıştır; ancak bağlayıcı teknik sözleşmenin 9. bölümündeki platform, test, kalite ve performans kanıtları olmadan **resmî aşama kabulü verilemez**. Bu kayıt uygulamanın tamamlandığını, doğrulama kapılarının ise beklediğini belirtir. CI veya benchmark başlatılması kullanıcı tarafından ayrıca onaylanmadan yapılmayacaktır.
+GY-08'in kod/API kapsamı tamamlanmıştır. Run #590 ile dört hedef platformda build ve CTest doğrulaması başarılıdır. Bununla birlikte clang-format kapısı başarısız, clang-tidy çalıştırılmamış ve benchmark/4 GiB peak RSS kanıtları elde edilmemiştir. Bu nedenle **uygulama tamamlandı; resmî teknik kabul açık kalite ve performans kapıları nedeniyle beklemede** olarak kaydedilir. Kullanıcının mevcut talimatı gereği yeni CI veya benchmark çalışması başlatılmayacaktır.
 
 ## Kapsam dışı
 
