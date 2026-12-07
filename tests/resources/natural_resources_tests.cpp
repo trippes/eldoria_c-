@@ -3,15 +3,16 @@
 #include "eldoria/generation/generation_graph.hpp"
 #include "eldoria/resources/natural_resources.hpp"
 #include "eldoria/resources/natural_resources_persistence.hpp"
-#include "eldoria/simulation/world_calendar.hpp"
 #include "eldoria/simulation/persistence/world_session.hpp"
+#include "eldoria/simulation/world_calendar.hpp"
 #include "eldoria/simulation/world_definition.hpp"
-#include <memory>
 #include <algorithm>
 #include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <fstream>
+#include <memory>
 #include <stdexcept>
+#include <utility>
 using namespace eldoria;
 namespace
 {
@@ -447,8 +448,8 @@ TEST_CASE("WorldSession save/load preserves natural resource continuation")
     save.calendar_definition_id = calendar.id;
     save.calendar_definition_version = calendar.version;
     save.calendar_year = 2500U;
-    save.month = 1U;
-    save.day = 1U;
+    save.month = 3U;
+    save.day = 4U;
 
     simulation::persistence::SnapshotParticipantRegistry registry;
     resources::register_natural_resource_snapshot_factories(registry);
