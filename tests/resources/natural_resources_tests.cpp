@@ -7,6 +7,7 @@
 #include "eldoria/resources/natural_resources.hpp"
 #include "eldoria/resources/natural_resources_persistence.hpp"
 #include <algorithm>
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 using namespace eldoria;
 namespace
@@ -293,6 +294,7 @@ TEST_CASE("Daily resource callback catches up skipped days with seasonal calenda
     const auto ticks = definition.ticks_per_day();
     simulation::WorldCalendar calendar{definition, {}};
     const auto deltas_for = [&](std::uint64_t day, simulation::WorldSeason season) {
+        static_cast<void>(day);
         const auto regen = season == simulation::WorldSeason::spring ? 100U :
                            season == simulation::WorldSeason::summer ? 200U :
                            season == simulation::WorldSeason::autumn ? 75U : 25U;
