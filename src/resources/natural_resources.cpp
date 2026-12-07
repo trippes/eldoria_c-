@@ -256,7 +256,7 @@ core::Result<void> NaturalResourceWorld::validate() const
     for (const auto &s : stocks)
     {
         auto *d = find_resource_type(s.type);
-        if (!d || !active(*d) || s.sample_index >= n || !s.amount_units || !s.capacity_units ||
+        if (!d || !active(*d) || s.sample_index >= n || !s.capacity_units ||
             s.capacity_units > d->capacity_units || s.amount_units > s.capacity_units ||
             s.potential_ppm > 1000000)
             return core::Result<void>::failure(
