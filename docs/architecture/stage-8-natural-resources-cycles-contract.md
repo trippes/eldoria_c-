@@ -72,6 +72,8 @@ Her tür en az: kategori, yenilenebilirlik sınıfı, stok birimi (soyut ve tür
 
 Katalog türlerinin canonical v1.0 listesi ve kategori/erişilebilirlik/yenilenebilirlik/provider notları `docs/architecture/stage-8-universal-resource-catalog-v1.md` belgesinde tutulur. Bu katalog belgesi, sözleşmenin evrensel ve seed-independent katalog ilkesine bağlıdır; provider durumu uygulama/acceptance kanıtı yerine geçmez. Katalog sürümü veya tür semantiği değiştiğinde katalog sürümü ve canonical content hash açıkça güncellenir.
 
+**GY-08 v1 biyolojik kaynak istisnası:** Evrensel katalogdaki 14 biyolojik tür tanımlı kalır ancak ilk uygulamada etkin değildir. GY-07'nin authoritative EcologyState/biyokütle verisi salt-okunur ekolojik durum girdisidir; kaynak çıkarımı için gerekli harvest/yield provider'ı, tür bazlı verim tanımı ve GY-08 generation/ledger entegrasyonunu tek başına sağlamaz. Bu nedenle ikinci bir biyokütle otoritesi veya doğrulanmamış stok üretimi yaratmamak için 14 türün tamamı, ilgili GY-07 provider/trait desteği ve GY-08 entegrasyon testleri tamamlanana kadar devre dışı tutulur. Bu türler evrensel katalog sayımına dahildir; etkin kaynak sayısına ve erişilebilirlik garantisine dahil değildir.
+
 ### 4.2 ResourceDistribution ve dünya adaleti
 
 `ResourceDistribution`, evrensel katalogdan ayrı ve seed-dependent bir generation çıktısıdır; uygunluk, bölgesel yoğunluk, yatak/alan dağılımı ve başlangıç stoklarını içerir. Kaynak türü katalogda tanımlı değilse dağılım üretilemez.
