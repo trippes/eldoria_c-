@@ -134,8 +134,9 @@ GY-08'in ilk sürümünde tüketici ekonomi sistemi bulunmadığından, tüketim
 - Kaynakların sınıfı ve kuralı katalogda açık olmalıdır; runtime'da örtük kategori tahmini yapılmaz.
 - Mevsim geçişi WorldCalendar'dan türetilir; kaynak sistemi mevsim sayaçları oluşturmaz.
 - ClimateBiomes girdileri bölgesel/mevsimsel uygunluk veya basit katsayı seçimi için kullanılabilir. Günlük yağış, sıcaklık, rüzgâr, buharlaşma, akış veya hava olayı üretilmez; fiziksel hidroloji/meteoroloji denklemleri uygulanmaz.
-- Kural parametreleri sabit genişlikli/fixed-point ve sürümlü olmalı, stok sınırlarını korumalı ve oyun dengesi amacıyla ayarlanabilir olmalıdır. Bu sözleşme gerçek dünya fiziksel katsayıları zorunlu kılmaz; parametreler ilgili kaynak kuralı etkinleştirilmeden önce açık config ve test fixture'ında tanımlanır.
-- WATER_FRESH/WATER_SALT gibi çevresel kaynaklarda döngü, ayrıntılı su çevrimi değil; bölgesel uygunluk, mevsimsel durum ve sınırlı stok yenilenmesi/kaybı kurallarıdır. Tam hidrodinamik model kapsam dışıdır.
+- Kural parametreleri sabit genişlikli/fixed-point ve sürümlü olmalı, stok sınırlarını korumalıdır. Parametreler gerçek dünya fiziksel katsayıları değil, açıkça adlandırılmış oyun dengesi değerleridir; sürümlü sabitler veya açık config olarak tanımlanır ve test fixture'larıyla doğrulanır.
+- Doğal döngü v1 su kuralları: `WATER_FRESH` için günlük yenilenme oranı, `1000 ppm × (mevsimsel precipitation_milli / maximum_precipitation_milli) × (1 - aridity_ppm / 1,000,000)` biçiminde kapasiteye uygulanır; doğal kayıp oranı `500 ppm × aridity_ppm / 1,000,000` biçiminde mevcut stoğa uygulanır. `WATER_SALT` için günlük yenilenme kapasitenin `1000 ppm`'idir ve doğal kayıp uygulanmaz. Bunlar soyut oyun katsayılarıdır; fiziksel birim veya gerçek su döngüsü iddiası taşımaz.
+- WATER_FRESH/WATER_SALT döngüsü ayrıntılı su çevrimi değil; bölgesel uygunluk, mevsimsel iklim girdileri ve sınırlı stok yenilenmesi/kaybı kurallarıdır. Tam hidrodinamik model kapsam dışıdır.
 - Ekolojiye bağlı biyokütle türleri, GY-07'den gelen ilgili aggregate ile çelişen ikinci bir canlı biyokütle otoritesi oluşturmayacak şekilde read-only input/derived projection olarak tanımlanmalıdır.
 
 ## 7. Determinizm ve canonical format
