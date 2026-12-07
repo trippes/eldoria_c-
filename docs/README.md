@@ -23,7 +23,11 @@ Bu dizin, Eldoria C++ projesinin mimari sözleşmelerini, karar kayıtlarını, 
 | İklim, mevsimsel sıcaklık/yağış, RNG ve 12 biyom üretim sözleşmesi | [GY-06 Mimari Planı](architecture/stage-6-climate-biomes-plan.md) | Aşama 6 tamamlandı; teknik referans |
 | GY-06 uygulama adımları ve kapanış iş akışı | [GY-06 Uygulama Talimatları](architecture/stage-6-climate-biomes-implementation-guide.md) | Tarihsel uygulama referansı; aşama kapalı |
 | GY-06 test, CI, hash ve benchmark kanıtları | [GY-06 Kabul Kaydı](architecture/stage-6-climate-biomes-acceptance.md) | Kabul ve doğrulama kanıtı |
-| Ekoloji tür kataloğu, habitat, bitki toplulukları, hayvan popülasyonları, zaman, performans ve kabul sözleşmesi | [GY-07 Ekoloji ve Canlı Sistemleri — Detaylı Teknik Sözleşme](architecture/stage-7-ecology-living-systems-contract.md) | Mimari sözleşme onaylandı; uygulama bekliyor |
+| Ekoloji tür kataloğu, habitat, bitki toplulukları, hayvan popülasyonları, zaman ve kabul sözleşmesi | [GY-07 Ekoloji ve Canlı Sistemleri — Detaylı Teknik Sözleşme](architecture/stage-7-ecology-living-systems-contract.md) | Uygulama/kabul tamamlandı; [GY-07 kabul kaydı](architecture/stage-7-ecology-living-systems-implementation-acceptance.md) esas alınır |
+| GY-08 doğal kaynak davranışı, etkinlik ve erişilebilirlik kuralları | [GY-08 Bağlayıcı Teknik Sözleşmesi](architecture/stage-8-natural-resources-cycles-contract.md) | Kanonik mimari sözleşme; erişilebilirlik garantisi yalnızca etkin kaynak türlerine uygulanır |
+| Evrensel doğal kaynak türleri ve etkinleştirme durumu | [GY-08 Evrensel Doğal Kaynak Kataloğu v1.0](architecture/stage-8-universal-resource-catalog-v1.md) | 48 katalog türü; 34 etkin biyolojik olmayan tür, 14 etkin olmayan biyolojik istisna |
+| GY-08 uygulama envanteri, CI/test kanıtları ve açık kalite kapıları | [GY-08 Kabul Kaydı](architecture/stage-8-natural-resources-cycles-acceptance.md) | Kanıt kaydı; resmî teknik kabul verilmedi |
+| GY-08 idari kapanış ve GY-09'a devir | [GY-08 Kapanış Raporu](architecture/stage-8-natural-resources-cycles-closure-report.md) | Kullanıcı kararıyla mevcut kapsam şimdilik kapatıldı; açık kapılar GY-09'a devredildi |
 | Bölgesel dünya adresleme kararı | [ADR-0007](decisions/ADR-0007-world-grid-addressing.md) | Bağlayıcı karar |
 | Makro coğrafya sözleşmeleri | [ADR-0008](decisions/ADR-0008-macro-geography-contracts.md) | Bağlayıcı karar |
 | İklim ve biyom üretim sözleşmesi | [ADR-0009](decisions/ADR-0009-climate-biome-generation.md) | Bağlayıcı karar |
