@@ -66,9 +66,8 @@ struct Report
                << (state ? state->populations.size() : 0U) << ",0\n";
         output.flush();
     }
-    void resource_row(
-        const char *profile, const char *operation, double ms, std::uint64_t bytes,
-        std::uint64_t stocks)
+    void resource_row(const char *profile, const char *operation, double ms,
+                      std::uint64_t bytes, std::uint64_t stocks)
     {
         output << profile << ',' << operation << ',' << ms << ',' << peak_memory_bytes() << ','
                << bytes << ",0,0,0," << stocks << '\n';
@@ -184,8 +183,7 @@ bool run_profile(const Profile &profile, Report &report)
         });
     report.row(profile.name, "initial_distribution", initial_ms, 0U, &artifact.state);
     resources::NaturalResourcesGenerationStage resource_stage;
-    std::cerr << "[benchmark] " << profile.name
-              << " starting natural_resource_generation samples="
+    std::cerr << "[benchmark] " << profile.name << " starting natural_resource_generation samples="
               << (static_cast<std::uint64_t>(profile.columns) * profile.rows)
               << " active_resource_types=34\n";
     const auto resource_generation_ms = measure(
@@ -196,8 +194,7 @@ bool run_profile(const Profile &profile, Report &report)
                 throw std::runtime_error(result.error().message);
         });
     std::cerr << "[benchmark] " << profile.name
-              << " completed natural_resource_generation elapsed_ms="
-              << resource_generation_ms << '\n';
+              << " resource_generation_ms=" << resource_generation_ms << '\n';
     auto resource_ref =
         context.output<resources::NaturalResourceWorld>(resources::resource_generation_output_key);
     if (!resource_ref)
@@ -387,8 +384,8 @@ bool run_profile(const Profile &profile, Report &report)
         report.resource_row(profile.name, "resource_360_day_sequential", resource_normal_ms,
                             1000U * sizeof(resources::ResourceDailyDelta),
                             resource_normal.stocks.size());
-        report.resource_row(profile.name, "resource_360_day_time_skip",
-                            resource_skip_ms, 1000U * sizeof(resources::ResourceDailyDelta),
+        report.resource_row(profile.name, "resource_360_day_time_skip", resource_skip_ms,
+                            1000U * sizeof(resources::ResourceDailyDelta),
                             resource_skipped.stocks.size());
 
     }
@@ -414,8 +411,8 @@ int main(int argc, char **argv)
             if (selected_profile != "all" && selected_profile != profile.name)
                 continue;
             selected_any = true;
-            std::cerr << "[benchmark] starting profile=" << profile.name << " grid="
-                      << profile.columns << "x" << profile.rows << '\n';
+            std::cerr << "[benchmark] starting profile=" << profile.name << " grid=" << profile.columns
+                      << "x" << profile.rows << '\n';
             if (!run_profile(profile, report))
                 return 2;
             if (peak_memory_bytes() > 4ULL * 1024ULL * 1024ULL * 1024ULL)
