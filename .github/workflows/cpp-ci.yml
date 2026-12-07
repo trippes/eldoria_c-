@@ -23,6 +23,16 @@ on:
       - '**/*.md'
       - 'README.md'
   workflow_dispatch:
+    inputs:
+      profile:
+        description: "Run one isolated ecology/resource benchmark profile"
+        required: true
+        type: choice
+        default: small
+        options:
+          - small
+          - medium
+          - large
 
 # Keep only the newest CI run for each branch/PR ref.
 # This prevents outdated commits from occupying GitHub-hosted runners.
@@ -143,8 +153,14 @@ jobs:
             src/simulation/persistence/ecology_snapshot_participant.cpp
 
   ecology-benchmarks:
-    name: GY-07/GY-08 world simulation profile benchmarks
+    name: GY-07/GY-08 ${{ matrix.profile }} profile benchmark
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [small, medium]
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -152,12 +168,34 @@ jobs:
         run: cmake --preset release
       - name: Build ecology and resource benchmark
         run: cmake --build --preset release --target eldoria_ecology_benchmark --parallel 2
-      - name: Run small, medium and large ecology/resource profiles
-        run: ./build/release/tests/eldoria_ecology_benchmark build/release/ecology-benchmark.csv
+      - name: Run isolated ecology/resource profile
+        run: ./build/release/tests/eldoria_ecology_benchmark build/release/ecology-benchmark-${{ matrix.profile }}.csv ${{ matrix.profile }}
       - name: Upload world simulation benchmark measurements
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: world-simulation-benchmarks-${{ runner.os }}-release
-          path: build/release/ecology-benchmark.csv
+          name: world-simulation-benchmark-${{ matrix.profile }}-${{ runner.os }}-release
+          path: build/release/ecology-benchmark-${{ matrix.profile }}.csv
+          if-no-files-found: warn
+
+  ecology-benchmark-manual:
+    name: GY-07/GY-08 manual ${{ inputs.profile }} profile benchmark
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.profile == 'large' && 60 || 20 }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Configure Release
+        run: cmake --preset release
+      - name: Build ecology and resource benchmark
+        run: cmake --build --preset release --target eldoria_ecology_benchmark --parallel 2
+      - name: Run selected ecology/resource profile
+        run: ./build/release/tests/eldoria_ecology_benchmark build/release/ecology-benchmark-${{ inputs.profile }}.csv ${{ inputs.profile }}
+      - name: Upload world simulation benchmark measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: world-simulation-benchmark-${{ inputs.profile }}-${{ runner.os }}-release
+          path: build/release/ecology-benchmark-${{ inputs.profile }}.csv
           if-no-files-found: warn
