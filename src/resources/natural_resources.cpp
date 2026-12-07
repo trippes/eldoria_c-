@@ -181,6 +181,7 @@ std::uint64_t ledger_hash(const ResourceDailyLedger &l) noexcept
     return h;
 }
 }
+
 const std::vector<ResourceTypeDefinition> &resource_catalog() noexcept
 {
     return defs();

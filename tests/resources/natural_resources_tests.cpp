@@ -100,7 +100,8 @@ TEST_CASE("Daily ledger accounts capacity overflow and unmet demand with transac
     REQUIRE_FALSE(w.stocks.empty());
     auto *water = resources::find_resource_type("WATER_FRESH");
     REQUIRE(water);
-    auto wi = std::find_if(w.stocks.begin(), w.stocks.end(), [&](const auto &stock) { return stock.type == water->id; });
+    auto wi = std::find_if(w.stocks.begin(), w.stocks.end(),
+                           [&](const auto &stock) { return stock.type == water->id; });
     REQUIRE(wi != w.stocks.end());
     auto s = *wi;
     auto before = w.canonical_hash;
