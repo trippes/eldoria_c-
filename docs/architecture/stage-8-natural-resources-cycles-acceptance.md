@@ -2,7 +2,7 @@
 
 - Branch: `feature/kaynaklar-ve-dogal-donguler`
 - Bağlayıcı referans: `docs/foundation` GY-08 contract + universal catalog v1.0
-- Son incelenen uygulama commit'i: `6e31f9730f9dbc9e55c13b78e9fba82f6ff041d2`
+- Son incelenen uygulama commit'i: `6c3dcb1a25608e6240bae86ed5b23a9fe82cb019`
 - Durum: **Uygulama kapsamı tamamlandı; resmî kabul doğrulama kanıtları bekliyor.**
 
 ## Uygulanan kapsam
@@ -43,6 +43,7 @@ Aşağıdaki senaryolar `tests/resources/natural_resources_tests.cpp` içinde me
 - GY-07 EcologyState bitkisel biyokütle aggregate projection ve malformed state rejection.
 - `WorldSession → SaveGame encode/decode → SnapshotParticipantRegistry restore → WorldSession snapshot` continuation testi. Test canonical/metadata/snapshot hash'lerini, ledger chain hash'ini, işlenen günü ve stokları karşılaştırır.
 - Yerleşik su sağlayıcısının deterministik mevsim girdileri, formülleri, yanlış climate hash reddi ve günlük SimulationPipeline bağlantısı.
+- Yerleşik su sağlayıcısıyla 120 günlük sequential stepping ve tek pipeline time-skip catch-up arasında stok, katalog/content hash, metadata hash, ledger-chain hash ve snapshot hash parity testi.
 
 Önemli kayıt/yükleme commitleri: `567331ba669fad27a6249f7b436afa17432d41bd`, `52d4e5914b0cbf83a051ca20e666a403e2280dd4`.
 
@@ -50,7 +51,8 @@ Yerleşik sağlayıcı uygulama/test commitleri:
 - Header API: `86e5d703bb3e9bc3a1b971f0328747a1a784d7f3`
 - İlk hesaplama ve pipeline overload'u: `42d74becf4a690dd802f552f177e62c2d50191bd`
 - Adlandırılmış katsayılar: `f5dccfd82f208d173ca5ceba363c7d3be5399103`
-- Sağlayıcı testi: `6e31f9730f9dbc9e55c13b78e9fba82f6ff041d2`
+- İlk sağlayıcı testi: `6e31f9730f9dbc9e55c13b78e9fba82f6ff041d2`
+- Yerleşik sağlayıcı sequential/time-skip parity testi: `6c3dcb1a25608e6240bae86ed5b23a9fe82cb019`
 - Lambda lifetime capture düzeltmesi: `63cf70d7209cb7cf9090b7ebfee020f4cc3bcc75`
 
 ## Runtime ve persistence sınırı
