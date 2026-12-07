@@ -559,3 +559,68 @@ TEST_CASE("Built-in natural cycles derive deterministic seasonal water changes a
     REQUIRE(world.value().ledger_sequence == 1U);
     REQUIRE(world.value().validate());
 }
+
+TEST_CASE("Built-in natural cycles preserve sequential and time-skip resource state parity")
+{
+    generation::GenerationContext sequential_context{cfg(9308U)};
+    generation::GenerationContext skipped_context{cfg(9308U)};
+    const auto macro_config = mc();
+
+    auto sequential_geography =
+        generation::generate_macro_geography(sequential_context.configuration(), macro_config);
+    auto skipped_geography =
+        generation::generate_macro_geography(skipped_context.configuration(), macro_config);
+    REQUIRE(sequential_geography);
+    REQUIRE(skipped_geography);
+    REQUIRE(sequential_context.put_output("macro_geography", sequential_geography.value()));
+    REQUIRE(skipped_context.put_output("macro_geography", skipped_geography.value()));
+
+    auto sequential_climate = generation::generate_climate_biomes(
+        sequential_context, macro_config, generation::ClimateConfig{});
+    auto skipped_climate = generation::generate_climate_biomes(
+        skipped_context, macro_config, generation::ClimateConfig{});
+    REQUIRE(sequential_climate);
+    REQUIRE(skipped_climate);
+
+    auto sequential_world = resources::generate_natural_resources(
+        sequential_context, sequential_geography.value(), sequential_climate.value());
+    auto skipped_world = resources::generate_natural_resources(
+        skipped_context, skipped_geography.value(), skipped_climate.value());
+    REQUIRE(sequential_world);
+    REQUIRE(skipped_world);
+
+    const auto calendar_definition = standard_calendar();
+    const auto ticks_per_day = calendar_definition.ticks_per_day();
+    simulation::WorldCalendar calendar{calendar_definition, {}};
+    constexpr std::uint64_t elapsed_days = 120U;
+
+    for (std::uint64_t day = 1U; day <= elapsed_days; ++day)
+    {
+        const auto day_start = core::time::WorldTick{(day - 1U) * ticks_per_day};
+        const auto season = calendar.date_at(day_start).season;
+        const auto deltas = resources::calculate_resource_daily_deltas(
+            sequential_world.value(), sequential_geography.value(), sequential_climate.value(),
+            season);
+        REQUIRE(deltas);
+        REQUIRE(resources::apply_resource_daily_cycle(
+            sequential_world.value(), deltas.value(), day));
+    }
+
+    simulation::SimulationPipeline pipeline;
+    REQUIRE(resources::register_resource_daily_system(
+        pipeline, skipped_world.value(), calendar, ticks_per_day,
+        skipped_geography.value(), skipped_climate.value()));
+    const auto target_tick = elapsed_days * ticks_per_day;
+    const auto skipped_result = pipeline.execute_tick(
+        {target_tick - 1U, target_tick, simulation::SimulationStep{1U}});
+    REQUIRE(skipped_result.succeeded());
+
+    REQUIRE(sequential_world.value().last_processed_day == elapsed_days);
+    REQUIRE(skipped_world.value().last_processed_day == elapsed_days);
+    REQUIRE(sequential_world.value().ledger_sequence == skipped_world.value().ledger_sequence);
+    REQUIRE(sequential_world.value().stocks == skipped_world.value().stocks);
+    REQUIRE(sequential_world.value().canonical_hash == skipped_world.value().canonical_hash);
+    REQUIRE(sequential_world.value().metadata_hash == skipped_world.value().metadata_hash);
+    REQUIRE(sequential_world.value().ledger_chain_hash == skipped_world.value().ledger_chain_hash);
+    REQUIRE(sequential_world.value().snapshot_hash == skipped_world.value().snapshot_hash);
+}
