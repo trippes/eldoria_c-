@@ -18,11 +18,13 @@ Projeyi tanımak ve geliştirme çalışmalarını doğru sırayla takip etmek i
 
 ## Güncel geliştirme durumu
 
-**Tamamlanan genel yol haritası aşamaları:** GY-01 Proje İskeleti ve Geliştirme Altyapısı, GY-02 Core Temeli, GY-02B Dünya Zamanı ve Takvim Temeli, GY-03 Bölgesel Dünya Koordinatları ve Adresleme, GY-04 Prosedürel Üretim Çekirdeği, GY-05 Kıtalar ve Büyük Ölçekli Coğrafya ve GY-06 İklim ve Biyomlar.
+**Tamamlanan genel yol haritası aşamaları:** GY-01 Proje İskeleti ve Geliştirme Altyapısı, GY-02 Core Temeli, GY-02B Dünya Zamanı ve Takvim Temeli, GY-03 Bölgesel Dünya Koordinatları ve Adresleme, GY-04 Prosedürel Üretim Çekirdeği, GY-05 Kıtalar ve Büyük Ölçekli Coğrafya, GY-06 İklim ve Biyomlar ve GY-07 Ekoloji ve Canlı Sistemleri.
 
-**Sıradaki planlı aşama:** GY-07 — Ekoloji ve Canlı Sistemlerinin Temeli.
+**GY-08 durumu:** Kaynaklar ve Doğal Döngüler uygulama çalışması 2026-12-07 tarihinde kullanıcı kararıyla mevcut kapsamı bakımından şimdilik kapatıldı. Bu idari kapanış resmî teknik kabul anlamına gelmez; clang-format, clang-tidy ve benchmark/4 GiB bellek kanıtı gibi açık kalite kapıları GY-09 toplu değerlendirmesine devredildi.
 
-Aşamaların güncel ve bağlayıcı durumu için bu özet yerine daima [geliştirme yol haritasını](docs/roadmap/development-roadmap.md) esas alın. Tamamlanmış aşamaların plan ve kabul maddeleri tarihsel kayıt niteliğindedir; bekleyen işler olarak yorumlanmamalıdır.
+**Sıradaki planlı aşama:** GY-09 — Hibrit Simülasyon Altyapısı.
+
+Aşamaların güncel ve bağlayıcı durumu için bu özet yerine daima [geliştirme yol haritasını](docs/roadmap/development-roadmap.md) ve ilgili kabul/kapanış kayıtlarını esas alın. Tamamlanmış aşamaların plan ve kabul maddeleri tarihsel kayıt niteliğindedir; bekleyen işler olarak yorumlanmamalıdır. GY-08'in açık teknik kalite kapıları ise GY-09 toplu değerlendirmesine devredilmiş kayıtlı takip maddeleridir.
 
 ## Proje yaklaşımı
 
