@@ -234,6 +234,7 @@ create_natural_resource_snapshot_participants(const NaturalResourceWorld &w,
         throw std::length_error("Resource snapshot exceeds participant chunk capacity");
     Manifest m{v.size(),
                w.canonical_hash,
+               w.snapshot_hash,
                w.metadata_hash,
                w.catalog_hash,
                static_cast<std::uint32_t>(chunk_bytes),
