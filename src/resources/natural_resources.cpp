@@ -492,6 +492,11 @@ apply_resource_daily_cycle(NaturalResourceWorld &w, const std::vector<ResourceDa
             d->renewability != R::cyclic_environmental)
             return core::Result<ResourceDailyLedger>::failure(
                 {core::ErrorCode::invalid_argument, "Nonrenewable regeneration rejected"});
+        if (ds[i].natural_loss_units &&
+            (d->natural_loss_rule_id == "none.v1" ||
+             d->natural_loss_rule_id == "hydrology.no-depletion-loss.v1"))
+            return core::Result<ResourceDailyLedger>::failure(
+                {core::ErrorCode::invalid_argument, "Natural loss is forbidden by the catalog rule"});
     }
     auto staged = w;
     ResourceDailyLedger l{};
