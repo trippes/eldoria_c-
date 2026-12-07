@@ -55,7 +55,7 @@ struct Report
         if (!output)
             throw std::runtime_error("Cannot open ecology benchmark report");
         output << "profile,operation,milliseconds,peak_memory_bytes,artifact_bytes,habitat_"
-                  "entries,plant_communities,animal_populations\n";
+                  "entries,plant_communities,animal_populations,resource_stocks\n";
     }
     void row(const char *profile, const char *operation, double ms, std::uint64_t bytes,
              const ecology::EcologyState *state = nullptr)

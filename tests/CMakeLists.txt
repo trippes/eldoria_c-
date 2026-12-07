@@ -108,7 +108,8 @@ set_target_properties(eldoria_ecology_persistence_tests PROPERTIES CXX_EXTENSION
 catch_discover_tests(eldoria_ecology_persistence_tests)
 
 add_executable(eldoria_ecology_benchmark ecology/ecology_benchmark.cpp)
-target_link_libraries(eldoria_ecology_benchmark PRIVATE eldoria::generation eldoria::simulation)
+target_link_libraries(eldoria_ecology_benchmark PRIVATE eldoria::generation eldoria::simulation eldoria::resources)
+target_compile_definitions(eldoria_ecology_benchmark PRIVATE ELDORIA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_compile_features(eldoria_ecology_benchmark PRIVATE cxx_std_20)
 set_target_properties(eldoria_ecology_benchmark PROPERTIES CXX_EXTENSIONS OFF)
 if(WIN32)
