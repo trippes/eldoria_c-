@@ -293,22 +293,26 @@ TEST_CASE("Daily resource callback catches up skipped days with seasonal calenda
     auto definition = standard_calendar();
     const auto ticks = definition.ticks_per_day();
     simulation::WorldCalendar calendar{definition, {}};
-    const auto deltas_for = [&](std::uint64_t day, simulation::WorldSeason season) {
+    const auto deltas_for = [&](std::uint64_t day, simulation::WorldSeason season)
+    {
         static_cast<void>(day);
         const auto regen = season == simulation::WorldSeason::spring ? 100U :
                            season == simulation::WorldSeason::summer ? 200U :
                            season == simulation::WorldSeason::autumn ? 75U : 25U;
         return std::vector<resources::ResourceDailyDelta>{{sample, fresh->id, regen, 20, 10}};
     };
-    for (std::uint64_t day = 1; day <= 91; ++day) {
+    for (std::uint64_t day = 1; day <= 91; ++day)
+    {
         const auto season = calendar.date_at((day - 1U) * ticks).season;
         REQUIRE(resources::apply_resource_daily_cycle(sequential, deltas_for(day, season), day));
     }
     simulation::SimulationPipeline pipeline;
     REQUIRE(resources::register_resource_daily_system(
         pipeline, skipped, calendar, ticks,
-        [&](std::uint64_t day, simulation::WorldSeason season) {
-            return core::Result<std::vector<resources::ResourceDailyDelta>>::success(deltas_for(day, season));
+        [&](std::uint64_t day, simulation::WorldSeason season)
+        {
+            return core::Result<std::vector<resources::ResourceDailyDelta>>::success(
+                deltas_for(day, season));
         }));
     const auto target = 91U * ticks;
     const auto result = pipeline.execute_tick({target - 1U, target, simulation::SimulationStep{1}});
