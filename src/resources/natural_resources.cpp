@@ -797,7 +797,7 @@ core::Result<void> register_resource_daily_system(
 {
     return register_resource_daily_system(
         pipeline, world, calendar, ticks_per_day,
-        [&geography, &climate](std::uint64_t, simulation::WorldSeason season)
+        [&world, &geography, &climate](std::uint64_t, simulation::WorldSeason season)
         {
             return calculate_resource_daily_deltas(world, geography, climate, season);
         });
