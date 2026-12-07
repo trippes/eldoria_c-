@@ -277,6 +277,8 @@ core::Result<void> NaturalResourceWorld::validate() const
         catalog_hash != resource_catalog_canonical_hash() || !canonical_hash || !snapshot_hash ||
         !ledger_chain_hash || ledger_sequence != last_processed_day || !minimum_core_reserve_units ||
         !minimum_progression_reserve_units || !minimum_accessible_deposit_count ||
+        minimum_accessible_deposit_count > 32U || world_profile == ResourceWorldProfile::automatic ||
+        static_cast<std::uint8_t>(world_profile) > static_cast<std::uint8_t>(ResourceWorldProfile::custom) ||
         metadata_hash != calculate_metadata_hash() || snapshot_hash != calculate_snapshot_hash())
         return core::Result<void>::failure(
             {core::ErrorCode::invalid_argument,
@@ -340,6 +342,8 @@ std::uint64_t NaturalResourceWorld::calculate_metadata_hash() const noexcept
     auto h = F;
     le(h, world_id); le(h, seed); le(h, generator_version); le(h, distribution_config_version);
     le(h, presence_threshold_ppm); le(h, minimum_potential_ppm);
+    le(h, static_cast<std::uint8_t>(world_profile)); le(h, minimum_core_reserve_units);
+    le(h, minimum_progression_reserve_units); le(h, minimum_accessible_deposit_count);
     str(h, resource_generator_identity); str(h, resource_rng_domain_prefix);
     le(h, geography_hash); le(h, climate_hash);
     return h;
@@ -445,8 +449,8 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
                     {core::ErrorCode::invalid_state,
                      "No eligible connected landmass/habitat for guaranteed source " + std::string(d.canonical_id)});
             bool has_major = false;
-            for (const auto &[landmass, samples] : eligible_by_landmass)
-                if (std::any_of(samples.begin(), samples.end(), [&](auto sample) {
+            for (const auto &entry : eligible_by_landmass)
+                if (std::any_of(entry.second.begin(), entry.second.end(), [&](auto sample) {
                         return g.samples[sample].landmass_kind == generation::LandmassKind::major;
                     }))
                     has_major = true;

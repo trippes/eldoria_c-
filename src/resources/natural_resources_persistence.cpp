@@ -114,7 +114,7 @@ std::vector<std::byte> encode_manifest(const Manifest &m)
 } // namespace
 core::Result<std::vector<std::byte>> NaturalResourceWorld::canonical_bytes() const
 {
-    constexpr std::uint32_t magic = 0x53524745U, format = 2U;
+    constexpr std::uint32_t magic = 0x53524745U, format = 3U;
     constexpr std::size_t max_records = 15000000U;
     auto valid = validate();
     if (!valid)
@@ -135,6 +135,10 @@ core::Result<std::vector<std::byte>> NaturalResourceWorld::canonical_bytes() con
     w.u64(catalog_hash);
     w.u32(generator_version);
     w.u32(distribution_config_version);
+    w.u32(static_cast<std::uint32_t>(world_profile));
+    w.u64(minimum_core_reserve_units);
+    w.u64(minimum_progression_reserve_units);
+    w.u32(minimum_accessible_deposit_count);
     w.u32(presence_threshold_ppm);
     w.u32(minimum_potential_ppm);
     w.u64(geography_hash);
@@ -183,6 +187,10 @@ NaturalResourceWorld::from_canonical_bytes(std::span<const std::byte> bytes)
         w.catalog_hash = r.u64();
         w.generator_version = r.u32();
         w.distribution_config_version = r.u32();
+        w.world_profile = static_cast<ResourceWorldProfile>(r.u32());
+        w.minimum_core_reserve_units = r.u64();
+        w.minimum_progression_reserve_units = r.u64();
+        w.minimum_accessible_deposit_count = r.u32();
         w.presence_threshold_ppm = r.u32();
         w.minimum_potential_ppm = r.u32();
         w.geography_hash = r.u64();
