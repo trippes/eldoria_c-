@@ -47,6 +47,7 @@ TEST_CASE("Universal catalog contains 48 sorted IDs and blocks unsupported biolo
     auto &v = resources::resource_catalog();
     REQUIRE(v.size() == 48);
     REQUIRE(resources::resource_catalog_canonical_hash() != 0);
+    REQUIRE(resources::resource_catalog_canonical_hash() == 0xA3028A48EC166A24ULL);
     std::vector<std::string_view> ids;
     std::vector<std::uint64_t> numeric;
     int on = 0, off = 0;
@@ -138,4 +139,32 @@ TEST_CASE("Nonrenewable regeneration and skipped day fail without state mutation
     REQUIRE(w.canonical_hash == hash);
     REQUIRE_FALSE(resources::apply_resource_daily_cycle(w, {}, 2));
     REQUIRE(w.last_processed_day == 0);
+}
+TEST_CASE("Daily resource callback is registered in the world-state phase at day boundaries")
+{
+    generation::GenerationContext context{cfg(117)};
+    auto world = make(context);
+    const auto *fresh = resources::find_resource_type("WATER_FRESH");
+    REQUIRE(fresh);
+    const auto stock = std::find_if(world.stocks.begin(), world.stocks.end(),
+                                    [&](const auto &entry) { return entry.type == fresh->id; });
+    REQUIRE(stock != world.stocks.end());
+    const auto sample = stock->sample_index;
+    simulation::SimulationPipeline pipeline;
+    std::uint32_t calls = 0;
+    REQUIRE(resources::register_resource_daily_system(
+        pipeline, world, 60,
+        [&](std::uint64_t day) {
+            REQUIRE(day == 1);
+            ++calls;
+            return core::Result<std::vector<resources::ResourceDailyDelta>>::success(
+                std::vector<resources::ResourceDailyDelta>{{sample, fresh->id, 0, 1, 0}});
+        }));
+    const auto boundary = pipeline.execute_tick({59, 60, simulation::SimulationStep{1}});
+    REQUIRE(boundary.succeeded());
+    REQUIRE(calls == 1);
+    REQUIRE(world.last_processed_day == 1);
+    const auto non_boundary = pipeline.execute_tick({60, 61, simulation::SimulationStep{1}});
+    REQUIRE(non_boundary.succeeded());
+    REQUIRE(calls == 1);
 }
