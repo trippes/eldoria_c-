@@ -1,0 +1,66 @@
+name: Format GY-08
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  format-gy08:
+    name: Format GY-08 source files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Install clang-format
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang-format
+          clang-format --version
+
+      - name: Format the five files reported by the latest quality check
+        run: |
+          clang-format -i \
+            include/eldoria/resources/natural_resources.hpp \
+            src/resources/natural_resources.cpp \
+            src/resources/natural_resources_persistence.cpp \
+            tests/resources/natural_resources_tests.cpp \
+            tests/ecology/ecology_benchmark.cpp
+
+      - name: Verify formatting and patch integrity
+        run: |
+          clang-format --dry-run --Werror \
+            include/eldoria/resources/natural_resources.hpp \
+            src/resources/natural_resources.cpp \
+            src/resources/natural_resources_persistence.cpp \
+            tests/resources/natural_resources_tests.cpp \
+            tests/ecology/ecology_benchmark.cpp
+          git diff --check
+
+      - name: Prepare review artifact
+        if: always()
+        run: |
+          mkdir -p format-review/formatted
+          cp --parents \
+            include/eldoria/resources/natural_resources.hpp \
+            src/resources/natural_resources.cpp \
+            src/resources/natural_resources_persistence.cpp \
+            tests/resources/natural_resources_tests.cpp \
+            tests/ecology/ecology_benchmark.cpp \
+            format-review/formatted/
+          git diff --binary > format-review/clang-format.patch
+          git diff --stat
+
+      - name: Upload formatted files and review patch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gy08-clang-format-review
+          path: format-review/
+          if-no-files-found: error
+          retention-days: 7
