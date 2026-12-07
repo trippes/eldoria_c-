@@ -128,21 +128,21 @@ jobs:
             src/simulation/persistence/ecology_snapshot_participant.cpp
 
   ecology-benchmarks:
-    name: GY-07 ecology profile benchmarks
+    name: GY-07/GY-08 world simulation profile benchmarks
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Configure Release
         run: cmake --preset release
-      - name: Build ecology benchmark
+      - name: Build ecology and resource benchmark
         run: cmake --build --preset release --target eldoria_ecology_benchmark --parallel 2
-      - name: Run small, medium and large ecology profiles
+      - name: Run small, medium and large ecology/resource profiles
         run: ./build/release/tests/eldoria_ecology_benchmark build/release/ecology-benchmark.csv
-      - name: Upload ecology benchmark measurements
+      - name: Upload world simulation benchmark measurements
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ecology-benchmarks-${{ runner.os }}-release
+          name: world-simulation-benchmarks-${{ runner.os }}-release
           path: build/release/ecology-benchmark.csv
           if-no-files-found: warn
