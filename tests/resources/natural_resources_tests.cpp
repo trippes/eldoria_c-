@@ -473,3 +473,59 @@ TEST_CASE("WorldSession save/load preserves natural resource continuation")
     REQUIRE(resumed_world.value().last_processed_day == 1U);
     REQUIRE(resumed_world.value().stocks == world.stocks);
 }
+
+
+TEST_CASE("Built-in natural cycles derive deterministic seasonal water changes and bind to the pipeline")
+{
+    generation::GenerationContext context{cfg(9208U)};
+    const auto macro_config = mc();
+    auto geography = generation::generate_macro_geography(context.configuration(), macro_config);
+    REQUIRE(geography);
+    auto climate = generation::generate_climate_biomes(
+        context, macro_config, generation::ClimateConfig{});
+    REQUIRE(climate);
+    auto world = resources::generate_natural_resources(
+        context, geography.value(), climate.value());
+    REQUIRE(world);
+
+    const auto spring = resources::calculate_resource_daily_deltas(
+        world.value(), geography.value(), climate.value(), simulation::WorldSeason::spring);
+    const auto repeated = resources::calculate_resource_daily_deltas(
+        world.value(), geography.value(), climate.value(), simulation::WorldSeason::spring);
+    REQUIRE(spring);
+    REQUIRE(repeated);
+    REQUIRE(spring.value().size() == repeated.value().size());
+    for (std::size_t i = 0; i < spring.value().size(); ++i)
+    {
+        REQUIRE(spring.value()[i].sample_index == repeated.value()[i].sample_index);
+        REQUIRE(spring.value()[i].type == repeated.value()[i].type);
+        REQUIRE(spring.value()[i].regeneration_units == repeated.value()[i].regeneration_units);
+        REQUIRE(spring.value()[i].requested_extraction_units == 0U);
+        REQUIRE(spring.value()[i].natural_loss_units == repeated.value()[i].natural_loss_units);
+        const auto *definition = resources::find_resource_type(spring.value()[i].type);
+        REQUIRE(definition);
+        REQUIRE(definition->canonical_id == "WATER_FRESH" ||
+                definition->canonical_id == "WATER_SALT");
+        if (definition->canonical_id == "WATER_SALT")
+            REQUIRE(spring.value()[i].natural_loss_units == 0U);
+    }
+
+    auto mismatched_world = world.value();
+    mismatched_world.climate_hash ^= 1U;
+    REQUIRE_FALSE(resources::calculate_resource_daily_deltas(
+        mismatched_world, geography.value(), climate.value(), simulation::WorldSeason::spring));
+
+    const auto calendar_definition = standard_calendar();
+    simulation::WorldCalendar calendar{calendar_definition, {}};
+    simulation::SimulationPipeline pipeline;
+    REQUIRE(resources::register_resource_daily_system(
+        pipeline, world.value(), calendar, calendar_definition.ticks_per_day(),
+        geography.value(), climate.value()));
+    const auto ticks = calendar_definition.ticks_per_day();
+    const auto first_day = pipeline.execute_tick(
+        {ticks - 1U, ticks, simulation::SimulationStep{1U}});
+    REQUIRE(first_day.succeeded());
+    REQUIRE(world.value().last_processed_day == 1U);
+    REQUIRE(world.value().ledger_sequence == 1U);
+    REQUIRE(world.value().validate());
+}
