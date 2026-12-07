@@ -469,7 +469,7 @@ apply_resource_daily_cycle(NaturalResourceWorld &w, const std::vector<ResourceDa
     auto v = w.validate();
     if (!v)
         return core::Result<ResourceDailyLedger>::failure(v.error());
-    if (!day || w.last_processed_day == UINT64_MAX || day != w.last_processed_day + 1))
+    if (!day || w.last_processed_day == UINT64_MAX || day != w.last_processed_day + 1)
         return core::Result<ResourceDailyLedger>::failure(
             {core::ErrorCode::invalid_state, "Daily cycle must advance exactly one world day"});
     auto ds = deltas;
