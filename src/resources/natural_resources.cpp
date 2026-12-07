@@ -472,13 +472,19 @@ apply_resource_daily_cycle(NaturalResourceWorld &w, const std::vector<ResourceDa
     if (!day || w.last_processed_day == UINT64_MAX || day != w.last_processed_day + 1)
         return core::Result<ResourceDailyLedger>::failure(
             {core::ErrorCode::invalid_state, "Daily cycle must advance exactly one world day"});
-    auto ds = deltas;
-    std::sort(ds.begin(), ds.end(),
-              [](const auto &a, const auto &z)
-              {
-                  return std::tie(a.sample_index, a.type.value) <
-                         std::tie(z.sample_index, z.type.value);
-              });
+    const auto key_less = [](const auto &a, const auto &z)
+    {
+        return std::tie(a.sample_index, a.type.value) < std::tie(z.sample_index, z.type.value);
+    };
+    std::vector<ResourceDailyDelta> sorted;
+    const std::vector<ResourceDailyDelta> *ordered = &deltas;
+    if (!std::is_sorted(deltas.begin(), deltas.end(), key_less))
+    {
+        sorted = deltas;
+        std::sort(sorted.begin(), sorted.end(), key_less);
+        ordered = &sorted;
+    }
+    const auto &ds = *ordered;
     for (std::size_t i = 0; i < ds.size(); ++i)
     {
         auto *d = find_resource_type(ds[i].type);
