@@ -180,7 +180,7 @@ std::uint64_t ledger_hash(const ResourceDailyLedger &l) noexcept
     }
     return h;
 }
-}
+} // namespace
 
 const std::vector<ResourceTypeDefinition> &resource_catalog() noexcept
 {
