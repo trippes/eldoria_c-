@@ -244,6 +244,47 @@ TEST_CASE("Natural resource canonical bytes and chunked snapshot participants ro
     REQUIRE_FALSE(resources::NaturalResourceWorld::from_canonical_bytes(truncated));
 }
 
+TEST_CASE("Water catalog rules permit cyclic renewal and forbid salt-water natural depletion")
+{
+    generation::GenerationContext context{cfg(912)};
+    const auto original = make(context);
+    const auto *fresh = resources::find_resource_type("WATER_FRESH");
+    const auto *salt = resources::find_resource_type("WATER_SALT");
+    REQUIRE(fresh);
+    REQUIRE(salt);
+
+    const auto find_stock = [&](resources::ResourceTypeId type)
+    {
+        return std::find_if(original.stocks.begin(), original.stocks.end(),
+                            [&](const auto &stock) { return stock.type == type; });
+    };
+    const auto fresh_stock = find_stock(fresh->id);
+    const auto salt_stock = find_stock(salt->id);
+    REQUIRE(fresh_stock != original.stocks.end());
+    REQUIRE(salt_stock != original.stocks.end());
+
+    auto fresh_world = original;
+    const auto fresh_cycle = resources::apply_resource_daily_cycle(
+        fresh_world, {{fresh_stock->sample_index, fresh->id, 10U, 0U, 5U}}, 1U);
+    REQUIRE(fresh_cycle);
+    REQUIRE(fresh_cycle.value().entries.size() == 1U);
+    REQUIRE(fresh_cycle.value().entries[0].regeneration_applied_units == 10U);
+    REQUIRE(fresh_cycle.value().entries[0].natural_loss_applied_units == 5U);
+
+    auto salt_world = original;
+    const auto salt_snapshot_before = salt_world.snapshot_hash;
+    REQUIRE_FALSE(resources::apply_resource_daily_cycle(
+        salt_world, {{salt_stock->sample_index, salt->id, 10U, 0U, 1U}}, 1U));
+    REQUIRE(salt_world.last_processed_day == 0U);
+    REQUIRE(salt_world.snapshot_hash == salt_snapshot_before);
+
+    const auto salt_cycle = resources::apply_resource_daily_cycle(
+        salt_world, {{salt_stock->sample_index, salt->id, 10U, 0U, 0U}}, 1U);
+    REQUIRE(salt_cycle);
+    REQUIRE(salt_cycle.value().entries[0].regeneration_applied_units == 10U);
+    REQUIRE(salt_cycle.value().entries[0].natural_loss_applied_units == 0U);
+}
+
 class GraphProbe final : public generation::GenerationStage
 {
   public:
