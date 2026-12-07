@@ -10,6 +10,7 @@
 - Domain-separated RNG, sparse stock field, capacity invariants, content/metadata fingerprints.
 - Aktif core/progression türleri için world-artifact seviyesinde en az bir stok garantisi.
 - Transactional günlük ledger; regeneration, capacity overflow, actual/unfulfilled extraction, natural loss.
+- Canonical little-endian serialization/deserialization and chunked SaveGame SnapshotParticipant manifest+payload bridge (16 MiB chunks, bounded count).
 - SimulationPipeline world-state-transition phase daily-boundary callback; atlanan gün fail-fast.
 - GenerationContext typed artifact output.
 

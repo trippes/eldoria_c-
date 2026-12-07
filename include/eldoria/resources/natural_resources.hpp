@@ -4,7 +4,9 @@
 #include "eldoria/generation/climate_biomes.hpp"
 #include "eldoria/generation/macro_geography.hpp"
 #include "eldoria/simulation/simulation_pipeline.hpp"
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <functional>
 #include <string_view>
 #include <vector>
@@ -90,6 +92,8 @@ struct NaturalResourceWorld final
     [[nodiscard]] core::Result<void> validate() const;
     [[nodiscard]] std::uint64_t calculate_canonical_hash() const noexcept;
     [[nodiscard]] std::uint64_t calculate_metadata_hash() const noexcept;
+    [[nodiscard]] core::Result<std::vector<std::byte>> canonical_bytes() const;
+    [[nodiscard]] static core::Result<NaturalResourceWorld> from_canonical_bytes(std::span<const std::byte>);
 };
 [[nodiscard]] core::Result<void>
 validate_resource_generation_configuration(const ResourceGenerationConfiguration &);

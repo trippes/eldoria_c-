@@ -1,6 +1,9 @@
 #include "eldoria/resources/natural_resources.hpp"
 #include "eldoria/core/random/deterministic_rng.hpp"
 #include <algorithm>
+#include <cstddef>
+#include <span>
+#include <stdexcept>
 #include <iterator>
 #include <limits>
 #include <stdexcept>

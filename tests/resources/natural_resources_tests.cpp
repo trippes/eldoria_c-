@@ -1,6 +1,7 @@
 #include "eldoria/generation/climate_config.hpp"
 #include "eldoria/generation/generation_context.hpp"
 #include "eldoria/resources/natural_resources.hpp"
+#include "eldoria/resources/natural_resources_persistence.hpp"
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 using namespace eldoria;
@@ -167,4 +168,33 @@ TEST_CASE("Daily resource callback is registered in the world-state phase at day
     const auto non_boundary = pipeline.execute_tick({60, 61, simulation::SimulationStep{1}});
     REQUIRE(non_boundary.succeeded());
     REQUIRE(calls == 1);
+}
+TEST_CASE("Natural resource canonical bytes and chunked snapshot participants round-trip")
+{
+    generation::GenerationContext context{cfg(321)};
+    auto original = make(context);
+    auto bytes = original.canonical_bytes();
+    REQUIRE(bytes);
+    auto decoded = resources::NaturalResourceWorld::from_canonical_bytes(bytes.value());
+    REQUIRE(decoded);
+    REQUIRE(decoded.value().canonical_hash == original.canonical_hash);
+    REQUIRE(decoded.value().metadata_hash == original.metadata_hash);
+    REQUIRE(decoded.value().stocks == original.stocks);
+    auto participants = resources::create_natural_resource_snapshot_participants(original, 8192);
+    REQUIRE(participants.size() > 2);
+    simulation::persistence::SnapshotParticipantRegistry registry;
+    resources::register_natural_resource_snapshot_factories(registry);
+    auto states = registry.capture(participants);
+    auto restored = registry.restore(states);
+    auto assembled = resources::assemble_natural_resource_snapshot(restored);
+    REQUIRE(assembled);
+    REQUIRE(assembled.value().canonical_hash == original.canonical_hash);
+    REQUIRE(assembled.value().stocks == original.stocks);
+    auto incomplete = states;
+    incomplete.pop_back();
+    auto partial = registry.restore(incomplete);
+    REQUIRE_FALSE(resources::assemble_natural_resource_snapshot(partial));
+    auto truncated = bytes.value();
+    truncated.pop_back();
+    REQUIRE_FALSE(resources::NaturalResourceWorld::from_canonical_bytes(truncated));
 }
