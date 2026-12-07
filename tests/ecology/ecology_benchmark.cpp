@@ -186,7 +186,7 @@ bool run_profile(const Profile &profile, Report &report)
     resources::NaturalResourcesGenerationStage resource_stage;
     std::cerr << "[benchmark] " << profile.name
               << " starting natural_resource_generation samples=" << g.samples.size()
-              << " active_resource_types=34\\n";
+              << " active_resource_types=34\n";
     const auto resource_generation_ms = measure(
         [&]
         {
@@ -196,7 +196,7 @@ bool run_profile(const Profile &profile, Report &report)
         });
     std::cerr << "[benchmark] " << profile.name
               << " completed natural_resource_generation elapsed_ms="
-              << resource_generation_ms << '\\n';
+              << resource_generation_ms << '\n';
     auto resource_ref =
         context.output<resources::NaturalResourceWorld>(resources::resource_generation_output_key);
     if (!resource_ref)
