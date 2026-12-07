@@ -451,6 +451,7 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
     {
         if (!active(d))
             continue;
+        const auto resource_stock_begin = w.stocks.size();
         auto rr =
             ctx.create_rng(std::string{resource_rng_domain_prefix} + "/" + std::string(d.canonical_id));
         if (!rr)
@@ -505,14 +506,20 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
             const auto &eligible = eligible_by_landmass.at(selected_landmass);
             const auto required_units = d.access_class == A::core_essential ?
                 w.minimum_core_reserve_units : w.minimum_progression_reserve_units;
+            std::vector<std::uint8_t> has_stock(g.samples.size(), 0U);
             std::uint64_t accessible_units = 0U;
             std::uint32_t accessible_deposits = 0U;
-            for (const auto &stock : w.stocks)
-                if (stock.type == d.id && g.samples[stock.sample_index].landmass_id == selected_landmass)
+            for (std::size_t stock_index = resource_stock_begin;
+                 stock_index < w.stocks.size(); ++stock_index)
+            {
+                const auto &stock = w.stocks[stock_index];
+                has_stock[stock.sample_index] = 1U;
+                if (g.samples[stock.sample_index].landmass_id == selected_landmass)
                 {
                     accessible_units += stock.amount_units;
                     ++accessible_deposits;
                 }
+            }
             for (auto &stock : w.stocks)
                 if (stock.type == d.id && g.samples[stock.sample_index].landmass_id == selected_landmass &&
                     accessible_units < required_units && stock.amount_units < stock.capacity_units)
@@ -524,9 +531,7 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
                 }
             std::vector<std::size_t> candidates;
             for (auto sample : eligible)
-                if (std::none_of(w.stocks.begin(), w.stocks.end(), [&](const auto &stock) {
-                        return stock.type == d.id && stock.sample_index == sample;
-                    }))
+                if (has_stock[sample] == 0U)
                     candidates.push_back(sample);
             while (accessible_units < required_units ||
                    accessible_deposits < w.minimum_accessible_deposit_count)
@@ -545,6 +550,7 @@ generate_natural_resources(generation::GenerationContext &ctx, const generation:
                 const auto amount = std::min(d.capacity_units, std::max(minimum_density, remaining));
                 w.stocks.push_back({static_cast<std::uint32_t>(sample), d.id, amount, d.capacity_units,
                                     potential(d, g.samples[sample], c.samples[sample])});
+                has_stock[sample] = 1U;
                 accessible_units += amount;
                 ++accessible_deposits;
             }
