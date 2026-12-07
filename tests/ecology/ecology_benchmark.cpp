@@ -70,7 +70,7 @@ struct Report
                        std::uint64_t stocks)
     {
         output << profile << ',' << operation << ',' << ms << ',' << peak_memory_bytes() << ','
-               << bytes << ",0,0,0," << stocks << '\\n';
+               << bytes << ",0,0,0," << stocks << '\n';
         output.flush();
     }
 };
