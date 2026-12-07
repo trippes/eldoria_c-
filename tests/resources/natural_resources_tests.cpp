@@ -51,7 +51,7 @@ TEST_CASE("Universal catalog contains 48 sorted IDs and blocks unsupported biolo
     auto &v = resources::resource_catalog();
     REQUIRE(v.size() == 48);
     REQUIRE(resources::resource_catalog_canonical_hash() != 0);
-    REQUIRE(resources::resource_catalog_canonical_hash() == 0xA3028A48EC166A24ULL);
+    REQUIRE(resources::resource_catalog_canonical_hash() == 0x5BF1FC6ACC37C51EULL);
     std::vector<std::string_view> ids;
     std::vector<std::uint64_t> numeric;
     int on = 0, off = 0;
@@ -196,6 +196,7 @@ TEST_CASE("Natural resource canonical bytes and chunked snapshot participants ro
     auto assembled = resources::assemble_natural_resource_snapshot(restored);
     REQUIRE(assembled);
     REQUIRE(assembled.value().canonical_hash == original.canonical_hash);
+    REQUIRE(assembled.value().snapshot_hash == original.snapshot_hash);
     REQUIRE(assembled.value().stocks == original.stocks);
     auto incomplete = states;
     incomplete.pop_back();

@@ -22,6 +22,8 @@ inline constexpr std::uint32_t resource_catalog_schema_version = 1U,
                                resource_catalog_minor = 0U, resource_catalog_patch = 0U,
                                resource_generator_version = 1U,
                                resource_distribution_config_version = 1U;
+inline constexpr std::string_view resource_generator_identity = "eldoria.resources.natural-distribution";
+inline constexpr std::string_view resource_rng_domain_prefix = "eldoria.resources.distribution.v1";
 inline constexpr std::string_view resource_generation_output_key =
     "eldoria.resources.natural-world.v1";
 enum class ResourceCategory : std::uint8_t
