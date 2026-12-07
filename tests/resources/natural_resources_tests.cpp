@@ -203,6 +203,13 @@ TEST_CASE("Natural resource canonical bytes and chunked snapshot participants ro
 {
     generation::GenerationContext context{cfg(321)};
     auto original = make(context);
+    const auto *fresh_water = resources::find_resource_type("WATER_FRESH");
+    REQUIRE(fresh_water);
+    auto water_stock = std::find_if(original.stocks.begin(), original.stocks.end(),
+                                    [&](const auto &stock) { return stock.type == fresh_water->id; });
+    REQUIRE(water_stock != original.stocks.end());
+    REQUIRE(resources::apply_resource_daily_cycle(
+        original, {{water_stock->sample_index, fresh_water->id, 100U, 25U, 10U}}, 1U));
     auto bytes = original.canonical_bytes();
     REQUIRE(bytes);
     auto decoded = resources::NaturalResourceWorld::from_canonical_bytes(bytes.value());
