@@ -1,6 +1,7 @@
 #pragma once
 #include "eldoria/core/error.hpp"
 #include "eldoria/core/strong_id.hpp"
+#include "eldoria/ecology/ecology_state.hpp"
 #include "eldoria/generation/climate_biomes.hpp"
 #include "eldoria/generation/generation_stage.hpp"
 #include "eldoria/generation/macro_geography.hpp"
@@ -9,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -76,6 +78,17 @@ struct ResourceTypeDefinition final
 [[nodiscard]] const ResourceTypeDefinition *find_resource_type(ResourceTypeId) noexcept;
 [[nodiscard]] const ResourceTypeDefinition *find_resource_type(std::string_view) noexcept;
 [[nodiscard]] std::uint64_t resource_catalog_canonical_hash() noexcept;
+// Read-only aggregate derived from GY-07. This is not a ResourceStock and is never persisted
+// or mutated by GY-08; EcologyState remains the sole authority for plant biomass.
+struct EcologicalPlantBiomassAggregate final
+{
+    std::uint32_t sample_index{};
+    std::uint64_t biomass_value{};
+    [[nodiscard]] friend constexpr bool operator==(const EcologicalPlantBiomassAggregate &,
+                                                   const EcologicalPlantBiomassAggregate &) noexcept = default;
+};
+[[nodiscard]] core::Result<std::vector<EcologicalPlantBiomassAggregate>>
+aggregate_ecological_plant_biomass(const ecology::EcologyState &);
 enum class ResourceWorldProfile : std::uint8_t
 {
     automatic,
