@@ -22,8 +22,8 @@ generation::GenerationConfiguration cfg(std::uint64_t seed)
 }
 simulation::WorldCalendarDefinition standard_calendar()
 {
-    const auto path =
-        std::filesystem::path{ELDORIA_SOURCE_DIR} / "content/calendars/eldoria.standard.v1.calendar";
+    const auto path = std::filesystem::path{ELDORIA_SOURCE_DIR} /
+                      "content/calendars/eldoria.standard.v1.calendar";
     std::ifstream input{path};
     if (!input)
         throw std::runtime_error{"Could not open standard Eldoria calendar"};
@@ -291,10 +291,11 @@ TEST_CASE("Natural resources is a GenerationGraph stage with explicit upstream d
     REQUIRE(
         context.output<resources::NaturalResourceWorld>(resources::resource_generation_output_key));
 }
-TEST_CASE("Daily resource callback catches up skipped days with seasonal calendar deterministically")
+TEST_CASE(
+    "Daily resource callback catches up skipped days with seasonal calendar deterministically")
 {
-    generation::GenerationContext sequential_context{cfg(919)};
-    generation::GenerationContext skipped_context{cfg(919)};
+    generation::GenerationContext sequential_context{cfg(4243)};
+    generation::GenerationContext skipped_context{cfg(4243)};
     auto sequential = make(sequential_context);
     auto skipped = make(skipped_context);
     const auto *fresh = resources::find_resource_type("WATER_FRESH");
