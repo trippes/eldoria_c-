@@ -6,6 +6,7 @@
 #include <sstream>
 #include <stdexcept>
 namespace eldoria::resources {
+namespace persistence = ::eldoria::simulation::persistence;
 namespace {
 constexpr std::uint32_t manifest_magic=0x4d535245U,manifest_version=1U,part_schema=1U;
 using persistence::SnapshotParticipant;
