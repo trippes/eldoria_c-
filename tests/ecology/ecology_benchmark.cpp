@@ -358,7 +358,7 @@ bool run_profile(const Profile &profile, Report &report)
                 const auto target = 360U * ticks_per_day;
                 auto result = resource_pipeline.execute_tick(
                     {target - 1U, target, simulation::SimulationStep{1U}});
-                if (!result.succeeded()) throw std::runtime_error(result.error);
+                if (!result.succeeded()) throw std::runtime_error(result.message);
             });
         if (resource_normal.stocks != resource_skipped.stocks ||
             resource_normal.snapshot_hash != resource_skipped.snapshot_hash ||
