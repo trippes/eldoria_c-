@@ -379,9 +379,9 @@ bool run_profile(const Profile &profile, Report &report)
         report.resource_row(profile.name, "resource_360_day_sequential", resource_normal_ms,
                             1000U * sizeof(resources::ResourceDailyDelta),
                             resource_normal.stocks.size());
-        report.resource_row(
-            profile.name, "resource_360_day_time_skip", resource_skip_ms,
-            1000U * sizeof(resources::ResourceDailyDelta), resource_skipped.stocks.size());
+        report.resource_row(profile.name, "resource_360_day_time_skip", resource_skip_ms,
+                            1000U * sizeof(resources::ResourceDailyDelta),
+                            resource_skipped.stocks.size());
 
     }
     return true;
