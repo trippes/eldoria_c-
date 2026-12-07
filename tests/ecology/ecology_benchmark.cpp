@@ -63,7 +63,7 @@ struct Report
         output << profile << ',' << operation << ',' << ms << ',' << peak_memory_bytes() << ','
                << bytes << ',' << (state ? state->plants.size() + state->populations.size() : 0U)
                << ',' << (state ? state->plants.size() : 0U) << ','
-               << (state ? state->populations.size() : 0U) << '\n';
+               << (state ? state->populations.size() : 0U) << ",0\n";
         output.flush();
     }
     void resource_row(const char *profile, const char *operation, double ms, std::uint64_t bytes,
