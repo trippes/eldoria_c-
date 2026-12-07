@@ -4,6 +4,9 @@
 #include "eldoria/resources/natural_resources.hpp"
 #include "eldoria/resources/natural_resources_persistence.hpp"
 #include "eldoria/simulation/world_calendar.hpp"
+#include "eldoria/simulation/persistence/world_session.hpp"
+#include "eldoria/simulation/world_definition.hpp"
+#include <memory>
 #include <algorithm>
 #include <array>
 #include <catch2/catch_test_macros.hpp>
@@ -423,4 +426,49 @@ TEST_CASE("GY-08 rejects malformed GY-07 state when deriving plant biomass")
                      ecology::HabitatSuitability{ecology::SuitabilityClass::optimal, 800000U}}};
 
     REQUIRE_FALSE(resources::aggregate_ecological_plant_biomass(state));
+}
+
+
+TEST_CASE("WorldSession save/load preserves natural resource continuation")
+{
+    generation::GenerationContext context{cfg(7308)};
+    auto world = make(context);
+    const auto *fresh = resources::find_resource_type("WATER_FRESH");
+    REQUIRE(fresh);
+    const auto stock = std::find_if(world.stocks.begin(), world.stocks.end(),
+                                    [&](const auto &entry) { return entry.type == fresh->id; });
+    REQUIRE(stock != world.stocks.end());
+    REQUIRE(resources::apply_resource_daily_cycle(
+        world, {{stock->sample_index, fresh->id, 125U, 25U, 10U}}, 1U));
+
+    auto calendar = standard_calendar();
+    auto definition = std::make_shared<const simulation::WorldDefinition>(calendar);
+    simulation::persistence::SaveGame save;
+    save.calendar_definition_id = calendar.id;
+    save.calendar_definition_version = calendar.version;
+    save.calendar_year = 2500U;
+    save.month = 1U;
+    save.day = 1U;
+
+    simulation::persistence::SnapshotParticipantRegistry registry;
+    resources::register_natural_resource_snapshot_factories(registry);
+    const auto participants = resources::create_natural_resource_snapshot_participants(world, 8192U);
+    save.participants = registry.capture(participants);
+
+    const auto encoded = simulation::persistence::encode(save);
+    const auto decoded = simulation::persistence::decode(encoded);
+    auto session = simulation::persistence::WorldSession::restore(
+        std::move(definition), decoded, {}, {}, nullptr, registry);
+
+    const auto resumed_save = session->snapshot();
+    const auto restored_participants = registry.restore(resumed_save.participants);
+    const auto resumed_world = resources::assemble_natural_resource_snapshot(restored_participants);
+    REQUIRE(resumed_world);
+    REQUIRE(resumed_world.value().world_id == world.world_id);
+    REQUIRE(resumed_world.value().canonical_hash == world.canonical_hash);
+    REQUIRE(resumed_world.value().metadata_hash == world.metadata_hash);
+    REQUIRE(resumed_world.value().snapshot_hash == world.snapshot_hash);
+    REQUIRE(resumed_world.value().ledger_chain_hash == world.ledger_chain_hash);
+    REQUIRE(resumed_world.value().last_processed_day == 1U);
+    REQUIRE(resumed_world.value().stocks == world.stocks);
 }
