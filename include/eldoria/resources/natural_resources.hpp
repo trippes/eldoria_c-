@@ -109,6 +109,9 @@ struct NaturalResourceWorld final
     std::uint64_t catalog_hash{};
     std::uint32_t generator_version{1U}, distribution_config_version{1U},
         presence_threshold_ppm{180000U}, minimum_potential_ppm{250000U};
+    ResourceWorldProfile world_profile{ResourceWorldProfile::custom};
+    std::uint64_t minimum_core_reserve_units{1000U}, minimum_progression_reserve_units{500U};
+    std::uint32_t minimum_accessible_deposit_count{1U};
     std::uint64_t geography_hash{}, climate_hash{}, last_processed_day{}, ledger_sequence{}, ledger_chain_hash{};
     std::vector<ResourceStock> stocks;
     std::uint64_t canonical_hash{}, snapshot_hash{}, metadata_hash{};

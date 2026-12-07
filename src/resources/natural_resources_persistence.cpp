@@ -166,7 +166,7 @@ core::Result<std::vector<std::byte>> NaturalResourceWorld::canonical_bytes() con
 core::Result<NaturalResourceWorld>
 NaturalResourceWorld::from_canonical_bytes(std::span<const std::byte> bytes)
 {
-    constexpr std::uint32_t magic = 0x53524745U, format = 2U;
+    constexpr std::uint32_t magic = 0x53524745U, format = 3U;
     constexpr std::size_t max_records = 15000000U;
     try
     {
