@@ -76,9 +76,13 @@ Katalog türlerinin canonical v1.0 listesi ve kategori/erişilebilirlik/yenilene
 
 `ResourceDistribution`, evrensel katalogdan ayrı ve seed-dependent bir generation çıktısıdır; uygunluk, bölgesel yoğunluk, yatak/alan dağılımı ve başlangıç stoklarını içerir. Kaynak türü katalogda tanımlı değilse dağılım üretilemez.
 
-- Core/essential ve ilerleme için zorunlu kaynaklar, her geçerli dünya profili için dünya ölçeğinde minimum erişilebilirlik garantisine sahip olmalıdır. Garanti her makro örnekte bulunmayı veya yüzeyde görünmeyi gerektirmez; dünya genelinde oyun ilerlemesini kilitlemeyecek biçimde erişilebilir rezerv bulunmasını gerektirir.
-- Rare/strategic kaynaklar için dünya çapında minimum bulunabilirlik garantisi yoktur; yokluk veya çok düşük miktar geçerli seed sonucu olabilir.
-- Sayısal minimum rezervler ve erişilebilirlik ölçütleri, dünya profili/ölçekleriyle birlikte açık konfigürasyon ve test fixture'larında tanımlanır; örtük veya seed'e göre değişen kurallar olamaz.
+### Erişilebilirlik garantisinin kapsamı
+
+- Dünya ölçeğinde minimum erişilebilirlik garantisi yalnızca runtime'da **etkinleştirilmiş** ve bu sözleşmenin generation/provider/test koşullarını karşılayan `core/essential` ve ilerleme için zorunlu `progression` kaynak türlerine uygulanır. Evrensel katalogda tanımlı olmak tek başına bu garantiyi doğurmaz.
+- Garanti her makro örnekte bulunmayı veya yüzeyde görünmeyi gerektirmez; dünya genelinde oyun ilerlemesini kilitlemeyecek biçimde erişilebilir rezerv bulunmasını gerektirir.
+- `rare/strategic` türler için dünya çapında minimum bulunabilirlik garantisi yoktur; yokluk veya çok düşük miktar geçerli seed sonucu olabilir.
+- Katalogda tanımlı fakat etkin olmayan türler için generation, stok veya erişilebilirlik garantisi verilmez. Bu türler etkinleştirme kapısı tamamlanana kadar yalnızca katalog tanımıdır.
+- Sayısal minimum rezervler ve erişilebilirlik ölçütleri, etkin türler için dünya profili/ölçekleriyle birlikte açık konfigürasyon ve test fixture'larında tanımlanır; örtük veya seed'e göre değişen kurallar olamaz.
 
 ### 4.3 ResourceStock
 
@@ -201,4 +205,4 @@ GY-08 kapanışında rapor; commit SHA, CI run URL, test sayıları, benchmark C
 
 ## 11. Aşama geçiş ilkesi
 
-Bu sözleşme uygulama öncesi bağlayıcı referanstır. GY-08 kod dalında sözleşmeden sapma görülürse önce kanıtlanır ve mimari dalda karar kaydıyla çözülür; uygulama dalında örtük tasarım değişikliği yapılmaz. GY-08, tüm test/CI/perf ve muhasebe invariants kanıtlanmadan kapatılamaz.
+Bu sözleşme uygulama öncesi bağlayıcı referanstır. GY-08 kod dalında sözleşmeden sapma görülürse önce kanıtlanır ve mimari dalda karar kaydıyla çözülür; uygulama dalında örtük tasarım değişikliği yapılmaz. GY-08, tüm test/CI/perf ve muhasebe invariants kanıtlanmadan kapatılamaz. Katalogda tanımlı ancak etkin olmayan türler, etkinleştirme kapısı tamamlanmadan erişilebilirlik garantisi kapsamına alınamaz.
