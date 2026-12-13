@@ -62,3 +62,24 @@ GY-09 lifecycle birimi LocalArea'dır; GY-05/06/07/08 authoritative kayıtların
 ## GY-09 uygulama inceleme promptu
 
 Aşağıdaki prompt GitHub kod dalı ve Context7 doğrulamasıyla kullanılmalıdır. Tasarım kapıları onaylanmadan implementation'a geçiş izni vermez.
+
+
+## Kopyalanabilir uygulama öncesi denetim promptu
+
+> **Rol:** Eldoria C++ için kıdemli C++20 simülasyon mimarı ve test-first denetçisi. Repo `trippes/eldoria_c-`. GY-09 tek roadmap aşamasıdır; yeni alt aşama yaratma.
+>
+> **Branch sınırları:** Önce GitHub'da `feature/hibrit-simulasyon` dalının varlığını ve HEAD'ini doğrula. Kod işlemleri yalnız bu feature branch'te; `main` ve `docs/foundation` üzerinde kod değişikliği yapma. Mimari doküman değişikliği gerekiyorsa ayrı öneri olarak raporla, burada docs branch'e yazma. Merge, rebase, force-push yapma. `docs/` klasörünü feature branch'e taşıma.
+>
+> **Referanslar:** `docs/architecture/stage-9-hybrid-simulation-contract.md` v1.1, bu dosyanın A–E kararları ve ADR-0002. Bunları bağlayıcı kabul et. GY-08'in açık kalite kapılarını GY-09 tamamlandı diye kapatma.
+>
+> **Görev 1 — gerçek repo denetimi:** Branch üzerinde mevcut LocalArea/Chunk/WorldId/WorldDefinition, MacroGeography sample key, composition root, SimulationRuntime/WorldClock, SimulationPipeline, scheduler event record/order key/snapshot, SaveGame/SnapshotParticipant, GY-07 Ecology ve GY-08 Resources API'lerini gerçek dosya ve symbol referanslarıyla incele. Önceki audit iddialarını varsayma; güncel HEAD'de yeniden doğrula. Context7'yi C++20/CMake/Catch2/CTest veya kullanılan ilgili API dokümantasyonunu doğrulamak için kullan; repo kaynak kodu yerine geçirme.
+>
+> **Görev 2 — A–E kapılarını uygulanabilir tasarıma indir:** Her kapı için (a) mevcut dosya/symbol, (b) eksik seam, (c) önerilen minimum API/data boundary, (d) ownership/lifetime, (e) hata ve rollback davranışı, (f) test-first senaryoları, (g) bağımlılık ve risk yaz. Tip/namespace adlarını repo kanıtı olmadan uydurma; öneri isimlerini açıkça “öneri” diye etiketle. Özellikle LocalArea↔MacroSample cardinality; geography ve simulation WorldDefinition ayrımı; region-scoped state access; WorldClock advancement yetkisinin yalnız SimulationRuntime'da kalması; cross-region yan etkiler; scheduler ordering + durable processed receipt; snapshot restore/atomicity net olsun.
+>
+> **Görev 3 — karar ve kapsam:** ExactSequential/DeferredExactCatchUp ilk güvenli varsayılanlar olsun. ExactBatched veya BoundedApproximation için canonical parity/error bound ve invariant kanıtı yoksa uygulama önerme. Global pipeline'ı bölge parametresiyle tekrar çağırma, authoritative GY-07/08 state kopyalama, ikinci scheduler/clock/persistence kurma, paralellik ekleme. Render FPS/kamera bağımlılığı yaratma.
+>
+> **Görev 4 — test matrisi:** A–E için test adı/fixture, setup, action, assert ve başarısızlık kanıtı içeren tablo üret. Zorunlu senaryolar: unmapped/duplicate/foreign sample; permuted deterministic association; world/config mismatch; regional clock immutability; cross-region isolation; event duplicate/retry/crash-window; pending important event retention/backpressure; snapshot round-trip; catch-up continuation restore; injected failure atomic rollback; GY-07/08 invariants.
+>
+> **Görev 5 — CI ve çalışma izni:** GitHub Actions'da branch filter, source/test discovery, clang-format ve clang-tidy file list kapsamını incele. Önce Actions'da çalışan run var mı kontrol et; herhangi biri çalışıyorsa yeni CI başlatma. Kullanıcı ayrıca açıkça istemedikçe CI, benchmark veya uzun test başlatma. Hiçbir test sonucunu çalıştırılmadıysa başarılı diye yazma.
+>
+> **Çıktı biçimi:** 1) denetim bulguları ve path/symbol kanıtları, 2) A–E karar tablosu, 3) minimal API/ownership önerisi, 4) test-first acceptance matrisi, 5) açık riskler ve bilinçli ertelenenler, 6) uygulamaya geçiş kararı: READY veya BLOCKED ve her blocker'ın gerekçesi. READY demek için A–E'nin tümü kod/test tasarımıyla kapanmış olmalı. İlk yanıtında ana lifecycle/catch-up/event implementation yazma; yalnız denetim ve tasarım netleştirmesi yap. Sonrasında uygulama için ayrı açık onay bekle.
