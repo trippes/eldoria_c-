@@ -1,8 +1,8 @@
 # GY-09 — Hibrit Simülasyon Altyapısı: Bağlayıcı Teknik Sözleşme
 
 - Aşama: GY-09
-- Sözleşme sürümü: 1.1
-- Durum: Denetim bulgularıyla revize edildi (v1.1); uygulama öncesi mimari kapılar bağlayıcıdır
+- Sözleşme sürümü: 1.2
+- Durum: v1.2 — A–E tasarım kapıları CLOSED; kod/test/CI teknik kabulü açıktır
 - Mimari belge dalı: `docs/foundation`
 - Dil ve araç zinciri: C++20, mevcut CMake, Catch2/CTest ve mevcut CI matrisi
 - Ön koşullar: GY-02B dünya zamanı, GY-03 bölgesel adresleme, GY-04 Generation, GY-05 makro coğrafya, GY-06 iklim/biyomlar ve GY-07 ekoloji altyapısı tamamlanmış olmalıdır. GY-08'in mevcut kapsamı idari olarak kapatılmıştır; açık kalite/performance kapıları GY-09 boyunca ayrı kanıt ve karar kaydıyla ele alınır.
