@@ -1,8 +1,8 @@
 # GY-09 — Hibrit Simülasyon Altyapısı: Bağlayıcı Teknik Sözleşme
 
 - Aşama: GY-09
-- Sözleşme sürümü: 1.0
-- Durum: Mimari sözleşme kesinleştirildi; uygulama başlamadan önce bağlayıcı referans
+- Sözleşme sürümü: 1.1
+- Durum: Denetim bulgularıyla revize edildi (v1.1); uygulama öncesi mimari kapılar bağlayıcıdır
 - Mimari belge dalı: `docs/foundation`
 - Dil ve araç zinciri: C++20, mevcut CMake, Catch2/CTest ve mevcut CI matrisi
 - Ön koşullar: GY-02B dünya zamanı, GY-03 bölgesel adresleme, GY-04 Generation, GY-05 makro coğrafya, GY-06 iklim/biyomlar ve GY-07 ekoloji altyapısı tamamlanmış olmalıdır. GY-08'in mevcut kapsamı idari olarak kapatılmıştır; açık kalite/performance kapıları GY-09 boyunca ayrı kanıt ve karar kaydıyla ele alınır.
@@ -437,3 +437,68 @@ Aşağıdaki konular GY-09 v1.0 için bağlayıcı varsayılanlarla sınırland�
 Bu sözleşme GY-09 uygulamasının bağlayıcı mimari referansıdır. Kod dalında sözleşmeye aykırı davranış görülürse önce somut dosya/test/commit kanıtı çıkarılır; çözüm mimari dalda güncellenir ve uygulama dalına kontrollü biçimde aktarılır.
 
 GY-09'un başlatılması, GY-08'in resmî teknik kabul aldığı anlamına gelmez. GY-08 kabul kaydı ve kapanış raporundaki açık kapılar ayrı tutulur. GY-09 teknik kabulü, bu sözleşmedeki bütün kabul ölçütleri için son commit'e bağlı kanıt gerektirir.
+
+
+## 17. Uygulama öncesi denetim uzlaştırması — v1.1
+
+Bu bölüm, GY-09 kod denetiminde görülen mevcut altyapı ile v1.0'ın varsayımları arasındaki farkları bağlayıcı biçimde çözer. Bu bölüm, önceki maddelerdeki örtük/kanıtlanmamış uygulama varsayımlarına üstün gelir.
+
+### 17.1 LocalArea ve makro örnek sahipliği
+
+LocalArea'nın tek lifecycle birimi olması kararı korunur; ancak mevcut kodda LocalArea ile MacroGeography örnekleri arasında hazır, doğrulanmış sahiplik kaydı bulunduğu varsayılmaz. GY-09 uygulaması öncesinde açık ve deterministik bir association/adapter tasarlanıp doğrulanmalıdır.
+
+- Her simülasyona katılan makro örnek, tam olarak bir LocalArea'ya atanmalıdır.
+- Atanmamış veya birden fazla LocalArea'ya atanmış örnekler doğrulama hatasıdır; örtük nearest-neighbour, koordinat yuvarlama veya runtime tahminiyle sahiplik kurulamaz.
+- Eşleme canonical sırada üretilebilir/serialize edilebilir, world seed/config ve schema sürümüyle uyumlu, kararlı ve hash-test edilebilir olmalıdır.
+- Eşleme dışındaki coğrafi kayıtların simülasyona katılmadığı açıkça sınıflandırılmalıdır.
+- GY-05/06/07/08 authoritative kayıtlarının bölgesel seçimi bu association üzerinden yapılır; LocalArea ID ile makro grid indeksinin aynı tip/kimlik olduğu varsayılmaz.
+
+**Kapı A:** Sahiplik association'ı, cardinality/coverage invariant testleri ve örnek bir dünya için doğrulama kanıtı olmadan lifecycle/catch-up kodlaması başlamaz.
+
+### 17.2 WorldDefinition ayrımı ve composition root
+
+Kod tabanındaki `eldoria::world::WorldDefinition` coğrafi/world-boundary tanımı ile `eldoria::simulation::WorldDefinition` takvim/simülasyon konfigürasyonu ayrı sorumluluklar olarak kalır. Bunlar birleştirilmez, yeniden adlandırılmaz veya semantik olarak birbirinin yerine kullanılmaz.
+
+WorldId, coğrafi WorldDefinition, simulation/calendar config ve ilgili immutable artifact'leri bir araya getiren doğrulanmış composition-root bağlamı/adapter açıkça tanımlanır. WorldInstance'ın tek başına coğrafi sahipliği taşıdığı varsayılmaz. GY-09 bölge kayıtları bu doğrulanmış bağlamdan WorldId ve association alır.
+
+**Kapı B:** İki WorldDefinition türünün bağlandığı composition-root noktası, ownership/lifetime ve validation kuralları kod öncesi tasarımda gösterilmelidir.
+
+### 17.3 Bölgesel yürütüm ve WorldClock
+
+Mevcut SimulationRuntime/WorldClock küresel dünya zamanının tek otoritesidir. Bölgesel catch-up, global SimulationPipeline'ı LocalAreaId parametresiyle tekrar çağırmak veya WorldClock'u bölge başına ilerletmek değildir.
+
+GY-09, sabitlenmiş global target WorldTick/calendar snapshot'ı alan, bölgeye ait sistem state slice'larını seçen ve yalnızca seçilen bölgenin eksik cadence'lerini işleten bir regional execution context/adapter tanımlar. Bu yürütüm global WorldClock değerini değiştiremez. GY-07/GY-08 ve diğer ilgili sistemlerde bölgesel state selection/mutation sınırı açık API ile gösterilmelidir; dünya çapındaki yan etkiler ve cross-region dependencies ayrıca sıralanıp yönetilmelidir.
+
+**Kapı C:** Bir bölgenin catch-up'ının başka LocalArea state'ini değiştirmediğini ve global WorldClock'u ilerletmediğini gösteren isolation test tasarımı ve API kontratı kodlamadan önce hazır olmalıdır.
+
+### 17.4 Tek scheduler otoritesi ve bölgesel olaylar
+
+Mevcut global scheduler zamanlama/dispatch otoritesi olarak kalır; GY-09 ikinci bir scheduler veya ikinci dünya zaman çizelgesi oluşturmaz. Bölgesel sahiplik, producer identity, importance/retention sınıfı, deterministic ordering ve idempotency receipt bilgileri mevcut scheduler/persistence akışına entegre edilir veya açık bir durable event-ledger adapter'ı ile temsil edilir. Adapter ayrı zaman otoritesi olamaz ve scheduler ile çelişen dispatch sırası tanımlayamaz.
+
+Scheduler'ın mevcut snapshot'ının yalnızca pending event'leri kapsaması, processed idempotency/receipt bilgisinin gereksiz olduğu anlamına gelmez. Tekrar yükleme ve catch-up'ta çift teslimi engelleyen kalıcı sequence/receipt sınırı tasarlanmalıdır. Önemli olayların pending/processed yaşam döngüsü aynı transaction/commit sınırında authoritative state ile tutarlı olmalıdır.
+
+**Kapı D:** Global scheduler ile bölgesel event metadata/receipt arasındaki sahiplik, sıralama, retry ve persistence modeli belirlenmeden event implementation başlamaz.
+
+### 17.5 Transaction ve persistence composition
+
+GY-09 lifecycle, regional execution, event receipt ve catch-up continuation kayıtlarının mevcut SaveGame/SnapshotParticipant composition root üzerinden nasıl kaydedildiği somutlaştırılır. Yeni genel persistence sistemi kurulmaz. Katılımcıların kayıt/başlatılma sırası, snapshot consistency, rollback/commit ve restore sonrası validation açıkça tanımlanır.
+
+**Kapı E:** Save/Load sırasında Active/Remote/CatchingUp kayıtlarının tutarlı snapshot veya güvenli continuation olarak nasıl temsil edildiği, fail/rollback davranışıyla birlikte tasarım ve test kapsamına alınmalıdır.
+
+### 17.6 Kodlamaya geçiş kontrol listesi
+
+GY-09 uygulama dalında ilk lifecycle veya catch-up kodu yazılmadan önce aşağıdaki maddelerin tamamı tasarım/denetim kanıtıyla işaretlenmiş olmalıdır:
+
+- [ ] LocalArea ↔ MacroSample association ve tam/tekil sahiplik invariant'ları (Kapı A).
+- [ ] Geography + simulation WorldDefinition composition root ve WorldId doğrulaması (Kapı B).
+- [ ] Region-scoped execution API; global clock advancement yok; GY-07/08 state isolation (Kapı C).
+- [ ] Tek scheduler authority; regional event metadata, durable receipts, idempotent delivery (Kapı D).
+- [ ] SaveGame/SnapshotParticipant composition, atomic commit/rollback ve restore continuation (Kapı E).
+- [ ] CI workflow branch filters ve quality-file discovery, GY-09 feature branch/test kapsamını içerecek biçimde güncellenecek; mevcut çalışan CI varken yeni run başlatılmayacak.
+- [ ] Test planı, exact parity/isolation/idempotency/rollback için test-first acceptance senaryolarını içerir.
+
+Bu checklist, GY-09'u yeni alt aşamalara bölmez; tek aşamanın kodlama öncesi zorunlu mimari hazırlık kapılarıdır. Bir kapı başarısızsa ilgili kod yolu başlatılmaz; gerekli düzeltme bu sözleşmede veya ADR'de gerekçeli şekilde yapılır.
+
+### 17.7 Denetim kaynaklarının statüsü
+
+Bu revizyon, GitHub kod ağacı ve mevcut sözleşme/CI kayıtları üzerinden yapılan başlangıç denetimini yansıtır. CMake/Catch2/CTest düzeninde doğrudan blocker saptanmamıştır; bu, GY-09 CI veya kabul kanıtı değildir. GY-08 açık kalite kapıları (format, clang-tidy, benchmark, peak RSS, golden hash doğrulaması) ayrı tutulur ve GY-09'un başarılı olmasıyla otomatik kapanmaz.
