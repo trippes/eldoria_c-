@@ -1,7 +1,7 @@
 # GY-09 — Uygulama Öncesi Tasarım Netleştirmesi
 
-- Sözleşme: stage-9-hybrid-simulation-contract.md v1.1
-- Durum: Tasarım kararları ve test-first kapıları
+- Sözleşme: stage-9-hybrid-simulation-contract.md v1.2
+- Durum: A–E tasarım kapıları CLOSED; uygulama/test kanıtı bekliyor
 - Kapsam: Tek GY-09 aşaması; alt aşama/roadmap bölünmesi değildir.
 
 Bu belge sözleşme §17 A–E kapılarını kod öncesi somut tasarım çıktıları olarak netleştirir. Sözleşme ile çelişirse mimari dalda sözleşme/ADR güncellenmeden kod davranışı değiştirilmez.
