@@ -44,13 +44,19 @@ Bu seviyelerin sayısal eşikleri ve her sistem için hangi hesapların yapılac
 - Zaman, olay sırası ve deterministik sonuçlar dikkatle yönetilmelidir.
 - Basitleştirme hataları uzun vadede nüfus, kaynak veya ekonomi tutarsızlıkları oluşturabilir.
 
-## Açık konular
+## Kararların güncel durumu
 
-- Ayrıntı seviyelerinin kesin tanımı,
-- bölge etkinleştirme ölçütleri,
-- olay önceliklendirme,
-- catch-up algoritmaları,
-- simülasyon zaman çözünürlüğü.
+Bu ADR'de başlangıçta açık bırakılan konular, GY-09 Bağlayıcı Teknik Sözleşmesi ve Uygulama Öncesi Tasarım Netleştirmesi belgelerinde ayrıntılandırılmıştır.
+
+- Simülasyon ayrıntı seviyelerinin davranışları Teknik Sözleşme §5'te tanımlanmıştır.
+- Bölge yaşam döngüsü ve aktivasyon politikası §6'da tanımlanmıştır. Sayısal eşikler ölçüm ve doğrulama gerektirdiğinden sürümlü politika parametreleri olarak bırakılmıştır.
+- Olay sınıfları, sıralama ve saklama kuralları §8'de tanımlanmıştır.
+- Catch-up davranışı §7'de tanımlanmıştır. İlk güvenli yürütüm politikaları ExactSequential ve DeferredExactCatchUp'tır.
+- Simülasyon zaman çözünürlüğü mevcut WorldClock ve SimulationRuntime sözleşmelerine tabidir. GY-09 ikinci bir zaman otoritesi oluşturmaz.
+
+Bu ayrıntılandırmalar ADR'nin temel kararını değiştirmez; kararın teknik uygulama sınırlarını netleştirir.
+
+GY-09 uygulamasına geçiş, Teknik Sözleşme §17'deki A–E mimari kapılarının tamamının kanıtlanmasına bağlıdır.
 
 ## Kabul ölçütü
 
