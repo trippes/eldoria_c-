@@ -28,7 +28,7 @@ Bu dizin, Eldoria C++ projesinin mimari sözleşmelerini, karar kayıtlarını, 
 | Evrensel doğal kaynak türleri ve etkinleştirme durumu | [GY-08 Evrensel Doğal Kaynak Kataloğu v1.0](architecture/stage-8-universal-resource-catalog-v1.md) | 48 katalog türü; 34 etkin biyolojik olmayan tür, 14 etkin olmayan biyolojik istisna |
 | GY-08 uygulama envanteri, CI/test kanıtları ve açık kalite kapıları | [GY-08 Kabul Kaydı](architecture/stage-8-natural-resources-cycles-acceptance.md) | Kanıt kaydı; resmî teknik kabul verilmedi |
 | GY-08 idari kapanış ve GY-09'a devir | [GY-08 Kapanış Raporu](architecture/stage-8-natural-resources-cycles-closure-report.md) | Kullanıcı kararıyla mevcut kapsam şimdilik kapatıldı; açık kapılar GY-09'a devredildi |
-| GY-09 hibrit simülasyon, LOD, bölgesel yaşam döngüsü, olay devamlılığı ve catch-up davranışı | [GY-09 Hibrit Simülasyon — Bağlayıcı Teknik Sözleşme v1.0](architecture/stage-9-hybrid-simulation-contract.md) | Mimari sözleşme kesinleştirildi; uygulama ve teknik kabul bekliyor |
+| GY-09 hibrit simülasyon, LOD, bölgesel yaşam döngüsü, olay devamlılığı ve catch-up davranışı | [GY-09 Hibrit Simülasyon — Bağlayıcı Teknik Sözleşme v1.1](architecture/stage-9-hybrid-simulation-contract.md) | Denetim bulgularıyla revize edildi; uygulama öncesi Kapı A–E ve kabul kontrol listesi bağlayıcı |
 | Bölgesel dünya adresleme kararı | [ADR-0007](decisions/ADR-0007-world-grid-addressing.md) | Bağlayıcı karar |
 | Makro coğrafya sözleşmeleri | [ADR-0008](decisions/ADR-0008-macro-geography-contracts.md) | Bağlayıcı karar |
 | İklim ve biyom üretim sözleşmesi | [ADR-0009](decisions/ADR-0009-climate-biome-generation.md) | Bağlayıcı karar |
