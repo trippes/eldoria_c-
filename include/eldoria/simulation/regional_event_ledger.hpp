@@ -34,6 +34,7 @@ struct RegionalEventMetadata final
     world::WorldId world{};
     world::LocalAreaId local_area{};
     std::uint64_t world_tick{0};
+    std::int32_t scheduler_priority{0};
     std::uint64_t calendar_day{0};
     bool has_calendar_day{false};
     std::string event_type;
@@ -139,6 +140,7 @@ public:
         metadata.world = world;
         metadata.local_area = local_area;
         metadata.world_tick = scheduled.order.scheduled_tick;
+        metadata.scheduler_priority = scheduled.order.priority;
         metadata.calendar_day = calendar_day;
         metadata.has_calendar_day = has_calendar_day;
         metadata.event_type = scheduled.event_type;
@@ -209,8 +211,8 @@ public:
         std::sort(result.begin(),result.end(),[](const auto& a,const auto& b){
             const auto ap=a.importance==RegionalEventImportance::critical?0U:1U;
             const auto bp=b.importance==RegionalEventImportance::critical?0U:1U;
-            return std::tie(a.world_tick,ap,a.producer_system_id,a.deterministic_sequence,a.id.value)<
-                   std::tie(b.world_tick,bp,b.producer_system_id,b.deterministic_sequence,b.id.value);
+            return std::tie(a.world_tick, a.scheduler_priority, a.deterministic_sequence, a.id.value) <
+                   std::tie(b.world_tick, b.scheduler_priority, b.deterministic_sequence, b.id.value);
         });
         return result;
     }
@@ -261,7 +263,7 @@ public:
         for (const auto &[id, e] : events_)
         {
             static_cast<void>(id);
-            integer(e.id.value,8);integer(e.world.value,8);integer(e.local_area.value,8);integer(e.world_tick,8);integer(e.calendar_day,8);byte(e.has_calendar_day?1:0);string(e.event_type);string(e.producer_system_id);string(e.consumer_system_id);integer(e.schema_version,4);byte(static_cast<std::uint8_t>(e.importance));integer(e.deterministic_sequence,8);integer(e.payload.size(),4);for(auto v:e.payload)byte(std::to_integer<std::uint8_t>(v));
+            integer(e.id.value,8);integer(e.world.value,8);integer(e.local_area.value,8);integer(e.world_tick,8);integer(static_cast<std::uint32_t>(e.scheduler_priority),4);integer(e.calendar_day,8);byte(e.has_calendar_day?1:0);string(e.event_type);string(e.producer_system_id);string(e.consumer_system_id);integer(e.schema_version,4);byte(static_cast<std::uint8_t>(e.importance));integer(e.deterministic_sequence,8);integer(e.payload.size(),4);for(auto v:e.payload)byte(std::to_integer<std::uint8_t>(v));
         }
         integer(receipts_.size(),8);for(const auto&r:receipts_){integer(r.event_id.value,8);string(r.consumer_system_id);integer(r.delivered_world_tick,8);integer(r.result_hash,8);}
         return hash;
@@ -276,7 +278,7 @@ public:
         for (const auto &[id, e] : events_)
         {
             static_cast<void>(id);
-            w.u64(e.id.value);w.u64(e.world.value);w.u64(e.local_area.value);w.u64(e.world_tick);w.u64(e.calendar_day);w.u8(e.has_calendar_day?1:0);w.string(e.event_type);w.string(e.producer_system_id);w.string(e.consumer_system_id);w.u32(e.schema_version);w.u8(static_cast<std::uint8_t>(e.importance));w.u64(e.deterministic_sequence);w.payload(e.payload);
+            w.u64(e.id.value);w.u64(e.world.value);w.u64(e.local_area.value);w.u64(e.world_tick);w.u32(static_cast<std::uint32_t>(e.scheduler_priority));w.u64(e.calendar_day);w.u8(e.has_calendar_day?1:0);w.string(e.event_type);w.string(e.producer_system_id);w.string(e.consumer_system_id);w.u32(e.schema_version);w.u8(static_cast<std::uint8_t>(e.importance));w.u64(e.deterministic_sequence);w.payload(e.payload);
         }
         w.u64(receipts_.size());
         for(const auto&r:receipts_){w.u64(r.event_id.value);w.string(r.consumer_system_id);w.u64(r.delivered_world_tick);w.u64(r.result_hash);}
@@ -294,7 +296,7 @@ public:
         if(!capacity||capacity>maximum_event_records||count>capacity)throw std::invalid_argument("Invalid regional event ledger capacity/count");
         RegionalEventLedger ledger{world_id,static_cast<std::size_t>(capacity)};
         for(std::uint64_t i=0;i<count;++i){
-            RegionalEventMetadata e;e.id=EventId{r.u64()};e.world=world::WorldId{r.u64()};e.local_area=world::LocalAreaId{r.u64()};e.world_tick=r.u64();e.calendar_day=r.u64();e.has_calendar_day=r.u8()!=0;e.event_type=r.string();e.producer_system_id=r.string();e.consumer_system_id=r.string();e.schema_version=r.u32();e.importance=static_cast<RegionalEventImportance>(r.u8());e.deterministic_sequence=r.u64();e.payload=r.payload();
+            RegionalEventMetadata e;e.id=EventId{r.u64()};e.world=world::WorldId{r.u64()};e.local_area=world::LocalAreaId{r.u64()};e.world_tick=r.u64();e.scheduler_priority=static_cast<std::int32_t>(r.u32());e.calendar_day=r.u64();e.has_calendar_day=r.u8()!=0;e.event_type=r.string();e.producer_system_id=r.string();e.consumer_system_id=r.string();e.schema_version=r.u32();e.importance=static_cast<RegionalEventImportance>(r.u8());e.deterministic_sequence=r.u64();e.payload=r.payload();
             auto result=ledger.enqueue(std::move(e));if(!result)throw std::invalid_argument(result.error().message);
         }
         const auto receipt_count=r.u64();if(receipt_count>count)throw std::invalid_argument("Regional event receipt count exceeds event count");
