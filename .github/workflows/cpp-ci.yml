@@ -133,7 +133,8 @@ jobs:
             echo "::endgroup::"
           done
       - name: Check GY-09 formatting (blocking)
-        run: clang-format --dry-run --Werror \
+        run: |
+          clang-format --dry-run --Werror \
             include/eldoria/simulation/local_area_macro_association.hpp \
             tests/simulation/local_area_macro_association_tests.cpp \
             include/eldoria/simulation/gy09_world_context.hpp \
