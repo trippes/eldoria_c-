@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <map>
 #include <set>
 #include <span>
@@ -217,6 +218,14 @@ public:
                    std::tie(b.world_tick, b.scheduler_priority, b.deterministic_sequence, b.id.value);
         });
         return result;
+    }
+
+    [[nodiscard]] bool is_critical_event(EventId id) const noexcept
+    {
+        const auto event = events_.find(id);
+        return event != events_.end() &&
+               event->second.importance == RegionalEventImportance::critical &&
+               !has_receipt(id, event->second.consumer_system_id);
     }
 
     [[nodiscard]] bool has_receipt(EventId id,std::string_view consumer) const noexcept
