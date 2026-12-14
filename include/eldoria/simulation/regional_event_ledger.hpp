@@ -129,6 +129,48 @@ public:
     [[nodiscard]] const std::map<EventId, RegionalEventMetadata>& events() const noexcept { return events_; }
     [[nodiscard]] const std::vector<RegionalEventReceipt>& receipts() const noexcept { return receipts_; }
 
+    [[nodiscard]] core::Result<EventId> schedule_tracked_event(
+        SimulationScheduler &scheduler, core::time::WorldTick scheduled_tick,
+        std::int32_t priority, std::string event_type, EventPayload payload,
+        core::time::WorldTick current_tick, world::WorldId world,
+        world::LocalAreaId local_area, std::string producer_system_id,
+        std::string consumer_system_id, RegionalEventImportance importance,
+        bool has_calendar_day = false, std::uint64_t calendar_day = 0)
+    {
+        auto checkpoint = scheduler;
+        try
+        {
+            const auto id = scheduler.schedule(scheduled_tick, priority, std::move(event_type),
+                                                std::move(payload), current_tick);
+            const auto snapshot = scheduler.snapshot();
+            const auto event = std::find_if(
+                snapshot.pending_events.begin(), snapshot.pending_events.end(),
+                [id](const EventRecord &record) { return record.id == id; });
+            if (event == snapshot.pending_events.end())
+            {
+                scheduler.swap(checkpoint);
+                return core::Result<EventId>::failure(
+                    {core::ErrorCode::invalid_state,
+                     "Scheduled Important/Critical event was not retained by the scheduler"});
+            }
+            const auto metadata = enqueue_scheduled(
+                *event, world, local_area, std::move(producer_system_id),
+                std::move(consumer_system_id), importance, has_calendar_day, calendar_day);
+            if (!metadata)
+            {
+                scheduler.swap(checkpoint);
+                return core::Result<EventId>::failure(metadata.error());
+            }
+            return core::Result<EventId>::success(id);
+        }
+        catch (const std::exception &error)
+        {
+            scheduler.swap(checkpoint);
+            return core::Result<EventId>::failure(
+                {core::ErrorCode::invalid_state, error.what()});
+        }
+    }
+
     [[nodiscard]] core::Result<void> enqueue_scheduled(
         const EventRecord &scheduled, world::WorldId world, world::LocalAreaId local_area,
         std::string producer_system_id, std::string consumer_system_id,
