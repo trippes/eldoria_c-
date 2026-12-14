@@ -10,7 +10,6 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
-#include <optional>
 #include <map>
 #include <set>
 #include <span>
@@ -114,7 +113,7 @@ class PreparedRegionalEventLedgerCommit;
 class RegionalEventLedger final
 {
 public:
-    static constexpr std::uint32_t schema_version = 1;
+    static constexpr std::uint32_t schema_version = 2;
     static constexpr std::size_t maximum_event_records = 65536U;
     static constexpr std::size_t maximum_payload_bytes = 16U * 1024U * 1024U;
 
