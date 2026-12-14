@@ -1,4 +1,6 @@
 #include "eldoria/simulation/persistence/gy09_world_session.hpp"
+#include "eldoria/simulation/persistence/regional_lifecycle_participant.hpp"
+#include "eldoria/simulation/regional_event_ledger.hpp"
 
 #include <algorithm>
 #include <array>
@@ -193,6 +195,9 @@ Gy09WorldSession::participant_registry(std::shared_ptr<const Gy09WorldContext> c
     {
         throw std::invalid_argument{"GY-09 participant registry requires a context"};
     }
+
+    register_regional_lifecycle_factory(base);
+    register_regional_event_ledger_factory(base);
 
     base.register_factory(std::string{gy09_participant_id},
                           [context = std::move(context)](std::uint32_t schema_version,
