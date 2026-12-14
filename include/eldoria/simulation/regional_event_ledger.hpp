@@ -136,7 +136,7 @@ public:
                 {core::ErrorCode::invalid_argument, "Invalid regional Important/Critical event metadata"});
         if (events_.size() >= capacity_)
             return core::Result<void>::failure(
-                {core::ErrorCode::capacity_exceeded, "Regional event ledger is full; event was not dropped"});
+                {core::ErrorCode::invalid_state, "Regional event ledger is full; event was not dropped"});
         if (std::any_of(events_.begin(),events_.end(),[&](const auto& e){return e.id==event.id;}))
             return core::Result<void>::failure(
                 {core::ErrorCode::invalid_argument, "Duplicate regional EventId"});
@@ -144,6 +144,8 @@ public:
             return core::Result<void>::failure(
                 {core::ErrorCode::invalid_argument, "Duplicate regional deterministic event sequence"});
         events_.push_back(std::move(event));
+        std::sort(events_.begin(), events_.end(), [](const auto &a, const auto &b)
+                  { return a.id.value < b.id.value; });
         return core::Result<void>::success();
     }
 
@@ -202,9 +204,8 @@ public:
         const auto integer=[&](std::uint64_t v,unsigned width){for(unsigned i=0;i<width;++i)byte(static_cast<std::uint8_t>(v>>(i*8U)));};
         const auto string=[&](std::string_view v){integer(v.size(),4);for(unsigned char c:v)byte(c);};
         integer(schema_version,4);integer(world_.value,8);integer(capacity_,8);
-        auto events=events_;std::sort(events.begin(),events.end(),[](const auto&a,const auto&b){return a.id.value<b.id.value;});
-        integer(events.size(),8);
-        for(const auto&e:events){integer(e.id.value,8);integer(e.world.value,8);integer(e.local_area.value,8);integer(e.world_tick,8);integer(e.calendar_day,8);byte(e.has_calendar_day?1:0);string(e.event_type);string(e.producer_system_id);string(e.consumer_system_id);integer(e.schema_version,4);byte(static_cast<std::uint8_t>(e.importance));integer(e.deterministic_sequence,8);integer(e.payload.size(),4);for(auto v:e.payload)byte(std::to_integer<std::uint8_t>(v));}
+        integer(events_.size(),8);
+        for(const auto&e:events_){integer(e.id.value,8);integer(e.world.value,8);integer(e.local_area.value,8);integer(e.world_tick,8);integer(e.calendar_day,8);byte(e.has_calendar_day?1:0);string(e.event_type);string(e.producer_system_id);string(e.consumer_system_id);integer(e.schema_version,4);byte(static_cast<std::uint8_t>(e.importance));integer(e.deterministic_sequence,8);integer(e.payload.size(),4);for(auto v:e.payload)byte(std::to_integer<std::uint8_t>(v));}
         integer(receipts_.size(),8);for(const auto&r:receipts_){integer(r.event_id.value,8);string(r.consumer_system_id);integer(r.delivered_world_tick,8);integer(r.result_hash,8);}
         return hash;
     }
@@ -214,9 +215,8 @@ public:
         detail::RegionalEventWriter w;
         for(const char c:std::string_view{"E9EV"})w.u8(static_cast<std::uint8_t>(c));
         w.u32(schema_version);w.u64(world_.value);w.u64(capacity_);
-        auto events=events_;std::sort(events.begin(),events.end(),[](const auto&a,const auto&b){return a.id.value<b.id.value;});
-        w.u64(events.size());
-        for(const auto&e:events){w.u64(e.id.value);w.u64(e.world.value);w.u64(e.local_area.value);w.u64(e.world_tick);w.u64(e.calendar_day);w.u8(e.has_calendar_day?1:0);w.string(e.event_type);w.string(e.producer_system_id);w.string(e.consumer_system_id);w.u32(e.schema_version);w.u8(static_cast<std::uint8_t>(e.importance));w.u64(e.deterministic_sequence);w.payload(e.payload);}
+        w.u64(events_.size());
+        for(const auto&e:events_){w.u64(e.id.value);w.u64(e.world.value);w.u64(e.local_area.value);w.u64(e.world_tick);w.u64(e.calendar_day);w.u8(e.has_calendar_day?1:0);w.string(e.event_type);w.string(e.producer_system_id);w.string(e.consumer_system_id);w.u32(e.schema_version);w.u8(static_cast<std::uint8_t>(e.importance));w.u64(e.deterministic_sequence);w.payload(e.payload);}
         w.u64(receipts_.size());
         for(const auto&r:receipts_){w.u64(r.event_id.value);w.string(r.consumer_system_id);w.u64(r.delivered_world_tick);w.u64(r.result_hash);}
         return w.take();
