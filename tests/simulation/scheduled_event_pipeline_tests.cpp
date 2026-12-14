@@ -1,4 +1,5 @@
 #include "eldoria/simulation/scheduled_event_pipeline.hpp"
+#include "eldoria/simulation/regional_event_ledger.hpp"
 #include "eldoria/simulation/simulation_runtime.hpp"
 #include "eldoria/simulation/world_clock.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -200,4 +201,67 @@ TEST_CASE("Failed prepared tick commit does not publish or advance scheduler")
     CHECK(scheduler.state(id) == ScheduledEventState::claimed);
     REQUIRE(pipeline.pre_tick_checkpoint().has_value());
     CHECK(pipeline.pre_tick_checkpoint()->state(id) == ScheduledEventState::pending);
+}
+
+TEST_CASE("Scheduled Important/Critical event receipt commits atomically with scheduler tick")
+{
+    SimulationScheduler scheduler;
+    EventPayload payload;
+    payload.schema_version = 3;
+    payload.bytes = {std::byte{0x2A}};
+    const auto id = scheduler.schedule(1, 0, "world.change", payload, 0);
+    const auto scheduled = scheduler.snapshot().pending_events.front();
+
+    RegionalEventLedger ledger{eldoria::world::WorldId{7}, 8};
+    REQUIRE(ledger.enqueue_scheduled(scheduled, eldoria::world::WorldId{7},
+                                     eldoria::world::LocalAreaId{4}, "eldoria.ecology",
+                                     "eldoria.notifications", RegionalEventImportance::critical,
+                                     true, 1));
+    EventHandlerRegistry handlers;
+    handlers.register_handler("world.change", [](const TickContext &, const EventRecord &)
+                              { return PipelineOperationResult::success(); });
+    ScheduledEventPipeline::PrepareCommitCallback prepare =
+        [&ledger, id](const TickContext &context)
+    {
+        return ledger.prepare_receipt_commit(
+            {{id, "eldoria.notifications", context.target_tick, 0xC0FFEEULL}});
+    };
+    ScheduledEventPipeline pipeline{scheduler, handlers, {}, {}, prepare};
+    WorldClock clock;
+    SimulationRuntime runtime{clock, pipeline};
+    static_cast<void>(runtime.accumulate_elapsed(std::chrono::nanoseconds{16'666'667}));
+
+    REQUIRE(runtime.step_one_tick());
+    CHECK(scheduler.state(id) == ScheduledEventState::completed);
+    CHECK(ledger.has_receipt(id, "eldoria.notifications"));
+    CHECK(ledger.pending_events().empty());
+}
+
+TEST_CASE("Failed event receipt preparation preserves pending metadata and scheduler checkpoint")
+{
+    SimulationScheduler scheduler;
+    const auto id = scheduler.schedule(1, 0, "world.change", {}, 0);
+    const auto scheduled = scheduler.snapshot().pending_events.front();
+    RegionalEventLedger ledger{eldoria::world::WorldId{7}, 8};
+    REQUIRE(ledger.enqueue_scheduled(scheduled, eldoria::world::WorldId{7},
+                                     eldoria::world::LocalAreaId{4}, "eldoria.ecology",
+                                     "eldoria.notifications", RegionalEventImportance::important));
+    EventHandlerRegistry handlers;
+    handlers.register_handler("world.change", [](const TickContext &, const EventRecord &)
+                              { return PipelineOperationResult::success(); });
+    ScheduledEventPipeline::PrepareCommitCallback prepare =
+        [&ledger](const TickContext &context)
+    {
+        return ledger.prepare_receipt_commit(
+            {{EventId{999}, "eldoria.notifications", context.target_tick, 0}});
+    };
+    ScheduledEventPipeline pipeline{scheduler, handlers, {}, {}, prepare};
+    WorldClock clock;
+    SimulationRuntime runtime{clock, pipeline};
+    static_cast<void>(runtime.accumulate_elapsed(std::chrono::nanoseconds{16'666'667}));
+    REQUIRE_THROWS_AS(runtime.step_one_tick(), std::runtime_error);
+    CHECK(clock.now() == 0);
+    CHECK(scheduler.state(id) == ScheduledEventState::claimed);
+    CHECK_FALSE(ledger.has_receipt(id, "eldoria.notifications"));
+    CHECK(ledger.pending_events().size() == 1);
 }
