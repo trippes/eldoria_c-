@@ -144,3 +144,80 @@ TEST_CASE("Same-tick events scheduled after the due phase are routed to post pha
     REQUIRE(post.size() == 1);
     REQUIRE(post.front().id == generated);
 }
+
+
+namespace
+{
+class FlagPreparedTickCommit final : public PreparedTickCommit
+{
+  public:
+    explicit FlagPreparedTickCommit(bool& published) : published_{published} {}
+
+    void publish() noexcept override
+    {
+        published_ = true;
+    }
+
+  private:
+    bool& published_;
+};
+} // namespace
+
+TEST_CASE("Prepared tick commit validates scheduler candidate before no-fail publish")
+{
+    SimulationScheduler scheduler;
+    const auto id = scheduler.schedule(1, 0, "world.change", {}, 0);
+    EventHandlerRegistry handlers;
+    handlers.register_handler("world.change",
+        [](const TickContext&, const EventRecord&)
+        {
+            return PipelineOperationResult::success();
+        });
+
+    bool published = false;
+    ScheduledEventPipeline::PrepareCommitCallback prepare =
+        [&published](const TickContext&)
+        {
+            return PreparedTickCommitResult::success(
+                std::make_unique<FlagPreparedTickCommit>(published));
+        };
+    ScheduledEventPipeline pipeline{scheduler, handlers, {}, {}, prepare};
+    WorldClock clock;
+    SimulationRuntime runtime{clock, pipeline};
+    static_cast<void>(runtime.accumulate_elapsed(std::chrono::nanoseconds{16'666'667}));
+
+    REQUIRE(runtime.step_one_tick());
+    CHECK(published);
+    CHECK(scheduler.state(id) == ScheduledEventState::completed);
+    CHECK(scheduler.last_committed_tick() == 1);
+}
+
+TEST_CASE("Failed prepared tick commit does not publish or advance scheduler")
+{
+    SimulationScheduler scheduler;
+    const auto id = scheduler.schedule(1, 0, "world.change", {}, 0);
+    EventHandlerRegistry handlers;
+    handlers.register_handler("world.change",
+        [](const TickContext&, const EventRecord&)
+        {
+            return PipelineOperationResult::success();
+        });
+
+    bool published = false;
+    ScheduledEventPipeline::PrepareCommitCallback prepare =
+        [&published](const TickContext&)
+        {
+            return PreparedTickCommitResult::failure("injected prepare failure");
+        };
+    ScheduledEventPipeline pipeline{scheduler, handlers, {}, {}, prepare};
+    WorldClock clock;
+    SimulationRuntime runtime{clock, pipeline};
+    static_cast<void>(runtime.accumulate_elapsed(std::chrono::nanoseconds{16'666'667}));
+
+    REQUIRE_THROWS_AS(runtime.step_one_tick(), std::runtime_error);
+    CHECK_FALSE(published);
+    CHECK(clock.now() == 0);
+    CHECK(scheduler.state(id) == ScheduledEventState::claimed);
+    REQUIRE(pipeline.pre_tick_checkpoint().has_value());
+    CHECK(pipeline.pre_tick_checkpoint()->state(id) == ScheduledEventState::pending);
+}

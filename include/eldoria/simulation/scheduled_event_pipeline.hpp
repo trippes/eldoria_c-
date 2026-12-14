@@ -4,12 +4,44 @@
 #include "eldoria/simulation/simulation_scheduler.hpp"
 
 #include <functional>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
 
 namespace eldoria::simulation
 {
+
+
+/// A fully prepared state transaction. Publishing is a no-fail operation.
+class PreparedTickCommit
+{
+  public:
+    virtual ~PreparedTickCommit() = default;
+    virtual void publish() noexcept = 0;
+};
+
+struct PreparedTickCommitResult final
+{
+    std::unique_ptr<PreparedTickCommit> prepared;
+    std::string message;
+
+    [[nodiscard]] bool succeeded() const noexcept
+    {
+        return prepared != nullptr;
+    }
+
+    [[nodiscard]] static PreparedTickCommitResult success(
+        std::unique_ptr<PreparedTickCommit> value)
+    {
+        return {std::move(value), {}};
+    }
+
+    [[nodiscard]] static PreparedTickCommitResult failure(std::string reason)
+    {
+        return {nullptr, std::move(reason)};
+    }
+};
 
 /// Pipeline adapter that runs scheduled events in the two event phases.
 /// The scheduler checkpoint is restored for any phase failure. Commit failures
@@ -20,17 +52,25 @@ public:
     using CommitCallback = std::function<PipelineOperationResult(const TickContext&)>;
     using CriticalEventClassifier =
         std::function<bool(const TickContext&, const EventRecord&)>;
+    using PrepareCommitCallback =
+        std::function<PreparedTickCommitResult(const TickContext&)>;
 
     ScheduledEventPipeline(
         SimulationScheduler& scheduler,
         const EventHandlerRegistry& handlers,
         CommitCallback commit_callback = {},
-        CriticalEventClassifier critical_event_classifier = {})
+        CriticalEventClassifier critical_event_classifier = {},
+        PrepareCommitCallback prepare_commit_callback = {})
         : scheduler_{scheduler}
         , handlers_{handlers}
         , commit_callback_{std::move(commit_callback)}
         , critical_event_classifier_{std::move(critical_event_classifier)}
+        , prepare_commit_callback_{std::move(prepare_commit_callback)}
     {
+        if (commit_callback_ && prepare_commit_callback_)
+        {
+            throw std::invalid_argument{"Choose either legacy commit or prepared commit callback"};
+        }
     }
 
     [[nodiscard]] PipelineOperationResult execute_phase(
@@ -80,8 +120,46 @@ public:
     [[nodiscard]] PipelineOperationResult commit_tick(
         const TickContext& context) override
     {
-        if (commit_callback_)
+        // Validate the scheduler's post-commit state before any world-state
+        // publication. The final scheduler swap is noexcept.
+        SimulationScheduler candidate = scheduler_;
+        try
         {
+            for (const auto id : claimed_)
+            {
+                candidate.complete(id);
+            }
+            candidate.finish_tick();
+        }
+        catch (const std::exception& error)
+        {
+            return PipelineOperationResult::failure(
+                std::string{"Scheduler commit candidate rejected: "} + error.what());
+        }
+
+        if (prepare_commit_callback_)
+        {
+            PreparedTickCommitResult prepared;
+            try
+            {
+                prepared = prepare_commit_callback_(context);
+            }
+            catch (const std::exception& error)
+            {
+                return PipelineOperationResult::failure(
+                    std::string{"Tick commit preparation failed: "} + error.what());
+            }
+            if (!prepared.succeeded())
+            {
+                return PipelineOperationResult::failure(
+                    prepared.message.empty() ? "Tick commit preparation failed" : prepared.message);
+            }
+            prepared.prepared->publish();
+        }
+        else if (commit_callback_)
+        {
+            // Legacy callback: callers must provide their own transactional
+            // failure behavior. GY-09 state commits use PrepareCommitCallback.
             auto result = commit_callback_(context);
             if (!result.succeeded)
             {
@@ -89,11 +167,7 @@ public:
             }
         }
 
-        for (const auto id : claimed_)
-        {
-            scheduler_.complete(id);
-        }
-        scheduler_.finish_tick();
+        scheduler_.swap(candidate);
         checkpoint_.reset();
         claimed_.clear();
         return PipelineOperationResult::success();
@@ -154,6 +228,7 @@ private:
     const EventHandlerRegistry& handlers_;
     CommitCallback commit_callback_;
     CriticalEventClassifier critical_event_classifier_;
+    PrepareCommitCallback prepare_commit_callback_;
     std::optional<SimulationScheduler> checkpoint_;
     std::vector<EventId> claimed_;
     bool critical_event_seen_{false};
