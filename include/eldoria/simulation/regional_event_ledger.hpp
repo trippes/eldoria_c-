@@ -316,6 +316,12 @@ private:
     std::size_t payload_bytes_{0};
 };
 
+class NoopPreparedRegionalEventCommit final : public PreparedTickCommit
+{
+public:
+    void publish() noexcept override {}
+};
+
 class PreparedRegionalEventLedgerCommit final : public PreparedTickCommit
 {
 public:
@@ -358,8 +364,16 @@ inline PreparedTickCommitResult RegionalEventLedger::prepare_dispatched_event_re
     std::span<const EventRecord> dispatched_events, std::uint64_t delivered_world_tick,
     std::uint64_t result_hash)
 {
+    const auto has_tracked_event = std::any_of(
+        dispatched_events.begin(), dispatched_events.end(),
+        [this](const EventRecord &event) { return events_.contains(event.id); });
+    if (!has_tracked_event)
+    {
+        return PreparedTickCommitResult::success(
+            std::make_unique<NoopPreparedRegionalEventCommit>());
+    }
+
     auto candidate = *this;
-    bool staged_any = false;
     for (const auto &dispatched : dispatched_events)
     {
         const auto found = candidate.events_.find(dispatched.id);
@@ -384,12 +398,6 @@ inline PreparedTickCommitResult RegionalEventLedger::prepare_dispatched_event_re
         {
             return PreparedTickCommitResult::failure(receipt.error().message);
         }
-        staged_any = true;
-    }
-    if (!staged_any)
-    {
-        return PreparedTickCommitResult::success(
-            std::make_unique<PreparedRegionalEventLedgerCommit>(*this, *this));
     }
     return PreparedTickCommitResult::success(
         std::make_unique<PreparedRegionalEventLedgerCommit>(*this, std::move(candidate)));
