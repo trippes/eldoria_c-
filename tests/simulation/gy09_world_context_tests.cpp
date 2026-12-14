@@ -1,5 +1,5 @@
-#include "eldoria/generation/generation_context.hpp"
 #include "eldoria/generation/climate_config.hpp"
+#include "eldoria/generation/generation_context.hpp"
 #include "eldoria/simulation/persistence/gy09_world_session.hpp"
 
 #include <catch2/catch_test_macros.hpp>
@@ -43,15 +43,14 @@ generation::MacroGeographyConfiguration macro_configuration()
 
 std::shared_ptr<const WorldDefinition> simulation_definition()
 {
-    const auto path = std::string{ELDORIA_SOURCE_DIR} +
-                      "/content/calendars/eldoria.standard.v1.calendar";
+    const auto path =
+        std::string{ELDORIA_SOURCE_DIR} + "/content/calendars/eldoria.standard.v1.calendar";
     std::ifstream input{path};
     if (!input)
     {
         throw std::runtime_error{"Could not open standard calendar"};
     }
-    return std::make_shared<const WorldDefinition>(
-        load_world_calendar_definition(input));
+    return std::make_shared<const WorldDefinition>(load_world_calendar_definition(input));
 }
 
 SaveGame initial_save()
@@ -66,8 +65,8 @@ SaveGame initial_save()
     return save;
 }
 
-core::Result<std::shared_ptr<const Gy09WorldContext>> make_context(
-    const std::shared_ptr<const WorldDefinition>& simulation_world)
+core::Result<std::shared_ptr<const Gy09WorldContext>>
+make_context(const std::shared_ptr<const WorldDefinition> &simulation_world)
 {
     const auto generation_config = configuration();
     const auto macro_config = macro_configuration();
@@ -78,15 +77,14 @@ core::Result<std::shared_ptr<const Gy09WorldContext>> make_context(
     {
         return core::Result<std::shared_ptr<const Gy09WorldContext>>::failure(macro.error());
     }
-    const auto put_macro =
-        generation_context.put_output("macro_geography", macro.value());
+    const auto put_macro = generation_context.put_output("macro_geography", macro.value());
     if (!put_macro)
     {
         return core::Result<std::shared_ptr<const Gy09WorldContext>>::failure(put_macro.error());
     }
 
-    auto climate = generation::generate_climate_biomes(
-        generation_context, macro_config, generation::ClimateConfig{});
+    auto climate = generation::generate_climate_biomes(generation_context, macro_config,
+                                                       generation::ClimateConfig{});
     if (!climate)
     {
         return core::Result<std::shared_ptr<const Gy09WorldContext>>::failure(climate.error());
@@ -98,19 +96,17 @@ core::Result<std::shared_ptr<const Gy09WorldContext>> make_context(
         return core::Result<std::shared_ptr<const Gy09WorldContext>>::failure(species.error());
     }
 
-    auto geography_world = std::make_shared<const world::WorldDefinition>(
-        generation_config.world_definition);
+    auto geography_world =
+        std::make_shared<const world::WorldDefinition>(generation_config.world_definition);
     const auto bounds = geography_world->bounds;
     const world::ContinentRecord continent{{1}, geography_world->id, bounds};
     const world::GeographicRegionRecord region{{1}, continent.id, bounds};
     const world::LocalAreaRecord local_area{{1}, region.id, bounds};
     auto association = build_local_area_macro_association(
-        *geography_world, macro.value(),
-        {{geography_world->id, continent, region, local_area}});
+        *geography_world, macro.value(), {{geography_world->id, continent, region, local_area}});
     if (!association)
     {
-        return core::Result<std::shared_ptr<const Gy09WorldContext>>::failure(
-            association.error());
+        return core::Result<std::shared_ptr<const Gy09WorldContext>>::failure(association.error());
     }
 
     Gy09WorldContextInput input;
@@ -137,9 +133,8 @@ TEST_CASE("GY-09 composition owns the session and validates its WorldDefinition 
     REQUIRE(context.value()->composition_fingerprint() != 0);
     REQUIRE(context.value()->world_id().value == 7);
 
-    auto session = WorldSession::restore(
-        simulation_world, initial_save(), EventHandlerRegistry{},
-        ActionDefinitionRegistry{});
+    auto session = WorldSession::restore(simulation_world, initial_save(), EventHandlerRegistry{},
+                                         ActionDefinitionRegistry{});
     auto composition = Gy09WorldSession::create(std::move(session), context.value());
 
     REQUIRE(composition);
@@ -154,18 +149,15 @@ TEST_CASE("GY-09 composition rejects a different simulation definition instance"
     auto context = make_context(context_definition);
     REQUIRE(context);
 
-    auto session = WorldSession::restore(
-        session_definition, initial_save(), EventHandlerRegistry{},
-        ActionDefinitionRegistry{});
-    const auto composition =
-        Gy09WorldSession::create(std::move(session), context.value());
+    auto session = WorldSession::restore(session_definition, initial_save(), EventHandlerRegistry{},
+                                         ActionDefinitionRegistry{});
+    const auto composition = Gy09WorldSession::create(std::move(session), context.value());
 
     REQUIRE_FALSE(composition);
 }
 
 TEST_CASE("GY-09 composition rejects missing session or context")
 {
-    auto no_session = Gy09WorldSession::create(
-        {}, std::shared_ptr<const Gy09WorldContext>{});
+    auto no_session = Gy09WorldSession::create({}, std::shared_ptr<const Gy09WorldContext>{});
     REQUIRE_FALSE(no_session);
 }

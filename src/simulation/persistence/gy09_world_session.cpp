@@ -5,16 +5,15 @@
 namespace eldoria::simulation::persistence
 {
 
-Gy09WorldSession::Gy09WorldSession(
-    std::unique_ptr<WorldSession> session,
-    std::shared_ptr<const Gy09WorldContext> context)
+Gy09WorldSession::Gy09WorldSession(std::unique_ptr<WorldSession> session,
+                                   std::shared_ptr<const Gy09WorldContext> context)
     : session_{std::move(session)}, context_{std::move(context)}
 {
 }
 
-core::Result<std::unique_ptr<Gy09WorldSession>> Gy09WorldSession::create(
-    std::unique_ptr<WorldSession> session,
-    std::shared_ptr<const Gy09WorldContext> context)
+core::Result<std::unique_ptr<Gy09WorldSession>>
+Gy09WorldSession::create(std::unique_ptr<WorldSession> session,
+                         std::shared_ptr<const Gy09WorldContext> context)
 {
     if (!session || !context)
     {

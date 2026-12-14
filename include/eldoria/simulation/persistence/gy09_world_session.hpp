@@ -13,27 +13,26 @@ namespace eldoria::simulation::persistence
 /// one lifetime unit. The base WorldSession remains unchanged.
 class Gy09WorldSession final
 {
-public:
-    [[nodiscard]] static core::Result<std::unique_ptr<Gy09WorldSession>> create(
-        std::unique_ptr<WorldSession> session,
-        std::shared_ptr<const Gy09WorldContext> context);
+  public:
+    [[nodiscard]] static core::Result<std::unique_ptr<Gy09WorldSession>>
+    create(std::unique_ptr<WorldSession> session, std::shared_ptr<const Gy09WorldContext> context);
 
-    [[nodiscard]] WorldSession& session() noexcept
+    [[nodiscard]] WorldSession &session() noexcept
     {
         return *session_;
     }
 
-    [[nodiscard]] const WorldSession& session() const noexcept
+    [[nodiscard]] const WorldSession &session() const noexcept
     {
         return *session_;
     }
 
-    [[nodiscard]] const Gy09WorldContext& context() const noexcept
+    [[nodiscard]] const Gy09WorldContext &context() const noexcept
     {
         return *context_;
     }
 
-private:
+  private:
     Gy09WorldSession(std::unique_ptr<WorldSession> session,
                      std::shared_ptr<const Gy09WorldContext> context);
 
