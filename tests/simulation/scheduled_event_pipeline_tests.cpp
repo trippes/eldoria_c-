@@ -4,6 +4,8 @@
 #include "eldoria/simulation/world_clock.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
+#include <cstddef>
+#include <span>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
@@ -225,7 +227,12 @@ TEST_CASE("Scheduled Important/Critical event receipt commits atomically with sc
     {
         return ledger.prepare_dispatched_event_receipts(dispatched, context.target_tick, 0xC0FFEEULL);
     };
-    ScheduledEventPipeline pipeline{scheduler, handlers, {}, {}, {}, prepare};
+    ScheduledEventPipeline::CriticalEventClassifier classifier =
+        [&ledger](const TickContext &, const EventRecord &event)
+    {
+        return ledger.is_critical_event(event.id);
+    };
+    ScheduledEventPipeline pipeline{scheduler, handlers, {}, classifier, {}, prepare};
     WorldClock clock;
     SimulationRuntime runtime{clock, pipeline};
     static_cast<void>(runtime.accumulate_elapsed(std::chrono::nanoseconds{16'666'667}));
@@ -234,6 +241,7 @@ TEST_CASE("Scheduled Important/Critical event receipt commits atomically with sc
     CHECK(scheduler.state(id) == ScheduledEventState::completed);
     CHECK(ledger.has_receipt(id, "eldoria.notifications"));
     CHECK(ledger.pending_events().empty());
+    CHECK(pipeline.critical_event_seen_this_tick());
 }
 
 
