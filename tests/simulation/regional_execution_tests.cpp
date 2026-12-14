@@ -51,7 +51,7 @@ std::shared_ptr<const Gy09WorldContext> test_gy09_context()
     auto species = ecology::generate_species_catalog(config.seed.value());
     if (!species) throw std::runtime_error{species.error().message};
 
-    auto geography_world = std::make_shared<const WorldDefinition>(config.world_definition);
+    auto geography_world = std::make_shared<const world::WorldDefinition>(config.world_definition);
     const auto bounds = geography_world->bounds;
     const world::ContinentRecord continent{{1}, geography_world->id, bounds};
     const world::GeographicRegionRecord region{{1}, continent.id, bounds};
