@@ -9,6 +9,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <utility>
 namespace eldoria::simulation::persistence {
 class RegionalLifecycleSnapshotParticipant final : public SnapshotParticipant {
 public:
