@@ -20,17 +20,19 @@ TEST_CASE("Scheduled pipeline dispatches due and deferred post events in phase o
     bool generated = false;
     const auto first_id = first.value;
     handlers.register_handler("world.change",
-        [&scheduler, &dispatched, &generated, first_id](const TickContext& context, const EventRecord& event)
-        {
-            dispatched.push_back(event.id.value);
-            if (!generated && event.id.value == first_id)
-            {
-                generated = true;
-                static_cast<void>(scheduler.schedule(
-                    context.target_tick, -100, "world.change", {}, context.target_tick));
-            }
-            return PipelineOperationResult::success();
-        });
+                              [&scheduler, &dispatched, &generated,
+                               first_id](const TickContext &context, const EventRecord &event)
+                              {
+                                  dispatched.push_back(event.id.value);
+                                  if (!generated && event.id.value == first_id)
+                                  {
+                                      generated = true;
+                                      static_cast<void>(scheduler.schedule(context.target_tick,
+                                                                           -100, "world.change", {},
+                                                                           context.target_tick));
+                                  }
+                                  return PipelineOperationResult::success();
+                              });
     ScheduledEventPipeline pipeline{scheduler, handlers};
     WorldClock clock;
     SimulationRuntime runtime{clock, pipeline};
@@ -51,17 +53,15 @@ TEST_CASE("A later phase failure rolls scheduler state back for retry")
     EventHandlerRegistry handlers;
     int dispatch_count = 0;
     handlers.register_handler("world.change",
-        [&dispatch_count](const TickContext&, const EventRecord&)
-        {
-            ++dispatch_count;
-            return PipelineOperationResult::success();
-        });
+                              [&dispatch_count](const TickContext &, const EventRecord &)
+                              {
+                                  ++dispatch_count;
+                                  return PipelineOperationResult::success();
+                              });
     ScheduledEventPipeline pipeline{scheduler, handlers};
-    pipeline.register_system({"test.fail", TickPhase::world_state_transitions, 0},
-        [](const TickContext&)
-        {
-            return PipelineOperationResult::failure("injected phase failure");
-        });
+    pipeline.register_system(
+        {"test.fail", TickPhase::world_state_transitions, 0}, [](const TickContext &)
+        { return PipelineOperationResult::failure("injected phase failure"); });
     WorldClock clock;
     SimulationRuntime runtime{clock, pipeline};
     static_cast<void>(runtime.accumulate_elapsed(std::chrono::nanoseconds{33'333'334}));
@@ -72,11 +72,11 @@ TEST_CASE("A later phase failure rolls scheduler state back for retry")
 
     EventHandlerRegistry retry_handlers;
     retry_handlers.register_handler("world.change",
-        [&dispatch_count](const TickContext&, const EventRecord&)
-        {
-            ++dispatch_count;
-            return PipelineOperationResult::success();
-        });
+                                    [&dispatch_count](const TickContext &, const EventRecord &)
+                                    {
+                                        ++dispatch_count;
+                                        return PipelineOperationResult::success();
+                                    });
     ScheduledEventPipeline retry_pipeline{scheduler, retry_handlers};
     SimulationRuntime retry_runtime{clock, retry_pipeline};
     static_cast<void>(retry_runtime.accumulate_elapsed(std::chrono::nanoseconds{16'666'667}));
@@ -90,16 +90,11 @@ TEST_CASE("Commit failure preserves a pre-tick scheduler checkpoint and remains 
     SimulationScheduler scheduler;
     const auto id = scheduler.schedule(1, 0, "world.change", {}, 0);
     EventHandlerRegistry handlers;
-    handlers.register_handler("world.change",
-        [](const TickContext&, const EventRecord&)
-        {
-            return PipelineOperationResult::success();
-        });
-    ScheduledEventPipeline pipeline{scheduler, handlers,
-        [](const TickContext&)
-        {
-            return PipelineOperationResult::failure("injected commit failure");
-        }};
+    handlers.register_handler("world.change", [](const TickContext &, const EventRecord &)
+                              { return PipelineOperationResult::success(); });
+    ScheduledEventPipeline pipeline{
+        scheduler, handlers, [](const TickContext &)
+        { return PipelineOperationResult::failure("injected commit failure"); }};
     WorldClock clock;
     SimulationRuntime runtime{clock, pipeline};
     static_cast<void>(runtime.accumulate_elapsed(std::chrono::nanoseconds{16'666'667}));
@@ -115,19 +110,14 @@ TEST_CASE("Commit failure preserves a pre-tick scheduler checkpoint and remains 
     // has reconciled the failed world commit.
     SimulationScheduler recovered_scheduler = *pipeline.pre_tick_checkpoint();
     EventHandlerRegistry recovery_handlers;
-    recovery_handlers.register_handler("world.change",
-        [](const TickContext&, const EventRecord&)
-        {
-            return PipelineOperationResult::success();
-        });
+    recovery_handlers.register_handler("world.change", [](const TickContext &, const EventRecord &)
+                                       { return PipelineOperationResult::success(); });
     ScheduledEventPipeline recovery_pipeline{recovered_scheduler, recovery_handlers};
     SimulationRuntime recovery_runtime{clock, recovery_pipeline};
-    static_cast<void>(recovery_runtime.accumulate_elapsed(
-        std::chrono::nanoseconds{16'666'667}));
+    static_cast<void>(recovery_runtime.accumulate_elapsed(std::chrono::nanoseconds{16'666'667}));
     REQUIRE(recovery_runtime.step_one_tick());
     REQUIRE(recovered_scheduler.state(id) == ScheduledEventState::completed);
 }
-
 
 TEST_CASE("Same-tick events scheduled after the due phase are routed to post phase")
 {
@@ -146,13 +136,12 @@ TEST_CASE("Same-tick events scheduled after the due phase are routed to post pha
     REQUIRE(post.front().id == generated);
 }
 
-
 namespace
 {
 class FlagPreparedTickCommit final : public PreparedTickCommit
 {
   public:
-    explicit FlagPreparedTickCommit(bool& published) : published_{published} {}
+    explicit FlagPreparedTickCommit(bool &published) : published_{published} {}
 
     void publish() noexcept override
     {
@@ -160,7 +149,7 @@ class FlagPreparedTickCommit final : public PreparedTickCommit
     }
 
   private:
-    bool& published_;
+    bool &published_;
 };
 } // namespace
 
@@ -169,19 +158,15 @@ TEST_CASE("Prepared tick commit validates scheduler candidate before no-fail pub
     SimulationScheduler scheduler;
     const auto id = scheduler.schedule(1, 0, "world.change", {}, 0);
     EventHandlerRegistry handlers;
-    handlers.register_handler("world.change",
-        [](const TickContext&, const EventRecord&)
-        {
-            return PipelineOperationResult::success();
-        });
+    handlers.register_handler("world.change", [](const TickContext &, const EventRecord &)
+                              { return PipelineOperationResult::success(); });
 
     bool published = false;
-    ScheduledEventPipeline::PrepareCommitCallback prepare =
-        [&published](const TickContext&)
-        {
-            return PreparedTickCommitResult::success(
-                std::make_unique<FlagPreparedTickCommit>(published));
-        };
+    ScheduledEventPipeline::PrepareCommitCallback prepare = [&published](const TickContext &)
+    {
+        return PreparedTickCommitResult::success(
+            std::make_unique<FlagPreparedTickCommit>(published));
+    };
     ScheduledEventPipeline pipeline{scheduler, handlers, {}, {}, prepare};
     WorldClock clock;
     SimulationRuntime runtime{clock, pipeline};
@@ -198,18 +183,12 @@ TEST_CASE("Failed prepared tick commit does not publish or advance scheduler")
     SimulationScheduler scheduler;
     const auto id = scheduler.schedule(1, 0, "world.change", {}, 0);
     EventHandlerRegistry handlers;
-    handlers.register_handler("world.change",
-        [](const TickContext&, const EventRecord&)
-        {
-            return PipelineOperationResult::success();
-        });
+    handlers.register_handler("world.change", [](const TickContext &, const EventRecord &)
+                              { return PipelineOperationResult::success(); });
 
     bool published = false;
-    ScheduledEventPipeline::PrepareCommitCallback prepare =
-        [&published](const TickContext&)
-        {
-            return PreparedTickCommitResult::failure("injected prepare failure");
-        };
+    ScheduledEventPipeline::PrepareCommitCallback prepare = [&published](const TickContext &)
+    { return PreparedTickCommitResult::failure("injected prepare failure"); };
     ScheduledEventPipeline pipeline{scheduler, handlers, {}, {}, prepare};
     WorldClock clock;
     SimulationRuntime runtime{clock, pipeline};
