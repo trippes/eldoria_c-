@@ -340,6 +340,12 @@ class RegionalLifecycleManager final
         return world_id_;
     }
 
+    void swap(RegionalLifecycleManager &other) noexcept
+    {
+        std::swap(world_id_, other.world_id_);
+        records_.swap(other.records_);
+    }
+
     [[nodiscard]] const std::vector<RegionalLifecycleRecord> &records() const noexcept
     {
         return records_;
