@@ -155,6 +155,10 @@ public:
 
     [[nodiscard]] PreparedTickCommitResult prepare_receipt_commit(
         std::vector<RegionalEventReceipt> receipts);
+    [[nodiscard]] PreparedTickCommitResult prepare_dispatched_event_receipts(
+        std::span<const EventRecord> dispatched_events, std::uint64_t delivered_world_tick,
+        std::uint64_t result_hash = 0);
+
 
     [[nodiscard]] core::Result<void> enqueue(RegionalEventMetadata event)
     {
@@ -345,6 +349,47 @@ inline PreparedTickCommitResult RegionalEventLedger::prepare_receipt_commit(
         {
             return PreparedTickCommitResult::failure(result.error().message);
         }
+    }
+    return PreparedTickCommitResult::success(
+        std::make_unique<PreparedRegionalEventLedgerCommit>(*this, std::move(candidate)));
+}
+
+inline PreparedTickCommitResult RegionalEventLedger::prepare_dispatched_event_receipts(
+    std::span<const EventRecord> dispatched_events, std::uint64_t delivered_world_tick,
+    std::uint64_t result_hash)
+{
+    auto candidate = *this;
+    bool staged_any = false;
+    for (const auto &dispatched : dispatched_events)
+    {
+        const auto found = candidate.events_.find(dispatched.id);
+        if (found == candidate.events_.end())
+        {
+            continue; // Routine events have no Important/Critical metadata record.
+        }
+        const auto &metadata = found->second;
+        if (metadata.world_tick != dispatched.order.scheduled_tick ||
+            metadata.scheduler_priority != dispatched.order.priority ||
+            metadata.deterministic_sequence != dispatched.order.stable_sequence ||
+            metadata.event_type != dispatched.event_type ||
+            metadata.schema_version != dispatched.payload.schema_version ||
+            metadata.payload != dispatched.payload.bytes)
+        {
+            return PreparedTickCommitResult::failure(
+                "Dispatched event does not match its durable Important/Critical metadata");
+        }
+        const auto receipt = candidate.record_receipt(
+            {dispatched.id, metadata.consumer_system_id, delivered_world_tick, result_hash});
+        if (!receipt)
+        {
+            return PreparedTickCommitResult::failure(receipt.error().message);
+        }
+        staged_any = true;
+    }
+    if (!staged_any)
+    {
+        return PreparedTickCommitResult::success(
+            std::make_unique<PreparedRegionalEventLedgerCommit>(*this, *this));
     }
     return PreparedTickCommitResult::success(
         std::make_unique<PreparedRegionalEventLedgerCommit>(*this, std::move(candidate)));
