@@ -9,6 +9,7 @@
 #include <fstream>
 #include <memory>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 using namespace eldoria;
@@ -210,6 +211,8 @@ TEST_CASE("Global daily barrier uses the season of each completed calendar day")
             return core::Result<std::vector<resources::ResourceDailyDelta>>::success({});
         }));
     REQUIRE(observed.size() == 2);
-    CHECK(observed[0] == std::pair{90U, simulation::WorldSeason::spring});
-    CHECK(observed[1] == std::pair{91U, simulation::WorldSeason::summer});
+    CHECK(observed[0].first == 90U);
+    CHECK(observed[0].second == simulation::WorldSeason::spring);
+    CHECK(observed[1].first == 91U);
+    CHECK(observed[1].second == simulation::WorldSeason::summer);
 }
