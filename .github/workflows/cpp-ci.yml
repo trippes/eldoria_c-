@@ -125,6 +125,7 @@ jobs:
             tests/simulation/regional_lifecycle_tests.cpp \
             include/eldoria/simulation/scheduled_event_pipeline.hpp \
             tests/simulation/scheduled_event_pipeline_tests.cpp \
+            tests/simulation/regional_event_ledger_tests.cpp \
             include/eldoria/simulation/regional_execution.hpp \
             include/eldoria/resources/gy09_global_daily_barrier.hpp \
             src/resources/gy09_global_daily_barrier.cpp \
