@@ -6,6 +6,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -50,16 +51,23 @@ class ScheduledEventPipeline : public SimulationPipeline
     using CommitCallback = std::function<PipelineOperationResult(const TickContext &)>;
     using CriticalEventClassifier = std::function<bool(const TickContext &, const EventRecord &)>;
     using PrepareCommitCallback = std::function<PreparedTickCommitResult(const TickContext &)>;
+    using PrepareDispatchedEventsCommitCallback =
+        std::function<PreparedTickCommitResult(const TickContext &, std::span<const EventRecord>)>;
 
     ScheduledEventPipeline(SimulationScheduler &scheduler, const EventHandlerRegistry &handlers,
                            CommitCallback commit_callback = {},
                            CriticalEventClassifier critical_event_classifier = {},
-                           PrepareCommitCallback prepare_commit_callback = {})
+                           PrepareCommitCallback prepare_commit_callback = {},
+                           PrepareDispatchedEventsCommitCallback
+                               prepare_dispatched_events_commit_callback = {})
         : scheduler_{scheduler}, handlers_{handlers}, commit_callback_{std::move(commit_callback)},
           critical_event_classifier_{std::move(critical_event_classifier)},
-          prepare_commit_callback_{std::move(prepare_commit_callback)}
+          prepare_commit_callback_{std::move(prepare_commit_callback)},
+          prepare_dispatched_events_commit_callback_{
+              std::move(prepare_dispatched_events_commit_callback)}
     {
-        if (commit_callback_ && prepare_commit_callback_)
+        if (commit_callback_ &&
+            (prepare_commit_callback_ || prepare_dispatched_events_commit_callback_))
         {
             throw std::invalid_argument{"Choose either legacy commit or prepared commit callback"};
         }
@@ -72,6 +80,7 @@ class ScheduledEventPipeline : public SimulationPipeline
         {
             checkpoint_ = scheduler_;
             claimed_.clear();
+            dispatched_events_.clear();
             critical_event_seen_ = false;
             scheduler_.begin_tick(context.target_tick);
             return PipelineOperationResult::success();
@@ -102,6 +111,7 @@ class ScheduledEventPipeline : public SimulationPipeline
         for (const auto &event : events)
         {
             claimed_.push_back(event.id);
+            dispatched_events_.push_back(event);
         }
         return PipelineOperationResult::success();
     }
@@ -125,6 +135,7 @@ class ScheduledEventPipeline : public SimulationPipeline
                 std::string{"Scheduler commit candidate rejected: "} + error.what());
         }
 
+        std::vector<std::unique_ptr<PreparedTickCommit>> prepared_commits;
         if (prepare_commit_callback_)
         {
             PreparedTickCommitResult prepared;
@@ -142,12 +153,43 @@ class ScheduledEventPipeline : public SimulationPipeline
                 return PipelineOperationResult::failure(
                     prepared.message.empty() ? "Tick commit preparation failed" : prepared.message);
             }
-            prepared.prepared->publish();
+            prepared_commits.push_back(std::move(prepared.prepared));
+        }
+
+        if (prepare_dispatched_events_commit_callback_)
+        {
+            PreparedTickCommitResult prepared;
+            try
+            {
+                prepared = prepare_dispatched_events_commit_callback_(context, dispatched_events_);
+            }
+            catch (const std::exception &error)
+            {
+                return PipelineOperationResult::failure(
+                    std::string{"Dispatched event receipt preparation failed: "} + error.what());
+            }
+            if (!prepared.succeeded())
+            {
+                return PipelineOperationResult::failure(
+                    prepared.message.empty() ? "Dispatched event receipt preparation failed"
+                                             : prepared.message);
+            }
+            prepared_commits.push_back(std::move(prepared.prepared));
+        }
+
+        if (!prepared_commits.empty())
+        {
+            // Every participant has staged successfully. Publication is a
+            // no-fail bundle and precedes the no-fail scheduler swap.
+            for (auto &prepared : prepared_commits)
+            {
+                prepared->publish();
+            }
         }
         else if (commit_callback_)
         {
             // Legacy callback: callers must provide their own transactional
-            // failure behavior. GY-09 state commits use PrepareCommitCallback.
+            // failure behavior. GY-09 state commits use prepared callbacks.
             auto result = commit_callback_(context);
             if (!result.succeeded)
             {
@@ -158,6 +200,7 @@ class ScheduledEventPipeline : public SimulationPipeline
         scheduler_.swap(candidate);
         checkpoint_.reset();
         claimed_.clear();
+        dispatched_events_.clear();
         return PipelineOperationResult::success();
     }
 
@@ -169,6 +212,7 @@ class ScheduledEventPipeline : public SimulationPipeline
         }
         checkpoint_.reset();
         claimed_.clear();
+        dispatched_events_.clear();
         critical_event_seen_ = false;
     }
 
@@ -215,8 +259,10 @@ class ScheduledEventPipeline : public SimulationPipeline
     CommitCallback commit_callback_;
     CriticalEventClassifier critical_event_classifier_;
     PrepareCommitCallback prepare_commit_callback_;
+    PrepareDispatchedEventsCommitCallback prepare_dispatched_events_commit_callback_;
     std::optional<SimulationScheduler> checkpoint_;
     std::vector<EventId> claimed_;
+    std::vector<EventRecord> dispatched_events_;
     bool critical_event_seen_{false};
 };
 
