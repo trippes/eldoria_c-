@@ -145,6 +145,18 @@ TEST_CASE("Regional catch-up stages all adapters before publishing and preserves
     bool published_a = false;
     bool published_b = false;
     std::vector<std::string> order;
+    RegionalSystemAdapterRegistry mismatched_policy_registry;
+    REQUIRE(mismatched_policy_registry.register_adapter(std::make_shared<MockRegionalAdapter>(
+        RegionalSystemCapability{"a.ecology", RegionalExecutionCapability::exact_sequential,
+                                 1, 2},
+        false, published_a, order)));
+    const RegionalCatchUpRange first_batch{1, 60, 1, WorldSeason::spring, 1};
+    CHECK_FALSE(RegionalCatchUpCoordinator::prepare_and_commit(
+        lifecycle, context.value(), mismatched_policy_registry, SimulationLod::medium,
+        first_batch));
+    CHECK_FALSE(published_a);
+    order.clear();
+
     RegionalSystemAdapterRegistry registry;
     REQUIRE(registry.register_adapter(std::make_shared<MockRegionalAdapter>(
         RegionalSystemCapability{"a.ecology", RegionalExecutionCapability::exact_sequential},
@@ -153,7 +165,6 @@ TEST_CASE("Regional catch-up stages all adapters before publishing and preserves
         RegionalSystemCapability{"b.regional", RegionalExecutionCapability::exact_sequential},
         true, published_b, order)));
 
-    const RegionalCatchUpRange first_batch{1, 60, 1, WorldSeason::spring, 1};
     const auto failed = RegionalCatchUpCoordinator::prepare_and_commit(
         lifecycle, context.value(), registry, SimulationLod::medium, first_batch);
     CHECK_FALSE(failed);
