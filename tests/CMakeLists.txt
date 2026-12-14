@@ -32,6 +32,7 @@ target_link_libraries(eldoria_generation_tests PRIVATE eldoria::generation Catch
 target_compile_features(eldoria_generation_tests PRIVATE cxx_std_20)
 set_target_properties(eldoria_generation_tests PROPERTIES CXX_EXTENSIONS OFF)
 catch_discover_tests(eldoria_generation_tests)
+if(ELDORIA_BUILD_BENCHMARKS)
 add_executable(eldoria_macro_geography_benchmark generation/macro_geography_benchmark.cpp)
 target_link_libraries(eldoria_macro_geography_benchmark PRIVATE eldoria::generation)
 target_compile_features(eldoria_macro_geography_benchmark PRIVATE cxx_std_20)
@@ -39,12 +40,6 @@ set_target_properties(eldoria_macro_geography_benchmark PROPERTIES CXX_EXTENSION
 if(WIN32)
     target_link_libraries(eldoria_macro_geography_benchmark PRIVATE Psapi)
 endif()
-add_test(NAME "Macro geography benchmark small"
-    COMMAND eldoria_macro_geography_benchmark small "${CMAKE_BINARY_DIR}/macro-geography-small.txt")
-add_test(NAME "Macro geography benchmark medium"
-    COMMAND eldoria_macro_geography_benchmark medium "${CMAKE_BINARY_DIR}/macro-geography-medium.txt")
-add_test(NAME "Macro geography benchmark large"
-    COMMAND eldoria_macro_geography_benchmark large "${CMAKE_BINARY_DIR}/macro-geography-large.txt")
 add_executable(eldoria_climate_biomes_benchmark generation/climate_biomes_benchmark.cpp)
 target_link_libraries(eldoria_climate_biomes_benchmark PRIVATE eldoria::generation)
 target_compile_features(eldoria_climate_biomes_benchmark PRIVATE cxx_std_20)
@@ -52,12 +47,8 @@ set_target_properties(eldoria_climate_biomes_benchmark PROPERTIES CXX_EXTENSIONS
 if(WIN32)
     target_link_libraries(eldoria_climate_biomes_benchmark PRIVATE Psapi)
 endif()
-add_test(NAME "Climate biomes benchmark small"
-    COMMAND eldoria_climate_biomes_benchmark small "${CMAKE_BINARY_DIR}/climate-biomes-small.txt")
-add_test(NAME "Climate biomes benchmark medium"
-    COMMAND eldoria_climate_biomes_benchmark medium "${CMAKE_BINARY_DIR}/climate-biomes-medium.txt")
-add_test(NAME "Climate biomes benchmark large"
-    COMMAND eldoria_climate_biomes_benchmark large "${CMAKE_BINARY_DIR}/climate-biomes-large.txt")
+endif()
+
 add_executable(eldoria_time_tests
     simulation/world_clock_tests.cpp
     simulation/simulation_runtime_tests.cpp
@@ -107,6 +98,7 @@ target_compile_features(eldoria_ecology_persistence_tests PRIVATE cxx_std_20)
 set_target_properties(eldoria_ecology_persistence_tests PROPERTIES CXX_EXTENSIONS OFF)
 catch_discover_tests(eldoria_ecology_persistence_tests)
 
+if(ELDORIA_BUILD_BENCHMARKS)
 add_executable(eldoria_ecology_benchmark ecology/ecology_benchmark.cpp)
 target_link_libraries(eldoria_ecology_benchmark PRIVATE eldoria::generation eldoria::simulation eldoria::resources)
 target_compile_definitions(eldoria_ecology_benchmark PRIVATE ELDORIA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
@@ -114,6 +106,8 @@ target_compile_features(eldoria_ecology_benchmark PRIVATE cxx_std_20)
 set_target_properties(eldoria_ecology_benchmark PROPERTIES CXX_EXTENSIONS OFF)
 if(WIN32)
     target_link_libraries(eldoria_ecology_benchmark PRIVATE Psapi)
+endif()
+
 endif()
 
 add_executable(eldoria_resource_tests resources/natural_resources_tests.cpp)
