@@ -1,6 +1,19 @@
 #include "eldoria/simulation/persistence/world_session.hpp"
 #include <stdexcept>
 namespace eldoria::simulation::persistence {
+core::Result<bool> WorldSession::attach_gy09_context(
+ std::shared_ptr<const Gy09WorldContext> context){
+ if(!context)
+  return core::Result<bool>::failure({core::ErrorCode::invalid_argument,"GY-09 context is null"});
+ if(gy09_context_)
+  return core::Result<bool>::failure({core::ErrorCode::invalid_state,"GY-09 context is already attached"});
+ if(context->simulation_world().get()!=&world_->definition())
+  return core::Result<bool>::failure({core::ErrorCode::invalid_argument,
+   "GY-09 context uses a different simulation WorldDefinition instance"});
+ gy09_context_=std::move(context);
+ return core::Result<bool>::success(true);
+}
+
 WorldSession::WorldSession(std::shared_ptr<const WorldDefinition> definition,const SaveGame& save,
  EventHandlerRegistry handlers,ActionDefinitionRegistry action_definitions,
  core::time::MonotonicClock* monotonic_clock,SnapshotParticipantRegistry participant_registry)
