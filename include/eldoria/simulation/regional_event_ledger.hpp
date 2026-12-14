@@ -209,8 +209,6 @@ public:
                 result.push_back(event);
         }
         std::sort(result.begin(),result.end(),[](const auto& a,const auto& b){
-            const auto ap=a.importance==RegionalEventImportance::critical?0U:1U;
-            const auto bp=b.importance==RegionalEventImportance::critical?0U:1U;
             return std::tie(a.world_tick, a.scheduler_priority, a.deterministic_sequence, a.id.value) <
                    std::tie(b.world_tick, b.scheduler_priority, b.deterministic_sequence, b.id.value);
         });
