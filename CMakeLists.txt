@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 project(Eldoria VERSION 0.1.0 DESCRIPTION "Eldoria living-world simulation" LANGUAGES CXX)
 option(ELDORIA_BUILD_TESTS "Build Eldoria automated tests" ON)
+option(ELDORIA_BUILD_BENCHMARKS "Build opt-in simulation benchmarks" OFF)
 
 add_library(eldoria_core INTERFACE)
 add_library(eldoria::core ALIAS eldoria_core)
