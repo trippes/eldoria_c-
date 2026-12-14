@@ -13,6 +13,7 @@ enum class RegionalSystemExecutionMode : std::uint8_t { exact_sequential, exact_
 struct RegionalLodDecision final { SimulationLod requested_lod{SimulationLod::high}; bool direct_interaction{false},critical_event_pending{false},dependency_required{false},accuracy_required{false},catch_up_backlog_exceeds_budget{false}; std::uint32_t policy_version{1}; };
 [[nodiscard]] inline core::Result<SimulationLod> select_regional_lod(const RegionalLodDecision& d) noexcept {
  if(!d.policy_version) return core::Result<SimulationLod>::failure({core::ErrorCode::invalid_argument,"Regional LOD policy version must be non-zero"});
+ if(d.requested_lod!=SimulationLod::high&&d.requested_lod!=SimulationLod::medium&&d.requested_lod!=SimulationLod::low) return core::Result<SimulationLod>::failure({core::ErrorCode::invalid_argument,"Unknown requested regional LOD"});
  if(d.critical_event_pending||d.direct_interaction||d.dependency_required||d.accuracy_required) return core::Result<SimulationLod>::success(SimulationLod::high);
  return core::Result<SimulationLod>::success(d.catch_up_backlog_exceeds_budget?SimulationLod::low:d.requested_lod);
 }
@@ -43,9 +44,9 @@ class RegionalSystemAdapterRegistry final { public:
 };
 class RegionalCatchUpCoordinator final { public:
  [[nodiscard]] static core::Result<void> prepare_and_commit(RegionalLifecycleManager& life,const RegionalExecutionContext& ctx,const RegionalSystemAdapterRegistry& registry,SimulationLod lod,const RegionalCatchUpRange& range) {
-  if(ctx.world_id()!=life.world_id()||!range.policy_version||range.policy_version!=ctx.policy_version()||!range.first_tick||range.target_tick<range.first_tick||range.target_tick!=ctx.target_world_tick())return core::Result<void>::failure({core::ErrorCode::invalid_argument,"Invalid regional catch-up identity, policy, or fixed target"});
-  auto rec=life.find(ctx.local_area_id());if(!rec||rec->state!=RegionalLifecycleState::catching_up||rec->next_catch_up_tick!=range.first_tick||rec->catch_up_target_tick<range.target_tick)return core::Result<void>::failure({core::ErrorCode::invalid_state,"Lifecycle continuation does not match catch-up range"});
-  auto candidate=life;auto advanced=candidate.commit_catch_up_batch(ctx.local_area_id(),range.first_tick,range.target_tick);if(!advanced)return advanced;
+  if(ctx.world_id()!=life.world_id()||!range.policy_version||range.policy_version!=ctx.policy_version()||!range.first_tick||range.target_tick<range.first_tick||range.target_tick>ctx.target_world_tick()||range.completed_world_day>ctx.completed_world_day()||range.season>WorldSeason::winter)return core::Result<void>::failure({core::ErrorCode::invalid_argument,"Invalid regional catch-up identity, policy, or fixed target"});
+  auto rec=life.find(ctx.local_area_id());if(!rec||rec->state!=RegionalLifecycleState::catching_up||rec->next_catch_up_tick!=range.first_tick||rec->catch_up_target_tick!=ctx.target_world_tick()||range.target_tick>rec->catch_up_target_tick||range.completed_world_day<rec->last_committed_world_day)return core::Result<void>::failure({core::ErrorCode::invalid_state,"Lifecycle continuation does not match catch-up range"});
+  auto candidate=life;auto advanced=candidate.commit_catch_up_batch(ctx.local_area_id(),range.first_tick,range.target_tick,range.completed_world_day);if(!advanced)return advanced;
   std::vector<std::unique_ptr<PreparedRegionalSystemCommit>> staged;staged.reserve(registry.adapters().size());
   for(const auto& [id,adapter]:registry.adapters()){static_cast<void>(id);auto mode=resolve_regional_execution_mode(adapter->capability(),lod);if(!mode)return core::Result<void>::failure(mode.error());auto result=adapter->prepare_catch_up(ctx,range,mode.value());if(!result.succeeded())return core::Result<void>::failure({core::ErrorCode::invalid_state,result.message.empty()?"Adapter preparation failed":result.message});staged.push_back(std::move(result.prepared));}
   for(auto& commit:staged)commit->publish();life.swap(candidate);return core::Result<void>::success();
