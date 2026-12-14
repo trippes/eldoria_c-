@@ -21,11 +21,11 @@ on:
       - feature/climate-biomes
       - feature/ekoloji-ve-canli-sistemleri
       - feature/kaynaklar-ve-dogal-donguler
+      - feature/hibrit-simulasyon
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
       - 'README.md'
-      - '.github/workflows/cpp-ci.yml'
       - '.github/workflows/format-gy08.yml'
       - 'tests/ecology/ecology_benchmark.cpp'
   workflow_dispatch:
@@ -40,8 +40,7 @@ on:
           - medium
           - large
 
-# Keep only the newest CI run for each branch/PR ref.
-# This prevents outdated commits from occupying GitHub-hosted runners.
+# Serialize runs per branch/ref; do not cancel active CI jobs.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
@@ -158,7 +157,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Configure Release
-        run: cmake --preset release
+        run: cmake --preset release -DELDORIA_BUILD_BENCHMARKS=ON
       - name: Build ecology and resource benchmark
         run: cmake --build --preset release --target eldoria_ecology_benchmark --parallel 2
       - name: Run selected ecology/resource profile
