@@ -106,7 +106,28 @@ jobs:
       - name: Print exact GY-09 clang-format diff (temporary diagnostic)
         continue-on-error: true
         run: |
-          for file in include/eldoria/simulation/regional_lifecycle.hpp include/eldoria/simulation/regional_execution_context.hpp include/eldoria/simulation/scheduled_event_pipeline.hpp include/eldoria/simulation/regional_execution.hpp include/eldoria/resources/gy09_global_daily_barrier.hpp src/resources/gy09_global_daily_barrier.cpp tests/simulation/regional_execution_tests.cpp tests/resources/gy09_global_daily_barrier_tests.cpp include/eldoria/simulation/regional_event_ledger.hpp include/eldoria/simulation/persistence/regional_lifecycle_participant.hpp tests/simulation/regional_event_ledger_tests.cpp tests/simulation/gy09_hybrid_benchmark.cpp tests/simulation/regional_lifecycle_tests.cpp tests/simulation/gy09_world_context_tests.cpp tests/simulation/scheduled_event_pipeline_tests.cpp; do
+          for file in \
+            include/eldoria/simulation/local_area_macro_association.hpp \
+            tests/simulation/local_area_macro_association_tests.cpp \
+            include/eldoria/simulation/gy09_world_context.hpp \
+            include/eldoria/simulation/regional_execution_context.hpp \
+            include/eldoria/simulation/regional_lifecycle.hpp \
+            src/simulation/gy09_world_context.cpp \
+            include/eldoria/simulation/persistence/gy09_world_session.hpp \
+            src/simulation/persistence/gy09_world_session.cpp \
+            include/eldoria/simulation/scheduled_event_pipeline.hpp \
+            tests/simulation/scheduled_event_pipeline_tests.cpp \
+            include/eldoria/simulation/regional_execution.hpp \
+            tests/simulation/regional_execution_tests.cpp \
+            include/eldoria/resources/gy09_global_daily_barrier.hpp \
+            src/resources/gy09_global_daily_barrier.cpp \
+            tests/resources/gy09_global_daily_barrier_tests.cpp \
+            include/eldoria/simulation/regional_event_ledger.hpp \
+            tests/simulation/regional_event_ledger_tests.cpp \
+            include/eldoria/simulation/persistence/world_session.hpp \
+            src/simulation/persistence/world_session.cpp \
+            include/eldoria/simulation/persistence/regional_lifecycle_participant.hpp \
+            tests/simulation/gy09_hybrid_benchmark.cpp; do
             echo "::group::clang-format diff: $file"
             clang-format "$file" | diff -u "$file" - || true
             echo "::endgroup::"
