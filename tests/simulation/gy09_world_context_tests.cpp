@@ -12,6 +12,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 using namespace eldoria;
 using namespace eldoria::simulation;
@@ -106,9 +107,12 @@ make_context(const std::shared_ptr<const WorldDefinition> &simulation_world,
     const auto bounds = geography_world->bounds;
     const world::ContinentRecord continent{{1}, geography_world->id, bounds};
     const world::GeographicRegionRecord region{{1}, continent.id, bounds};
-    const world::LocalAreaRecord local_area{{1}, region.id, bounds};
+    const world::LocalAreaRecord left_local_area{{1}, region.id, {{0, 0}, {64, 64}}};
+    const world::LocalAreaRecord right_local_area{{2}, region.id, {{64, 0}, {128, 64}}};
     auto association = build_local_area_macro_association(
-        *geography_world, macro.value(), {{geography_world->id, continent, region, local_area}});
+        *geography_world, macro.value(),
+        {{geography_world->id, continent, region, left_local_area},
+         {geography_world->id, continent, region, right_local_area}});
     if (!association)
     {
         return core::Result<std::shared_ptr<const Gy09WorldContext>>::failure(association.error());
@@ -216,7 +220,6 @@ TEST_CASE("GY-09 composition rejects a different simulation definition instance"
     REQUIRE_FALSE(composition);
 }
 
-
 TEST_CASE("GY-09 regional execution context enforces LocalArea write ownership")
 {
     const auto simulation_world = simulation_definition();
@@ -231,14 +234,14 @@ TEST_CASE("GY-09 regional execution context enforces LocalArea write ownership")
     CHECK(regional.value().target_world_tick() == 1200);
     CHECK(regional.value().completed_world_day() == 5);
     CHECK(regional.value().season() == WorldSeason::summer);
-    CHECK(regional.value().owned_sample_indices().size() == 512);
+    CHECK(regional.value().owned_sample_indices().size() == 256);
     CHECK(regional.value().can_write_sample(0));
-    CHECK(regional.value().can_write_sample(511));
-    CHECK_FALSE(regional.value().can_write_sample(512));
+    CHECK(regional.value().can_write_sample(495));
+    CHECK_FALSE(regional.value().can_write_sample(16));
 
-    const std::vector<std::uint64_t> owned_write_set{511, 0, 17};
+    const std::vector<std::uint64_t> owned_write_set{495, 0, 17};
     CHECK(regional.value().validate_write_set(owned_write_set));
-    const std::vector<std::uint64_t> foreign_write_set{0, 512};
+    const std::vector<std::uint64_t> foreign_write_set{0, 16};
     CHECK_FALSE(regional.value().validate_write_set(foreign_write_set));
     const std::vector<std::uint64_t> duplicate_write_set{0, 0};
     CHECK_FALSE(regional.value().validate_write_set(duplicate_write_set));
@@ -250,10 +253,13 @@ TEST_CASE("GY-09 regional execution context rejects foreign world and unowned Lo
     auto context = make_context(simulation_world);
     REQUIRE(context);
 
-    CHECK_FALSE(RegionalExecutionContext::create(
-        context.value(), {{8}, {1}, 0, 0, WorldSeason::spring, 1}));
-    CHECK_FALSE(RegionalExecutionContext::create(
-        context.value(), {{7}, {2}, 0, 0, WorldSeason::spring, 1}));
-    CHECK_FALSE(RegionalExecutionContext::create(
-        context.value(), {{7}, {1}, 0, 0, WorldSeason::spring, 0}));
+    CHECK_FALSE(RegionalExecutionContext::create(context.value(),
+                                                 {{8}, {1}, 0, 0, WorldSeason::spring, 1}));
+    CHECK_FALSE(RegionalExecutionContext::create(context.value(),
+                                                 {{7}, {3}, 0, 0, WorldSeason::spring, 1}));
+    CHECK_FALSE(RegionalExecutionContext::create(context.value(),
+                                                 {{7}, {1}, 0, 0, WorldSeason::spring, 0}));
+    CHECK_FALSE(RegionalExecutionContext::create(context.value(),
+                                                 {{7}, {1}, 0, 0,
+                                                  static_cast<WorldSeason>(255), 1}));
 }

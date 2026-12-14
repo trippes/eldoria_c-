@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace eldoria::simulation
@@ -33,7 +34,8 @@ class RegionalExecutionContext final
            RegionalExecutionRequest request)
     {
         if (!world_context || !request.world || !request.local_area ||
-            request.policy_version == 0 || request.world != world_context->world_id())
+            request.policy_version == 0 || request.world != world_context->world_id() ||
+            request.season > WorldSeason::winter)
         {
             return core::Result<RegionalExecutionContext>::failure(
                 {core::ErrorCode::invalid_argument,
@@ -50,6 +52,8 @@ class RegionalExecutionContext final
                 result.owned_sample_indices_.push_back(entry.key.sample_index);
             }
         }
+
+        std::sort(result.owned_sample_indices_.begin(), result.owned_sample_indices_.end());
 
         if (result.owned_sample_indices_.empty())
         {
