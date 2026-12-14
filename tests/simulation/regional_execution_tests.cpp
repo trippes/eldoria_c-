@@ -167,7 +167,9 @@ TEST_CASE("Regional catch-up stages all adapters before publishing and preserves
         lifecycle, context.value(), invalid_write_registry, SimulationLod::medium,
         first_batch));
     CHECK_FALSE(published_a);
-    CHECK(lifecycle.find(world::LocalAreaId{1})->next_catch_up_tick == 1);
+    const auto *after_invalid_write = lifecycle.find(world::LocalAreaId{1});
+    REQUIRE(after_invalid_write != nullptr);
+    CHECK(after_invalid_write->next_catch_up_tick == 1);
     order.clear();
 
     RegionalSystemAdapterRegistry registry;
