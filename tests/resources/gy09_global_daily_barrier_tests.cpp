@@ -1,6 +1,7 @@
 #include "eldoria/generation/climate_config.hpp"
 #include "eldoria/generation/generation_context.hpp"
 #include "eldoria/resources/gy09_global_daily_barrier.hpp"
+#include "eldoria/simulation/ecology_simulation.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -72,8 +73,6 @@ struct Fixture final
         auto result = generation::generate_climate_biomes(
             generation_context, macro_configuration, generation::ClimateConfig{});
         if (!result) throw std::runtime_error{result.error().message};
-        auto stored = generation_context.put_output("climate_biomes", result.value());
-        if (!stored) throw std::runtime_error{stored.error().message};
         return std::move(result.value());
     }
 
@@ -163,4 +162,19 @@ TEST_CASE("Global daily barrier replays every missed day in canonical order")
     CHECK(days == std::vector<std::uint64_t>{1, 2, 3});
     CHECK(fixture.ecology_state.last_processed_day == 3);
     CHECK(fixture.resource_world.last_processed_day == 3);
+}
+
+TEST_CASE("Global barrier rejects split GY-07 or GY-08 daily registrations")
+{
+    Fixture fixture;
+    simulation::SimulationPipeline pipeline;
+    const auto ticks = fixture.calendar.ticks_per_day();
+    REQUIRE(simulation::register_ecology_daily_system(
+        pipeline, fixture.ecology_state, fixture.species, fixture.geography,
+        fixture.climate, fixture.calendar, ticks));
+    const auto result = resources::register_gy09_global_daily_barrier(
+        pipeline, fixture.ecology_state, fixture.resource_world, fixture.species,
+        fixture.geography, fixture.climate, fixture.calendar, ticks);
+    CHECK_FALSE(result);
+    CHECK(pipeline.registered_system_order().size() == 1);
 }
