@@ -93,9 +93,10 @@ class MockRegionalAdapter final : public RegionalSystemAdapter
 {
 public:
     MockRegionalAdapter(RegionalSystemCapability capability, bool fail, bool &published,
-                        std::vector<std::string> &prepare_order)
+                        std::vector<std::string> &prepare_order,
+                        std::vector<std::uint64_t> write_set = {})
         : capability_{std::move(capability)}, fail_{fail}, published_{published},
-          prepare_order_{prepare_order}
+          prepare_order_{prepare_order}, write_set_{std::move(write_set)}
     {
     }
     RegionalSystemCapability capability() const override { return capability_; }
@@ -108,7 +109,7 @@ public:
         last_mode = mode;
         if (fail_) return RegionalPrepareResult::failure("injected regional prepare failure");
         return RegionalPrepareResult::success(
-            std::make_unique<PublishedFlagCommit>(published_));
+            std::make_unique<PublishedFlagCommit>(published_), write_set_);
     }
     RegionalCatchUpRange last_range{};
     RegionalSystemExecutionMode last_mode{RegionalSystemExecutionMode::exact_sequential};
@@ -117,6 +118,7 @@ private:
     bool fail_;
     bool &published_;
     std::vector<std::string> &prepare_order_;
+    std::vector<std::uint64_t> write_set_;
 };
 
 RegionalLifecycleManager catching_up_manager()
@@ -155,6 +157,17 @@ TEST_CASE("Regional catch-up stages all adapters before publishing and preserves
         lifecycle, context.value(), mismatched_policy_registry, SimulationLod::medium,
         first_batch));
     CHECK_FALSE(published_a);
+    order.clear();
+
+    RegionalSystemAdapterRegistry invalid_write_registry;
+    REQUIRE(invalid_write_registry.register_adapter(std::make_shared<MockRegionalAdapter>(
+        RegionalSystemCapability{"a.ecology", RegionalExecutionCapability::exact_sequential},
+        false, published_a, order, std::vector<std::uint64_t>{999999})));
+    CHECK_FALSE(RegionalCatchUpCoordinator::prepare_and_commit(
+        lifecycle, context.value(), invalid_write_registry, SimulationLod::medium,
+        first_batch));
+    CHECK_FALSE(published_a);
+    CHECK(lifecycle.find(world::LocalAreaId{1})->next_catch_up_tick == 1);
     order.clear();
 
     RegionalSystemAdapterRegistry registry;
