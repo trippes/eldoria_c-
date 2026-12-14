@@ -37,7 +37,7 @@ generation::MacroGeographyConfiguration macro_configuration()
     config.minimum_island_samples = 4;
     config.elevation_amplitude = 10000;
     config.mountain_threshold_ppm = 700000;
-    config.memory_budget_bytes = 64U * 1024U * 1024U;
+    config.memory_budget_bytes = static_cast<std::uint64_t>(64U) * 1024U * 1024U;
     return config;
 }
 
