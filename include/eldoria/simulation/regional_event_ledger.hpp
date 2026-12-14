@@ -10,6 +10,8 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <map>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -120,7 +122,7 @@ public:
 
     [[nodiscard]] world::WorldId world_id() const noexcept { return world_; }
     [[nodiscard]] std::size_t capacity() const noexcept { return capacity_; }
-    [[nodiscard]] const std::vector<RegionalEventMetadata>& events() const noexcept { return events_; }
+    [[nodiscard]] const std::map<EventId, RegionalEventMetadata>& events() const noexcept { return events_; }
     [[nodiscard]] const std::vector<RegionalEventReceipt>& receipts() const noexcept { return receipts_; }
 
     [[nodiscard]] core::Result<void> enqueue(RegionalEventMetadata event)
@@ -137,23 +139,25 @@ public:
         if (events_.size() >= capacity_)
             return core::Result<void>::failure(
                 {core::ErrorCode::invalid_state, "Regional event ledger is full; event was not dropped"});
-        if (std::any_of(events_.begin(),events_.end(),[&](const auto& e){return e.id==event.id;}))
+        if (events_.contains(event.id))
             return core::Result<void>::failure(
                 {core::ErrorCode::invalid_argument, "Duplicate regional EventId"});
-        if (std::any_of(events_.begin(),events_.end(),[&](const auto& e){return e.deterministic_sequence==event.deterministic_sequence;}))
+        if (!sequences_.insert(event.deterministic_sequence).second)
             return core::Result<void>::failure(
                 {core::ErrorCode::invalid_argument, "Duplicate regional deterministic event sequence"});
-        events_.push_back(std::move(event));
-        std::sort(events_.begin(), events_.end(), [](const auto &a, const auto &b)
-                  { return a.id.value < b.id.value; });
+        events_.emplace(event.id, std::move(event));
         return core::Result<void>::success();
     }
 
     [[nodiscard]] std::vector<RegionalEventMetadata> pending_events() const
     {
         std::vector<RegionalEventMetadata> result;
-        for(const auto& event:events_)
-            if(!has_receipt(event.id,event.consumer_system_id)) result.push_back(event);
+        for (const auto &[id, event] : events_)
+        {
+            static_cast<void>(id);
+            if (!has_receipt(event.id, event.consumer_system_id))
+                result.push_back(event);
+        }
         std::sort(result.begin(),result.end(),[](const auto& a,const auto& b){
             const auto ap=a.importance==RegionalEventImportance::critical?0U:1U;
             const auto bp=b.importance==RegionalEventImportance::critical?0U:1U;
@@ -174,9 +178,10 @@ public:
     {
         if(!receipt.event_id||!detail::is_stable_event_identifier(receipt.consumer_system_id))
             return core::Result<void>::failure({core::ErrorCode::invalid_argument,"Invalid regional event receipt"});
-        const auto event=std::find_if(events_.begin(),events_.end(),[&](const auto& e){return e.id==receipt.event_id;});
-        if(event==events_.end()||event->consumer_system_id!=receipt.consumer_system_id||
-           receipt.delivered_world_tick<event->world_tick)
+        const auto event = events_.find(receipt.event_id);
+        if (event == events_.end() ||
+            event->second.consumer_system_id != receipt.consumer_system_id ||
+            receipt.delivered_world_tick < event->second.world_tick)
             return core::Result<void>::failure({core::ErrorCode::invalid_state,"Receipt does not match a pending event"});
         const auto previous=std::find_if(receipts_.begin(),receipts_.end(),[&](const auto& r){
             return r.event_id==receipt.event_id&&r.consumer_system_id==receipt.consumer_system_id;
@@ -194,7 +199,7 @@ public:
     void swap(RegionalEventLedger& other) noexcept
     {
         std::swap(world_,other.world_);std::swap(capacity_,other.capacity_);
-        events_.swap(other.events_);receipts_.swap(other.receipts_);
+        events_.swap(other.events_);sequences_.swap(other.sequences_);receipts_.swap(other.receipts_);
     }
 
     [[nodiscard]] std::uint64_t canonical_hash() const noexcept
@@ -205,7 +210,11 @@ public:
         const auto string=[&](std::string_view v){integer(v.size(),4);for(unsigned char c:v)byte(c);};
         integer(schema_version,4);integer(world_.value,8);integer(capacity_,8);
         integer(events_.size(),8);
-        for(const auto&e:events_){integer(e.id.value,8);integer(e.world.value,8);integer(e.local_area.value,8);integer(e.world_tick,8);integer(e.calendar_day,8);byte(e.has_calendar_day?1:0);string(e.event_type);string(e.producer_system_id);string(e.consumer_system_id);integer(e.schema_version,4);byte(static_cast<std::uint8_t>(e.importance));integer(e.deterministic_sequence,8);integer(e.payload.size(),4);for(auto v:e.payload)byte(std::to_integer<std::uint8_t>(v));}
+        for (const auto &[id, e] : events_)
+        {
+            static_cast<void>(id);
+            integer(e.id.value,8);integer(e.world.value,8);integer(e.local_area.value,8);integer(e.world_tick,8);integer(e.calendar_day,8);byte(e.has_calendar_day?1:0);string(e.event_type);string(e.producer_system_id);string(e.consumer_system_id);integer(e.schema_version,4);byte(static_cast<std::uint8_t>(e.importance));integer(e.deterministic_sequence,8);integer(e.payload.size(),4);for(auto v:e.payload)byte(std::to_integer<std::uint8_t>(v));
+        }
         integer(receipts_.size(),8);for(const auto&r:receipts_){integer(r.event_id.value,8);string(r.consumer_system_id);integer(r.delivered_world_tick,8);integer(r.result_hash,8);}
         return hash;
     }
@@ -216,7 +225,11 @@ public:
         for(const char c:std::string_view{"E9EV"})w.u8(static_cast<std::uint8_t>(c));
         w.u32(schema_version);w.u64(world_.value);w.u64(capacity_);
         w.u64(events_.size());
-        for(const auto&e:events_){w.u64(e.id.value);w.u64(e.world.value);w.u64(e.local_area.value);w.u64(e.world_tick);w.u64(e.calendar_day);w.u8(e.has_calendar_day?1:0);w.string(e.event_type);w.string(e.producer_system_id);w.string(e.consumer_system_id);w.u32(e.schema_version);w.u8(static_cast<std::uint8_t>(e.importance));w.u64(e.deterministic_sequence);w.payload(e.payload);}
+        for (const auto &[id, e] : events_)
+        {
+            static_cast<void>(id);
+            w.u64(e.id.value);w.u64(e.world.value);w.u64(e.local_area.value);w.u64(e.world_tick);w.u64(e.calendar_day);w.u8(e.has_calendar_day?1:0);w.string(e.event_type);w.string(e.producer_system_id);w.string(e.consumer_system_id);w.u32(e.schema_version);w.u8(static_cast<std::uint8_t>(e.importance));w.u64(e.deterministic_sequence);w.payload(e.payload);
+        }
         w.u64(receipts_.size());
         for(const auto&r:receipts_){w.u64(r.event_id.value);w.string(r.consumer_system_id);w.u64(r.delivered_world_tick);w.u64(r.result_hash);}
         return w.take();
@@ -245,7 +258,8 @@ public:
 private:
     world::WorldId world_{};
     std::size_t capacity_{0};
-    std::vector<RegionalEventMetadata> events_;
+    std::map<EventId, RegionalEventMetadata> events_;
+    std::set<std::uint64_t> sequences_;
     std::vector<RegionalEventReceipt> receipts_;
 };
 
