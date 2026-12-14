@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -14,6 +15,8 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #ifdef _WIN32
@@ -264,8 +267,7 @@ void run_profile(const Profile &profile, Report &report)
         world::WorldId{7}, {mixed_lod.records().front()});
     if (!activation) throw std::runtime_error(activation.error().message);
     auto reactivation_ms = measure([&] {
-        auto *record = const_cast<simulation::RegionalLifecycleRecord *>(
-            activation.value().find(world::LocalAreaId{1}));
+        const auto *record = activation.value().find(world::LocalAreaId{1});
         if (record == nullptr) throw std::runtime_error("Missing activation benchmark region");
         if (record->state == simulation::RegionalLifecycleState::active)
         {
