@@ -21,6 +21,8 @@ struct Gy09WorldContextInput final
     std::shared_ptr<const generation::MacroGeography> macro_geography;
     std::shared_ptr<const generation::ClimateBiomes> climate_biomes;
     std::shared_ptr<const ecology::SpeciesCatalog> species_catalog;
+    // Supplied by the composition root to avoid a simulation->resources dependency cycle.
+    std::uint64_t resource_catalog_hash{0};
     std::shared_ptr<const LocalAreaMacroAssociation> association;
 };
 
@@ -66,6 +68,11 @@ class Gy09WorldContext final
         return species_catalog_;
     }
 
+    [[nodiscard]] std::uint64_t resource_catalog_hash() const noexcept
+    {
+        return resource_catalog_hash_;
+    }
+
     [[nodiscard]] const std::shared_ptr<const LocalAreaMacroAssociation> &
     association() const noexcept
     {
@@ -85,6 +92,7 @@ class Gy09WorldContext final
     std::shared_ptr<const generation::MacroGeography> macro_geography_;
     std::shared_ptr<const generation::ClimateBiomes> climate_biomes_;
     std::shared_ptr<const ecology::SpeciesCatalog> species_catalog_;
+    std::uint64_t resource_catalog_hash_{0};
     std::shared_ptr<const LocalAreaMacroAssociation> association_;
     std::uint64_t composition_fingerprint_{0};
 };

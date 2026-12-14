@@ -46,7 +46,8 @@ bool same_bounds(const world::WorldBounds &left, const world::WorldBounds &right
 core::Result<std::uint64_t> validate_and_fingerprint(const Gy09WorldContextInput &input)
 {
     if (!input.geography_world || !input.simulation_world || !input.macro_geography ||
-        !input.climate_biomes || !input.species_catalog || !input.association)
+        !input.climate_biomes || !input.species_catalog || !input.association ||
+        input.resource_catalog_hash == 0)
     {
         return core::Result<std::uint64_t>::failure(
             {core::ErrorCode::invalid_argument, "GY-09 composition contains a null artifact"});
@@ -170,6 +171,7 @@ core::Result<std::uint64_t> validate_and_fingerprint(const Gy09WorldContextInput
     hash_le(fingerprint, climate_hash.value());
     hash_le(fingerprint, input.species_catalog->schema_version);
     hash_le(fingerprint, ecology::species_catalog_hash(*input.species_catalog));
+    hash_le(fingerprint, input.resource_catalog_hash);
     hash_le(fingerprint, association.canonical_hash);
 
     if (fingerprint == 0 || fingerprint == std::numeric_limits<std::uint64_t>::max())
@@ -190,6 +192,7 @@ Gy09WorldContext::Gy09WorldContext(Gy09WorldContextInput input,
       macro_geography_{std::move(input.macro_geography)},
       climate_biomes_{std::move(input.climate_biomes)},
       species_catalog_{std::move(input.species_catalog)},
+      resource_catalog_hash_{input.resource_catalog_hash},
       association_{std::move(input.association)}, composition_fingerprint_{composition_fingerprint}
 {
 }

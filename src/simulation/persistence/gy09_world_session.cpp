@@ -14,8 +14,8 @@ namespace
 {
 
 constexpr std::string_view gy09_participant_id{"eldoria.gy09.context"};
-constexpr std::uint32_t gy09_participant_schema{1};
-constexpr std::size_t gy09_payload_size{6U * sizeof(std::uint64_t)};
+constexpr std::uint32_t gy09_participant_schema{2};
+constexpr std::size_t gy09_payload_size{7U * sizeof(std::uint64_t)};
 
 void append_u64(std::vector<std::byte> &output, std::uint64_t value)
 {
@@ -42,14 +42,15 @@ std::uint64_t read_u64(std::span<const std::byte> input, std::size_t offset)
     return value;
 }
 
-std::array<std::uint64_t, 6> context_identity(const Gy09WorldContext &context)
+std::array<std::uint64_t, 7> context_identity(const Gy09WorldContext &context)
 {
     return {context.world_id().value,
             context.composition_fingerprint(),
             context.association()->canonical_hash,
             context.macro_geography()->content_hash(),
             context.climate_biomes()->content_hash,
-            ecology::species_catalog_hash(*context.species_catalog())};
+            ecology::species_catalog_hash(*context.species_catalog()),
+            context.resource_catalog_hash()};
 }
 
 std::vector<std::byte> encode_context_identity(const Gy09WorldContext &context)

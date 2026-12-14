@@ -1,5 +1,6 @@
 #include "eldoria/generation/climate_config.hpp"
 #include "eldoria/generation/generation_context.hpp"
+#include "eldoria/resources/natural_resources.hpp"
 #include "eldoria/simulation/persistence/gy09_world_session.hpp"
 #include "eldoria/simulation/regional_execution_context.hpp"
 
@@ -72,7 +73,8 @@ SaveGame initial_save()
 
 core::Result<std::shared_ptr<const Gy09WorldContext>>
 make_context(const std::shared_ptr<const WorldDefinition> &simulation_world,
-             std::uint64_t seed = 4242)
+             std::uint64_t seed = 4242,
+             std::uint64_t resource_catalog_hash = resources::resource_catalog_canonical_hash())
 {
     const auto generation_config = configuration(seed);
     const auto macro_config = macro_configuration();
@@ -127,6 +129,7 @@ make_context(const std::shared_ptr<const WorldDefinition> &simulation_world,
         std::make_shared<const generation::ClimateBiomes>(std::move(climate.value()));
     input.species_catalog =
         std::make_shared<const ecology::SpeciesCatalog>(std::move(species.value()));
+    input.resource_catalog_hash = resource_catalog_hash;
     input.association =
         std::make_shared<const LocalAreaMacroAssociation>(std::move(association.value()));
     return Gy09WorldContext::create(std::move(input));
@@ -164,8 +167,8 @@ TEST_CASE("GY-09 context participant survives snapshot and staged restore")
         [](const auto &state) { return state.participant_id == "eldoria.gy09.context"; });
     REQUIRE(participant != restored_save.participants.end());
     CHECK(participant->required);
-    CHECK(participant->schema_version == 1);
-    CHECK(participant->payload.size() == 48);
+    CHECK(participant->schema_version == 2);
+    CHECK(participant->payload.size() == 56);
 
     std::filesystem::remove(path);
 }
@@ -175,8 +178,13 @@ TEST_CASE("GY-09 restore rejects mismatched artifacts without replacing the acti
     const auto simulation_world = simulation_definition();
     auto context = make_context(simulation_world);
     auto mismatched_context = make_context(simulation_world, 4243);
+    auto mismatched_resource_catalog = make_context(
+        simulation_world, 4242, resources::resource_catalog_canonical_hash() + 1U);
     REQUIRE(context);
     REQUIRE(mismatched_context);
+    REQUIRE(mismatched_resource_catalog);
+    CHECK(mismatched_resource_catalog.value()->composition_fingerprint() !=
+          context.value()->composition_fingerprint());
 
     Gy09WorldSessionSlot slot;
     auto session = WorldSession::restore(simulation_world, initial_save(), EventHandlerRegistry{},
