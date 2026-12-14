@@ -36,7 +36,26 @@ struct RegionalLodDecision final { SimulationLod requested_lod{SimulationLod::hi
 }
 struct RegionalCatchUpRange final { std::uint64_t first_tick{0},target_tick{0},completed_world_day{0}; WorldSeason season{WorldSeason::spring}; std::uint32_t policy_version{1}; };
 class PreparedRegionalSystemCommit { public: virtual ~PreparedRegionalSystemCommit()=default; virtual void publish() noexcept=0; };
-struct RegionalPrepareResult final { std::unique_ptr<PreparedRegionalSystemCommit> prepared; std::string message; [[nodiscard]] bool succeeded() const noexcept{return prepared!=nullptr;} [[nodiscard]] static RegionalPrepareResult success(std::unique_ptr<PreparedRegionalSystemCommit> p){return {std::move(p),{}};} [[nodiscard]] static RegionalPrepareResult failure(std::string m){return {nullptr,std::move(m)};} };
+struct RegionalPrepareResult final
+{
+    std::unique_ptr<PreparedRegionalSystemCommit> prepared;
+    std::string message;
+    std::vector<std::uint64_t> write_set;
+
+    [[nodiscard]] bool succeeded() const noexcept { return prepared != nullptr; }
+
+    [[nodiscard]] static RegionalPrepareResult success(
+        std::unique_ptr<PreparedRegionalSystemCommit> value,
+        std::vector<std::uint64_t> writes = {})
+    {
+        return {std::move(value), {}, std::move(writes)};
+    }
+
+    [[nodiscard]] static RegionalPrepareResult failure(std::string reason)
+    {
+        return {nullptr, std::move(reason), {}};
+    }
+};
 class RegionalSystemAdapter { public: virtual ~RegionalSystemAdapter()=default; [[nodiscard]] virtual RegionalSystemCapability capability() const=0; [[nodiscard]] virtual RegionalPrepareResult prepare_catch_up(const RegionalExecutionContext&,const RegionalCatchUpRange&,RegionalSystemExecutionMode)=0; };
 class RegionalSystemAdapterRegistry final { public:
  [[nodiscard]] core::Result<void> register_adapter(std::shared_ptr<RegionalSystemAdapter> a) { if(!a)return core::Result<void>::failure({core::ErrorCode::invalid_argument,"Null regional adapter"}); auto c=a->capability();auto v=validate_regional_capability(c);if(!v)return v;auto [it,ok]=adapters_.emplace(c.system_id,std::move(a));static_cast<void>(it);if(!ok)return core::Result<void>::failure({core::ErrorCode::invalid_argument,"Duplicate regional adapter ID"});return core::Result<void>::success(); }
@@ -50,7 +69,7 @@ class RegionalCatchUpCoordinator final { public:
   if(registry.adapters().empty())return core::Result<void>::failure({core::ErrorCode::invalid_state,"Catch-up requires at least one registered regional system adapter"});
   auto candidate=life;auto advanced=candidate.commit_catch_up_batch(ctx.local_area_id(),range.first_tick,range.target_tick,range.completed_world_day);if(!advanced)return advanced;
   std::vector<std::unique_ptr<PreparedRegionalSystemCommit>> staged;staged.reserve(registry.adapters().size());
-  for(const auto& [id,adapter]:registry.adapters()){static_cast<void>(id);const auto capability=adapter->capability();if(capability.policy_version!=ctx.policy_version())return core::Result<void>::failure({core::ErrorCode::invalid_state,"Regional adapter policy version does not match the fixed execution context"});auto mode=resolve_regional_execution_mode(capability,lod);if(!mode)return core::Result<void>::failure(mode.error());auto result=adapter->prepare_catch_up(ctx,range,mode.value());if(!result.succeeded())return core::Result<void>::failure({core::ErrorCode::invalid_state,result.message.empty()?"Adapter preparation failed":result.message});staged.push_back(std::move(result.prepared));}
+  for(const auto& [id,adapter]:registry.adapters()){static_cast<void>(id);const auto capability=adapter->capability();if(capability.policy_version!=ctx.policy_version())return core::Result<void>::failure({core::ErrorCode::invalid_state,"Regional adapter policy version does not match the fixed execution context"});auto mode=resolve_regional_execution_mode(capability,lod);if(!mode)return core::Result<void>::failure(mode.error());auto result=adapter->prepare_catch_up(ctx,range,mode.value());if(!result.succeeded())return core::Result<void>::failure({core::ErrorCode::invalid_state,result.message.empty()?"Adapter preparation failed":result.message});auto writes_valid=ctx.validate_write_set(result.write_set);if(!writes_valid)return core::Result<void>::failure(writes_valid.error());staged.push_back(std::move(result.prepared));}
   for(auto& commit:staged)commit->publish();life.swap(candidate);return core::Result<void>::success();
  }
 };
