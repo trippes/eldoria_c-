@@ -51,6 +51,7 @@ add_library(eldoria_simulation
     src/simulation/persistence/save_game.cpp
     src/simulation/persistence/world_session.cpp
     src/simulation/gy09_world_context.cpp
+    src/simulation/persistence/gy09_world_session.cpp
     src/simulation/persistence/snapshot_participant.cpp
 )
 add_library(eldoria::simulation ALIAS eldoria_simulation)

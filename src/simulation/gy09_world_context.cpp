@@ -12,14 +12,13 @@ namespace
 inline constexpr std::uint64_t fnv_offset = 14695981039346656037ULL;
 inline constexpr std::uint64_t fnv_prime = 1099511628211ULL;
 
-void hash_byte(std::uint64_t& hash, std::uint8_t value) noexcept
+void hash_byte(std::uint64_t &hash, std::uint8_t value) noexcept
 {
     hash ^= value;
     hash *= fnv_prime;
 }
 
-template <class T>
-void hash_le(std::uint64_t& hash, T value) noexcept
+template <class T> void hash_le(std::uint64_t &hash, T value) noexcept
 {
     using Unsigned = std::make_unsigned_t<T>;
     const auto encoded = static_cast<Unsigned>(value);
@@ -29,7 +28,7 @@ void hash_le(std::uint64_t& hash, T value) noexcept
     }
 }
 
-void hash_string(std::uint64_t& hash, std::string_view value) noexcept
+void hash_string(std::uint64_t &hash, std::string_view value) noexcept
 {
     hash_le(hash, static_cast<std::uint64_t>(value.size()));
     for (const unsigned char character : value)
@@ -38,13 +37,13 @@ void hash_string(std::uint64_t& hash, std::string_view value) noexcept
     }
 }
 
-bool same_bounds(const world::WorldBounds& left, const world::WorldBounds& right) noexcept
+bool same_bounds(const world::WorldBounds &left, const world::WorldBounds &right) noexcept
 {
-    return left.min.x == right.min.x && left.min.y == right.min.y &&
-           left.max.x == right.max.x && left.max.y == right.max.y;
+    return left.min.x == right.min.x && left.min.y == right.min.y && left.max.x == right.max.x &&
+           left.max.y == right.max.y;
 }
 
-core::Result<std::uint64_t> validate_and_fingerprint(const Gy09WorldContextInput& input)
+core::Result<std::uint64_t> validate_and_fingerprint(const Gy09WorldContextInput &input)
 {
     if (!input.geography_world || !input.simulation_world || !input.macro_geography ||
         !input.climate_biomes || !input.species_catalog || !input.association)
@@ -59,14 +58,14 @@ core::Result<std::uint64_t> validate_and_fingerprint(const Gy09WorldContextInput
         return core::Result<std::uint64_t>::failure(world_validation.error());
     }
 
-    const auto& geography = *input.macro_geography;
+    const auto &geography = *input.macro_geography;
     const auto geography_validation = geography.validate();
     if (!geography_validation)
     {
         return core::Result<std::uint64_t>::failure(geography_validation.error());
     }
 
-    const auto& climate = *input.climate_biomes;
+    const auto &climate = *input.climate_biomes;
     const auto climate_validation = climate.validate();
     if (!climate_validation)
     {
@@ -79,8 +78,8 @@ core::Result<std::uint64_t> validate_and_fingerprint(const Gy09WorldContextInput
         return core::Result<std::uint64_t>::failure(species_validation.error());
     }
 
-    const auto& geo_world = *input.geography_world;
-    const auto& association = *input.association;
+    const auto &geo_world = *input.geography_world;
+    const auto &association = *input.association;
     if (geography.world_id != geo_world.id || climate.world_id != geo_world.id ||
         association.world != geo_world.id ||
         !same_bounds(geography.world_bounds, geo_world.bounds) ||
@@ -107,8 +106,7 @@ core::Result<std::uint64_t> validate_and_fingerprint(const Gy09WorldContextInput
             {core::ErrorCode::invalid_state, "GY-06 artifact does not match GY-05 geography"});
     }
 
-    const auto sample_count =
-        static_cast<std::uint64_t>(geography.columns) * geography.rows;
+    const auto sample_count = static_cast<std::uint64_t>(geography.columns) * geography.rows;
     if (association.entries.size() != sample_count || sample_count == 0)
     {
         return core::Result<std::uint64_t>::failure(
@@ -117,7 +115,7 @@ core::Result<std::uint64_t> validate_and_fingerprint(const Gy09WorldContextInput
 
     for (std::uint64_t index = 0; index < sample_count; ++index)
     {
-        const auto& entry = association.entries[static_cast<std::size_t>(index)];
+        const auto &entry = association.entries[static_cast<std::size_t>(index)];
         if (entry.key.world != geo_world.id || entry.key.sample_index != index)
         {
             return core::Result<std::uint64_t>::failure(
@@ -147,10 +145,8 @@ core::Result<std::uint64_t> validate_and_fingerprint(const Gy09WorldContextInput
         }
     }
 
-    const auto expected_association_hash =
-        association_detail::hash(association, geography);
-    if (association.canonical_hash == 0 ||
-        association.canonical_hash != expected_association_hash)
+    const auto expected_association_hash = association_detail::hash(association, geography);
+    if (association.canonical_hash == 0 || association.canonical_hash != expected_association_hash)
     {
         return core::Result<std::uint64_t>::failure(
             {core::ErrorCode::invalid_state, "GY-09 association canonical hash mismatch"});
@@ -194,19 +190,17 @@ Gy09WorldContext::Gy09WorldContext(Gy09WorldContextInput input,
       macro_geography_{std::move(input.macro_geography)},
       climate_biomes_{std::move(input.climate_biomes)},
       species_catalog_{std::move(input.species_catalog)},
-      association_{std::move(input.association)},
-      composition_fingerprint_{composition_fingerprint}
+      association_{std::move(input.association)}, composition_fingerprint_{composition_fingerprint}
 {
 }
 
-core::Result<std::shared_ptr<const Gy09WorldContext>> Gy09WorldContext::create(
-    Gy09WorldContextInput input)
+core::Result<std::shared_ptr<const Gy09WorldContext>>
+Gy09WorldContext::create(Gy09WorldContextInput input)
 {
     const auto fingerprint = validate_and_fingerprint(input);
     if (!fingerprint)
     {
-        return core::Result<std::shared_ptr<const Gy09WorldContext>>::failure(
-            fingerprint.error());
+        return core::Result<std::shared_ptr<const Gy09WorldContext>>::failure(fingerprint.error());
     }
 
     auto context = std::shared_ptr<const Gy09WorldContext>{

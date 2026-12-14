@@ -28,46 +28,45 @@ struct Gy09WorldContextInput final
 /// state remains in its existing authoritative snapshot participants.
 class Gy09WorldContext final
 {
-public:
-    [[nodiscard]] static core::Result<std::shared_ptr<const Gy09WorldContext>> create(
-        Gy09WorldContextInput input);
+  public:
+    [[nodiscard]] static core::Result<std::shared_ptr<const Gy09WorldContext>>
+    create(Gy09WorldContextInput input);
 
     [[nodiscard]] world::WorldId world_id() const noexcept
     {
         return geography_world_->id;
     }
 
-    [[nodiscard]] const std::shared_ptr<const world::WorldDefinition>&
+    [[nodiscard]] const std::shared_ptr<const world::WorldDefinition> &
     geography_world() const noexcept
     {
         return geography_world_;
     }
 
-    [[nodiscard]] const std::shared_ptr<const WorldDefinition>&
-    simulation_world() const noexcept
+    [[nodiscard]] const std::shared_ptr<const WorldDefinition> &simulation_world() const noexcept
     {
         return simulation_world_;
     }
 
-    [[nodiscard]] const std::shared_ptr<const generation::MacroGeography>&
+    [[nodiscard]] const std::shared_ptr<const generation::MacroGeography> &
     macro_geography() const noexcept
     {
         return macro_geography_;
     }
 
-    [[nodiscard]] const std::shared_ptr<const generation::ClimateBiomes>&
+    [[nodiscard]] const std::shared_ptr<const generation::ClimateBiomes> &
     climate_biomes() const noexcept
     {
         return climate_biomes_;
     }
 
-    [[nodiscard]] const std::shared_ptr<const ecology::SpeciesCatalog>&
+    [[nodiscard]] const std::shared_ptr<const ecology::SpeciesCatalog> &
     species_catalog() const noexcept
     {
         return species_catalog_;
     }
 
-    [[nodiscard]] const std::shared_ptr<const LocalAreaMacroAssociation>&
+    [[nodiscard]] const std::shared_ptr<const LocalAreaMacroAssociation> &
     association() const noexcept
     {
         return association_;
@@ -78,9 +77,8 @@ public:
         return composition_fingerprint_;
     }
 
-private:
-    explicit Gy09WorldContext(Gy09WorldContextInput input,
-                              std::uint64_t composition_fingerprint);
+  private:
+    explicit Gy09WorldContext(Gy09WorldContextInput input, std::uint64_t composition_fingerprint);
 
     std::shared_ptr<const world::WorldDefinition> geography_world_;
     std::shared_ptr<const WorldDefinition> simulation_world_;

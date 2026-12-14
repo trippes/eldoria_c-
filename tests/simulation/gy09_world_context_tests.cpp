@@ -1,7 +1,6 @@
 #include "eldoria/generation/generation_context.hpp"
 #include "eldoria/generation/climate_config.hpp"
-#include "eldoria/simulation/gy09_world_context.hpp"
-#include "eldoria/simulation/persistence/world_session.hpp"
+#include "eldoria/simulation/persistence/gy09_world_session.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -130,7 +129,7 @@ core::Result<std::shared_ptr<const Gy09WorldContext>> make_context(
 
 } // namespace
 
-TEST_CASE("GY-09 composition validates and attaches to its owning WorldSession")
+TEST_CASE("GY-09 composition owns the session and validates its WorldDefinition identity")
 {
     const auto simulation_world = simulation_definition();
     auto context = make_context(simulation_world);
@@ -141,11 +140,11 @@ TEST_CASE("GY-09 composition validates and attaches to its owning WorldSession")
     auto session = WorldSession::restore(
         simulation_world, initial_save(), EventHandlerRegistry{},
         ActionDefinitionRegistry{});
-    const auto attached = session->attach_gy09_context(context.value());
+    auto composition = Gy09WorldSession::create(std::move(session), context.value());
 
-    REQUIRE(attached);
-    CHECK(attached.value());
-    CHECK(session->gy09_context() == context.value());
+    REQUIRE(composition);
+    CHECK(composition.value()->session().world().world_clock().now() == 0);
+    CHECK(composition.value()->context().composition_fingerprint() != 0);
 }
 
 TEST_CASE("GY-09 composition rejects a different simulation definition instance")
@@ -158,8 +157,15 @@ TEST_CASE("GY-09 composition rejects a different simulation definition instance"
     auto session = WorldSession::restore(
         session_definition, initial_save(), EventHandlerRegistry{},
         ActionDefinitionRegistry{});
-    const auto attached = session->attach_gy09_context(context.value());
+    const auto composition =
+        Gy09WorldSession::create(std::move(session), context.value());
 
-    REQUIRE_FALSE(attached);
-    CHECK_FALSE(session->gy09_context());
+    REQUIRE_FALSE(composition);
+}
+
+TEST_CASE("GY-09 composition rejects missing session or context")
+{
+    auto no_session = Gy09WorldSession::create(
+        {}, std::shared_ptr<const Gy09WorldContext>{});
+    REQUIRE_FALSE(no_session);
 }

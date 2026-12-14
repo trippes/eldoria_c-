@@ -111,17 +111,17 @@ jobs:
           echo "GY09_CONTEXT_SOURCE_BASE64_BEGIN"
           clang-format src/simulation/gy09_world_context.cpp | base64 -w0
           echo
-          echo "GY09_SESSION_HEADER_BASE64_BEGIN"
-          clang-format include/eldoria/simulation/persistence/world_session.hpp | base64 -w0
+          echo "GY09_SESSION_WRAPPER_HEADER_BASE64_BEGIN"
+          clang-format include/eldoria/simulation/persistence/gy09_world_session.hpp | base64 -w0
           echo
-          echo "GY09_SESSION_SOURCE_BASE64_BEGIN"
-          clang-format src/simulation/persistence/world_session.cpp | base64 -w0
+          echo "GY09_SESSION_WRAPPER_SOURCE_BASE64_BEGIN"
+          clang-format src/simulation/persistence/gy09_world_session.cpp | base64 -w0
           echo
           echo "GY09_CONTEXT_TEST_BASE64_BEGIN"
           clang-format tests/simulation/gy09_world_context_tests.cpp | base64 -w0
           echo
       - name: Check GY-09 formatting (blocking)
-        run: clang-format --dry-run --Werror include/eldoria/simulation/local_area_macro_association.hpp tests/simulation/local_area_macro_association_tests.cpp include/eldoria/simulation/gy09_world_context.hpp src/simulation/gy09_world_context.cpp include/eldoria/simulation/persistence/world_session.hpp src/simulation/persistence/world_session.cpp tests/simulation/gy09_world_context_tests.cpp
+        run: clang-format --dry-run --Werror include/eldoria/simulation/local_area_macro_association.hpp tests/simulation/local_area_macro_association_tests.cpp include/eldoria/simulation/gy09_world_context.hpp src/simulation/gy09_world_context.cpp include/eldoria/simulation/persistence/gy09_world_session.hpp src/simulation/persistence/gy09_world_session.cpp tests/simulation/gy09_world_context_tests.cpp
       - name: Report existing GY-07/GY-08 formatting baseline (non-blocking)
         continue-on-error: true
         run: clang-format --dry-run --Werror include/eldoria/resources/natural_resources.hpp src/resources/natural_resources.cpp include/eldoria/resources/natural_resources_persistence.hpp src/resources/natural_resources_persistence.cpp tests/resources/natural_resources_tests.cpp src/ecology/species_catalog.cpp src/ecology/ecology_state.cpp src/ecology/ecology_generation.cpp tests/ecology/species_catalog_tests.cpp tests/ecology/ecology_generation_tests.cpp tests/ecology/ecology_state_tests.cpp include/eldoria/simulation/ecology_simulation.hpp src/simulation/ecology_simulation.cpp src/simulation/persistence/ecology_snapshot_participant.cpp tests/ecology/ecology_simulation_tests.cpp tests/ecology/ecology_persistence_tests.cpp include/eldoria/simulation/persistence/ecology_snapshot_participant.hpp tests/ecology/ecology_benchmark.cpp
@@ -142,6 +142,7 @@ jobs:
             src/simulation/persistence/ecology_snapshot_participant.cpp \
             tests/simulation/local_area_macro_association_tests.cpp \
             src/simulation/gy09_world_context.cpp \
+            src/simulation/persistence/gy09_world_session.cpp \
             tests/simulation/gy09_world_context_tests.cpp
 
   ecology-benchmarks:
