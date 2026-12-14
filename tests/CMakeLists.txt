@@ -138,6 +138,7 @@ catch_discover_tests(eldoria_gy09_lifecycle_tests)
 
 add_executable(eldoria_gy09_regional_execution_tests simulation/regional_execution_tests.cpp)
 target_link_libraries(eldoria_gy09_regional_execution_tests PRIVATE eldoria::simulation Catch2::Catch2WithMain)
+target_compile_definitions(eldoria_gy09_regional_execution_tests PRIVATE ELDORIA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_compile_features(eldoria_gy09_regional_execution_tests PRIVATE cxx_std_20)
 set_target_properties(eldoria_gy09_regional_execution_tests PROPERTIES CXX_EXTENSIONS OFF)
 catch_discover_tests(eldoria_gy09_regional_execution_tests)
