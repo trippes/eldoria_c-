@@ -77,3 +77,33 @@ TEST_CASE("Regional lifecycle continuation persists through WorldSession restore
  CHECK(restored_record->next_catch_up_tick==61);CHECK(restored_record->catch_up_target_tick==180);
  std::filesystem::remove(path);
 }
+
+TEST_CASE("Tracked event scheduling rolls back scheduler allocation on ledger backpressure")
+{
+    RegionalEventLedger ledger{eldoria::world::WorldId{7}, 1};
+    SimulationScheduler scheduler;
+    EventPayload payload;
+    payload.schema_version = 1;
+    payload.bytes = {std::byte{0x11}};
+    auto first = ledger.schedule_tracked_event(
+        scheduler, 1, -100, "critical.world.event", payload, 0,
+        eldoria::world::WorldId{7}, eldoria::world::LocalAreaId{2},
+        "eldoria.world", "eldoria.notifications", RegionalEventImportance::critical,
+        true, 1);
+    REQUIRE(first);
+    const auto before = scheduler.snapshot();
+    CHECK(before.pending_events.size() == 1);
+    CHECK(ledger.pending_events().size() == 1);
+
+    auto second = ledger.schedule_tracked_event(
+        scheduler, 2, -100, "critical.world.event", payload, 0,
+        eldoria::world::WorldId{7}, eldoria::world::LocalAreaId{2},
+        "eldoria.world", "eldoria.notifications", RegionalEventImportance::critical,
+        true, 1);
+    CHECK_FALSE(second);
+    const auto after = scheduler.snapshot();
+    CHECK(after.pending_events.size() == before.pending_events.size());
+    CHECK(after.next_event_id == before.next_event_id);
+    CHECK(after.next_sequence == before.next_sequence);
+    CHECK(ledger.pending_events().size() == 1);
+}
