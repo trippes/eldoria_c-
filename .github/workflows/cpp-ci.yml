@@ -117,7 +117,11 @@ jobs:
             include/eldoria/resources/gy09_global_daily_barrier.hpp \
             src/resources/gy09_global_daily_barrier.cpp \
             tests/simulation/regional_execution_tests.cpp \
-            tests/resources/gy09_global_daily_barrier_tests.cpp
+            tests/resources/gy09_global_daily_barrier_tests.cpp \
+            include/eldoria/simulation/regional_event_ledger.hpp \
+            include/eldoria/simulation/persistence/world_session.hpp \
+            src/simulation/persistence/world_session.cpp \
+            tests/simulation/regional_event_ledger_tests.cpp
       - name: Report existing GY-07/GY-08 formatting baseline (non-blocking)
         continue-on-error: true
         run: clang-format --dry-run --Werror include/eldoria/resources/natural_resources.hpp src/resources/natural_resources.cpp include/eldoria/resources/natural_resources_persistence.hpp src/resources/natural_resources_persistence.cpp tests/resources/natural_resources_tests.cpp src/ecology/species_catalog.cpp src/ecology/ecology_state.cpp src/ecology/ecology_generation.cpp tests/ecology/species_catalog_tests.cpp tests/ecology/ecology_generation_tests.cpp tests/ecology/ecology_state_tests.cpp include/eldoria/simulation/ecology_simulation.hpp src/simulation/ecology_simulation.cpp src/simulation/persistence/ecology_snapshot_participant.cpp tests/ecology/ecology_simulation_tests.cpp tests/ecology/ecology_persistence_tests.cpp include/eldoria/simulation/persistence/ecology_snapshot_participant.hpp tests/ecology/ecology_benchmark.cpp
@@ -139,12 +143,14 @@ jobs:
             tests/simulation/local_area_macro_association_tests.cpp \
             src/simulation/gy09_world_context.cpp \
             src/simulation/persistence/gy09_world_session.cpp \
+            src/simulation/persistence/world_session.cpp \
             tests/simulation/gy09_world_context_tests.cpp \
             tests/simulation/regional_lifecycle_tests.cpp \
             tests/simulation/scheduled_event_pipeline_tests.cpp \
             tests/simulation/regional_execution_tests.cpp \
             src/resources/gy09_global_daily_barrier.cpp \
-            tests/resources/gy09_global_daily_barrier_tests.cpp
+            tests/resources/gy09_global_daily_barrier_tests.cpp \
+            tests/simulation/regional_event_ledger_tests.cpp
 
   ecology-benchmarks:
     name: GY-07/GY-08 ${{ matrix.profile }} profile benchmark
