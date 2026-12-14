@@ -22,7 +22,7 @@ RegionalLifecycleRecord remote_region()
     record.last_committed_world_day = 1;
     return record;
 }
-}
+} // namespace
 
 TEST_CASE("Regional lifecycle rejects invalid state and continuation combinations")
 {
@@ -125,8 +125,8 @@ TEST_CASE("Activation ordering is deterministic and follows contract priority")
 
 TEST_CASE("System capability declarations fail closed without parity or invariant evidence")
 {
-    RegionalSystemCapability capability{"ecology.daily",
-        RegionalExecutionCapability::exact_sequential, 1, 1, 0, false, false};
+    RegionalSystemCapability capability{
+        "ecology.daily", RegionalExecutionCapability::exact_sequential, 1, 1, 0, false, false};
     REQUIRE(validate_regional_capability(capability));
 
     capability.capability = RegionalExecutionCapability::exact_batched;

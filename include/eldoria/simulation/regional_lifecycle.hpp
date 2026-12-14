@@ -13,11 +13,24 @@
 namespace eldoria::simulation
 {
 
-enum class RegionalLifecycleState : std::uint8_t { active, remote, catching_up };
-enum class SimulationLod : std::uint8_t { high, medium, low };
+enum class RegionalLifecycleState : std::uint8_t
+{
+    active,
+    remote,
+    catching_up
+};
+enum class SimulationLod : std::uint8_t
+{
+    high,
+    medium,
+    low
+};
 enum class RegionalExecutionCapability : std::uint8_t
 {
-    exact_sequential, exact_batched, bounded_approximation, deferred_exact_catch_up
+    exact_sequential,
+    exact_batched,
+    bounded_approximation,
+    deferred_exact_catch_up
 };
 
 struct RegionalLifecycleRecord final
@@ -63,58 +76,70 @@ struct RegionalActivationPriority final
     std::uint64_t last_committed_world_tick{0};
     std::uint64_t world_id{0};
     std::uint64_t local_area_id{0};
-    [[nodiscard]] friend constexpr auto operator<=>(
-        const RegionalActivationPriority&, const RegionalActivationPriority&) noexcept = default;
+    [[nodiscard]] friend constexpr auto
+    operator<=>(const RegionalActivationPriority &,
+                const RegionalActivationPriority &) noexcept = default;
 };
 
-[[nodiscard]] inline core::Result<void> validate_regional_lifecycle(
-    const RegionalLifecycleRecord& record)
+[[nodiscard]] inline core::Result<void>
+validate_regional_lifecycle(const RegionalLifecycleRecord &record)
 {
-    if (!record.world || !record.local_area || record.schema_version == 0 || record.policy_version == 0)
-        return core::Result<void>::failure({core::ErrorCode::invalid_argument,
-            "Regional lifecycle identity and versions must be non-zero"});
+    if (!record.world || !record.local_area || record.schema_version == 0 ||
+        record.policy_version == 0)
+        return core::Result<void>::failure(
+            {core::ErrorCode::invalid_argument,
+             "Regional lifecycle identity and versions must be non-zero"});
 
     switch (record.state)
     {
     case RegionalLifecycleState::active:
-        if (record.lod == SimulationLod::low || record.catch_up_target_tick != 0 || record.next_catch_up_tick != 0)
-            return core::Result<void>::failure({core::ErrorCode::invalid_state,
-                "Active region cannot use LOD-L or retain catch-up continuation"});
+        if (record.lod == SimulationLod::low || record.catch_up_target_tick != 0 ||
+            record.next_catch_up_tick != 0)
+            return core::Result<void>::failure(
+                {core::ErrorCode::invalid_state,
+                 "Active region cannot use LOD-L or retain catch-up continuation"});
         break;
     case RegionalLifecycleState::remote:
-        if (record.lod != SimulationLod::low || record.catch_up_target_tick != 0 || record.next_catch_up_tick != 0)
-            return core::Result<void>::failure({core::ErrorCode::invalid_state,
-                "Remote region must use LOD-L and have no active catch-up continuation"});
+        if (record.lod != SimulationLod::low || record.catch_up_target_tick != 0 ||
+            record.next_catch_up_tick != 0)
+            return core::Result<void>::failure(
+                {core::ErrorCode::invalid_state,
+                 "Remote region must use LOD-L and have no active catch-up continuation"});
         break;
     case RegionalLifecycleState::catching_up:
-        if (record.lod != SimulationLod::low
-            || record.catch_up_target_tick <= record.last_committed_world_tick
-            || record.next_catch_up_tick <= record.last_committed_world_tick
-            || record.next_catch_up_tick > record.catch_up_target_tick)
-            return core::Result<void>::failure({core::ErrorCode::invalid_state,
-                "CatchingUp region has an invalid LOD or continuation interval"});
+        if (record.lod != SimulationLod::low ||
+            record.catch_up_target_tick <= record.last_committed_world_tick ||
+            record.next_catch_up_tick <= record.last_committed_world_tick ||
+            record.next_catch_up_tick > record.catch_up_target_tick)
+            return core::Result<void>::failure(
+                {core::ErrorCode::invalid_state,
+                 "CatchingUp region has an invalid LOD or continuation interval"});
         break;
     default:
-        return core::Result<void>::failure({core::ErrorCode::invalid_argument,
-            "Unknown regional lifecycle state"});
+        return core::Result<void>::failure(
+            {core::ErrorCode::invalid_argument, "Unknown regional lifecycle state"});
     }
     return core::Result<void>::success();
 }
 
-[[nodiscard]] inline core::Result<void> validate_regional_capability(
-    const RegionalSystemCapability& capability)
+[[nodiscard]] inline core::Result<void>
+validate_regional_capability(const RegionalSystemCapability &capability)
 {
-    if (capability.system_id.empty() || capability.schema_version == 0 || capability.policy_version == 0)
-        return core::Result<void>::failure({core::ErrorCode::invalid_argument,
-            "Regional system capability requires an ID and non-zero versions"});
+    if (capability.system_id.empty() || capability.schema_version == 0 ||
+        capability.policy_version == 0)
+        return core::Result<void>::failure(
+            {core::ErrorCode::invalid_argument,
+             "Regional system capability requires an ID and non-zero versions"});
 
     for (const unsigned char value : capability.system_id)
     {
-        const bool valid = (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z')
-            || (value >= '0' && value <= '9') || value == '.' || value == '_' || value == '-';
+        const bool valid = (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z') ||
+                           (value >= '0' && value <= '9') || value == '.' || value == '_' ||
+                           value == '-';
         if (!valid)
-            return core::Result<void>::failure({core::ErrorCode::invalid_argument,
-                "Regional system ID must be a stable ASCII identifier"});
+            return core::Result<void>::failure(
+                {core::ErrorCode::invalid_argument,
+                 "Regional system ID must be a stable ASCII identifier"});
     }
 
     switch (capability.capability)
@@ -168,19 +193,23 @@ struct RegionalActivationPriority final
     candidate.last_committed_world_tick = committed_world_tick;
     candidate.last_committed_world_day = committed_world_day;
     const auto candidate_valid = validate_regional_lifecycle(candidate);
-    if (!candidate_valid) return candidate_valid;
+    if (!candidate_valid)
+        return candidate_valid;
     record = candidate;
     return core::Result<void>::success();
 }
 
-[[nodiscard]] inline core::Result<void> begin_regional_catch_up(
-    RegionalLifecycleRecord& record, std::uint64_t target_world_tick)
+[[nodiscard]] inline core::Result<void> begin_regional_catch_up(RegionalLifecycleRecord &record,
+                                                                std::uint64_t target_world_tick)
 {
     const auto valid = validate_regional_lifecycle(record);
-    if (!valid) return valid;
-    if (record.state != RegionalLifecycleState::remote || target_world_tick < record.last_committed_world_tick)
-        return core::Result<void>::failure({core::ErrorCode::invalid_state,
-            "Catch-up requires a Remote region and a non-regressing target tick"});
+    if (!valid)
+        return valid;
+    if (record.state != RegionalLifecycleState::remote ||
+        target_world_tick < record.last_committed_world_tick)
+        return core::Result<void>::failure(
+            {core::ErrorCode::invalid_state,
+             "Catch-up requires a Remote region and a non-regressing target tick"});
 
     auto candidate = record;
     if (target_world_tick == candidate.last_committed_world_tick)
@@ -227,11 +256,13 @@ struct RegionalActivationPriority final
     else
     {
         if (committed_through_tick == std::numeric_limits<std::uint64_t>::max())
-            return core::Result<void>::failure({core::ErrorCode::overflow, "Regional catch-up continuation overflow"});
+            return core::Result<void>::failure(
+                {core::ErrorCode::overflow, "Regional catch-up continuation overflow"});
         candidate.next_catch_up_tick = committed_through_tick + 1;
     }
     const auto candidate_valid = validate_regional_lifecycle(candidate);
-    if (!candidate_valid) return candidate_valid;
+    if (!candidate_valid)
+        return candidate_valid;
     record = candidate;
     return core::Result<void>::success();
 }
