@@ -30,8 +30,7 @@ class RegionalExecutionContext final
 {
   public:
     [[nodiscard]] static core::Result<RegionalExecutionContext>
-    create(
-        std::shared_ptr<const Gy09WorldContext> world_context,
+    create(std::shared_ptr<const Gy09WorldContext> world_context,
         RegionalExecutionRequest request)
     {
         if (!world_context || !request.world || !request.local_area ||
@@ -108,8 +107,8 @@ class RegionalExecutionContext final
         std::sort(canonical.begin(), canonical.end());
         if (std::adjacent_find(canonical.begin(), canonical.end()) != canonical.end())
         {
-            return core::Result<void>::failure({core::ErrorCode::invalid_argument,
-                                                 "Regional write set contains duplicate samples"});
+            return core::Result<void>::failure(
+                {core::ErrorCode::invalid_argument, "Regional write set contains duplicate samples"});
         }
         for (const auto index : canonical)
         {
