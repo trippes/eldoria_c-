@@ -253,12 +253,12 @@ TEST_CASE("GY-09 regional execution context rejects foreign world and unowned Lo
     auto context = make_context(simulation_world);
     REQUIRE(context);
 
-    CHECK_FALSE(RegionalExecutionContext::create(
-        context.value(), {{8}, {1}, 0, 0, WorldSeason::spring, 1}));
-    CHECK_FALSE(RegionalExecutionContext::create(
-        context.value(), {{7}, {3}, 0, 0, WorldSeason::spring, 1}));
-    CHECK_FALSE(RegionalExecutionContext::create(
-        context.value(), {{7}, {1}, 0, 0, WorldSeason::spring, 0}));
+    CHECK_FALSE(RegionalExecutionContext::create(context.value(),
+                                                         {{8}, {1}, 0, 0, WorldSeason::spring, 1}));
+    CHECK_FALSE(RegionalExecutionContext::create(context.value(),
+                                                         {{7}, {3}, 0, 0, WorldSeason::spring, 1}));
+    CHECK_FALSE(RegionalExecutionContext::create(context.value(),
+                                                         {{7}, {1}, 0, 0, WorldSeason::spring, 0}));
     CHECK_FALSE(RegionalExecutionContext::create(
         context.value(), {{7}, {1}, 0, 0, static_cast<WorldSeason>(255), 1}));
 }
