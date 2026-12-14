@@ -157,7 +157,6 @@ TEST_CASE("System capability declarations fail closed without parity or invarian
     CHECK_FALSE(validate_regional_capability(capability));
 }
 
-
 TEST_CASE("Lifecycle manager canonicalizes ownership and rejects duplicate or foreign records")
 {
     auto first = remote_region();
@@ -184,7 +183,8 @@ TEST_CASE("Lifecycle manager publishes only validated transitions")
     REQUIRE(manager);
     const auto initial_hash = manager.value().canonical_hash();
 
-    CHECK_FALSE(manager.value().transition_to_remote(eldoria::world::LocalAreaId{99}, 120, 2, false));
+    CHECK_FALSE(
+        manager.value().transition_to_remote(eldoria::world::LocalAreaId{99}, 120, 2, false));
     CHECK(manager.value().canonical_hash() == initial_hash);
 
     REQUIRE(manager.value().begin_catch_up(eldoria::world::LocalAreaId{12}, 150));
@@ -193,12 +193,10 @@ TEST_CASE("Lifecycle manager publishes only validated transitions")
     CHECK(catching_up->state == RegionalLifecycleState::catching_up);
 
     const auto before_invalid = manager.value().canonical_hash();
-    CHECK_FALSE(manager.value().commit_catch_up_batch(
-        eldoria::world::LocalAreaId{12}, 62, 100));
+    CHECK_FALSE(manager.value().commit_catch_up_batch(eldoria::world::LocalAreaId{12}, 62, 100));
     CHECK(manager.value().canonical_hash() == before_invalid);
 
-    REQUIRE(manager.value().commit_catch_up_batch(
-        eldoria::world::LocalAreaId{12}, 61, 150));
+    REQUIRE(manager.value().commit_catch_up_batch(eldoria::world::LocalAreaId{12}, 61, 150));
     const auto *active = manager.value().find(eldoria::world::LocalAreaId{12});
     REQUIRE(active != nullptr);
     CHECK(active->state == RegionalLifecycleState::active);

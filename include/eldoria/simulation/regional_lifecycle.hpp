@@ -7,8 +7,8 @@
 #include <compare>
 #include <cstdint>
 #include <limits>
-#include <utility>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace eldoria::simulation
@@ -294,7 +294,6 @@ commit_regional_catch_up_batch(RegionalLifecycleRecord &record, std::uint64_t ex
     return core::Result<void>::success();
 }
 
-
 /// Owns the canonical lifecycle record set for one world. Mutations are
 /// applied to a candidate record and published only after invariant checks.
 class RegionalLifecycleManager final
@@ -317,7 +316,8 @@ class RegionalLifecycleManager final
             if (record.world != world_id)
             {
                 return core::Result<RegionalLifecycleManager>::failure(
-                    {core::ErrorCode::invalid_argument, "Lifecycle record belongs to another world"});
+                    {core::ErrorCode::invalid_argument,
+                     "Lifecycle record belongs to another world"});
             }
             const auto valid = validate_regional_lifecycle(record);
             if (!valid)
@@ -347,16 +347,16 @@ class RegionalLifecycleManager final
 
     [[nodiscard]] const RegionalLifecycleRecord *find(world::LocalAreaId local_area) const noexcept
     {
-        const auto iterator = std::lower_bound(
-            records_.cbegin(), records_.cend(), local_area.value,
-            [](const auto &record, std::uint64_t value)
-            { return record.local_area.value < value; });
+        const auto iterator = std::lower_bound(records_.cbegin(), records_.cend(), local_area.value,
+                                               [](const auto &record, std::uint64_t value)
+                                               { return record.local_area.value < value; });
         return iterator == records_.cend() ? nullptr : &*iterator;
     }
 
-    [[nodiscard]] core::Result<void> transition_to_remote(
-        world::LocalAreaId local_area, std::uint64_t committed_world_tick,
-        std::uint64_t committed_world_day, bool transaction_open)
+    [[nodiscard]] core::Result<void> transition_to_remote(world::LocalAreaId local_area,
+                                                          std::uint64_t committed_world_tick,
+                                                          std::uint64_t committed_world_day,
+                                                          bool transaction_open)
     {
         auto iterator = locate(local_area);
         if (iterator == records_.end())
@@ -374,8 +374,8 @@ class RegionalLifecycleManager final
         return core::Result<void>::success();
     }
 
-    [[nodiscard]] core::Result<void> begin_catch_up(
-        world::LocalAreaId local_area, std::uint64_t target_world_tick)
+    [[nodiscard]] core::Result<void> begin_catch_up(world::LocalAreaId local_area,
+                                                    std::uint64_t target_world_tick)
     {
         auto iterator = locate(local_area);
         if (iterator == records_.end())
@@ -392,9 +392,9 @@ class RegionalLifecycleManager final
         return core::Result<void>::success();
     }
 
-    [[nodiscard]] core::Result<void> commit_catch_up_batch(
-        world::LocalAreaId local_area, std::uint64_t expected_first_tick,
-        std::uint64_t committed_through_tick)
+    [[nodiscard]] core::Result<void> commit_catch_up_batch(world::LocalAreaId local_area,
+                                                           std::uint64_t expected_first_tick,
+                                                           std::uint64_t committed_through_tick)
     {
         auto iterator = locate(local_area);
         if (iterator == records_.end())
