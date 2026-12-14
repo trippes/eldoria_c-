@@ -40,6 +40,16 @@ TEST_CASE("Regional lifecycle rejects invalid state and continuation combination
     record = remote_region();
     record.policy_version = 0;
     CHECK_FALSE(validate_regional_lifecycle(record));
+
+    record = remote_region();
+    record.lod = static_cast<SimulationLod>(255);
+    CHECK_FALSE(validate_regional_lifecycle(record));
+
+    record = remote_region();
+    record.state = RegionalLifecycleState::catching_up;
+    record.catch_up_target_tick = 120;
+    record.next_catch_up_tick = 63;
+    CHECK_FALSE(validate_regional_lifecycle(record));
 }
 
 TEST_CASE("Remote transition requires an idle active region and monotonic commit time")
@@ -54,6 +64,11 @@ TEST_CASE("Remote transition requires an idle active region and monotonic commit
     CHECK(record == original);
     CHECK_FALSE(transition_region_to_remote(record, 99, 2, false));
     CHECK(record == original);
+
+    record.last_committed_world_day = 2;
+    const auto day_checkpoint = record;
+    CHECK_FALSE(transition_region_to_remote(record, 120, 1, false));
+    CHECK(record == day_checkpoint);
 
     REQUIRE(transition_region_to_remote(record, 120, 2, false));
     CHECK(record.state == RegionalLifecycleState::remote);
@@ -102,16 +117,14 @@ TEST_CASE("Catch-up at the current world tick activates without manufacturing wo
 
 TEST_CASE("Activation ordering is deterministic and follows contract priority")
 {
-    const std::array requests{
-        RegionalActivationRequest{{7}, {3}, false, false, false, false, 5},
-        RegionalActivationRequest{{7}, {2}, true, false, false, false, 90},
-        RegionalActivationRequest{{7}, {1}, false, true, false, false, 80},
-        RegionalActivationRequest{{6}, {9}, false, false, true, false, 10},
-        RegionalActivationRequest{{7}, {4}, false, false, false, false, 10}
-    };
+    const std::array requests{RegionalActivationRequest{{7}, {3}, false, false, false, false, 5},
+                              RegionalActivationRequest{{7}, {2}, true, false, false, false, 90},
+                              RegionalActivationRequest{{7}, {1}, false, true, false, false, 80},
+                              RegionalActivationRequest{{6}, {9}, false, false, true, false, 10},
+                              RegionalActivationRequest{{7}, {4}, false, false, false, false, 10}};
 
     std::vector<RegionalActivationPriority> priorities;
-    for (const auto& request : requests)
+    for (const auto &request : requests)
         priorities.push_back(activation_priority(request));
     std::sort(priorities.begin(), priorities.end());
 
