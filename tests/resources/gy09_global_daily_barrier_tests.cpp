@@ -178,3 +178,38 @@ TEST_CASE("Global barrier rejects split GY-07 or GY-08 daily registrations")
     CHECK_FALSE(result);
     CHECK(pipeline.registered_system_order().size() == 1);
 }
+
+TEST_CASE("Global daily barrier rejects restored GY-07/GY-08 cursor disagreement")
+{
+    Fixture fixture;
+    fixture.ecology_state.last_processed_day = 1;
+    const auto ecology_before = fixture.ecology_state;
+    const auto resource_hash_before = fixture.resource_world.canonical_hash;
+    const auto result = resources::advance_gy09_global_daily_barrier(
+        fixture.ecology_state, fixture.resource_world, fixture.species, fixture.geography,
+        fixture.climate, fixture.calendar, fixture.calendar.ticks_per_day(),
+        fixture.calendar.ticks_per_day() * 2U);
+    CHECK_FALSE(result);
+    CHECK(fixture.ecology_state == ecology_before);
+    CHECK(fixture.resource_world.last_processed_day == 0);
+    CHECK(fixture.resource_world.canonical_hash == resource_hash_before);
+}
+
+TEST_CASE("Global daily barrier uses the season of each completed calendar day")
+{
+    Fixture fixture;
+    std::vector<std::pair<std::uint64_t, simulation::WorldSeason>> observed;
+    const auto ticks = fixture.calendar.ticks_per_day();
+    REQUIRE(resources::advance_gy09_global_daily_barrier(
+        fixture.ecology_state, fixture.resource_world, fixture.species, fixture.geography,
+        fixture.climate, fixture.calendar, ticks, ticks * 91U,
+        [&observed](const resources::NaturalResourceWorld &, std::uint64_t day,
+                    simulation::WorldSeason season)
+        {
+            if (day == 90U || day == 91U) observed.emplace_back(day, season);
+            return core::Result<std::vector<resources::ResourceDailyDelta>>::success({});
+        }));
+    REQUIRE(observed.size() == 2);
+    CHECK(observed[0] == std::pair{90U, simulation::WorldSeason::spring});
+    CHECK(observed[1] == std::pair{91U, simulation::WorldSeason::summer});
+}
