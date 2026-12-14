@@ -127,7 +127,7 @@ public:
     [[nodiscard]] world::WorldId world_id() const noexcept { return world_; }
     [[nodiscard]] std::size_t capacity() const noexcept { return capacity_; }
     [[nodiscard]] const std::map<EventId, RegionalEventMetadata>& events() const noexcept { return events_; }
-    [[nodiscard]] const std::vector<RegionalEventReceipt>& receipts() const noexcept { return receipts_; }
+    [[nodiscard]] const std::map<EventId, RegionalEventReceipt>& receipts() const noexcept { return receipts_; }
 
     [[nodiscard]] core::Result<EventId> schedule_tracked_event(
         SimulationScheduler &scheduler, core::time::WorldTick scheduled_tick,
@@ -271,9 +271,8 @@ public:
 
     [[nodiscard]] bool has_receipt(EventId id,std::string_view consumer) const noexcept
     {
-        return std::any_of(receipts_.begin(),receipts_.end(),[&](const auto& r){
-            return r.event_id==id&&r.consumer_system_id==consumer;
-        });
+        const auto receipt = receipts_.find(id);
+        return receipt != receipts_.end() && receipt->second.consumer_system_id == consumer;
     }
 
     [[nodiscard]] core::Result<void> record_receipt(RegionalEventReceipt receipt)
@@ -285,16 +284,16 @@ public:
             event->second.consumer_system_id != receipt.consumer_system_id ||
             receipt.delivered_world_tick < event->second.world_tick)
             return core::Result<void>::failure({core::ErrorCode::invalid_state,"Receipt does not match a pending event"});
-        const auto previous=std::find_if(receipts_.begin(),receipts_.end(),[&](const auto& r){
-            return r.event_id==receipt.event_id&&r.consumer_system_id==receipt.consumer_system_id;
-        });
-        if(previous!=receipts_.end())
-            return *previous==receipt?core::Result<void>::success():
-                core::Result<void>::failure({core::ErrorCode::invalid_state,"Conflicting receipt for an already delivered event"});
-        receipts_.push_back(std::move(receipt));
-        std::sort(receipts_.begin(),receipts_.end(),[](const auto& a,const auto& b){
-            return std::tie(a.event_id.value,a.consumer_system_id)<std::tie(b.event_id.value,b.consumer_system_id);
-        });
+        const auto previous = receipts_.find(receipt.event_id);
+        if (previous != receipts_.end())
+        {
+            return previous->second == receipt
+                       ? core::Result<void>::success()
+                       : core::Result<void>::failure(
+                             {core::ErrorCode::invalid_state,
+                              "Conflicting receipt for an already delivered event"});
+        }
+        receipts_.emplace(receipt.event_id, std::move(receipt));
         return core::Result<void>::success();
     }
 
@@ -317,7 +316,12 @@ public:
             static_cast<void>(id);
             integer(e.id.value,8);integer(e.world.value,8);integer(e.local_area.value,8);integer(e.world_tick,8);integer(static_cast<std::uint32_t>(e.scheduler_priority),4);integer(e.calendar_day,8);byte(e.has_calendar_day?1:0);string(e.event_type);string(e.producer_system_id);string(e.consumer_system_id);integer(e.schema_version,4);byte(static_cast<std::uint8_t>(e.importance));integer(e.deterministic_sequence,8);integer(e.payload.size(),4);for(auto v:e.payload)byte(std::to_integer<std::uint8_t>(v));
         }
-        integer(receipts_.size(),8);for(const auto&r:receipts_){integer(r.event_id.value,8);string(r.consumer_system_id);integer(r.delivered_world_tick,8);integer(r.result_hash,8);}
+        integer(receipts_.size(),8);
+        for (const auto &[id, receipt] : receipts_)
+        {
+            static_cast<void>(id);
+            integer(receipt.event_id.value,8);string(receipt.consumer_system_id);integer(receipt.delivered_world_tick,8);integer(receipt.result_hash,8);
+        }
         return hash;
     }
 
@@ -333,7 +337,11 @@ public:
             w.u64(e.id.value);w.u64(e.world.value);w.u64(e.local_area.value);w.u64(e.world_tick);w.u32(static_cast<std::uint32_t>(e.scheduler_priority));w.u64(e.calendar_day);w.u8(e.has_calendar_day?1:0);w.string(e.event_type);w.string(e.producer_system_id);w.string(e.consumer_system_id);w.u32(e.schema_version);w.u8(static_cast<std::uint8_t>(e.importance));w.u64(e.deterministic_sequence);w.payload(e.payload);
         }
         w.u64(receipts_.size());
-        for(const auto&r:receipts_){w.u64(r.event_id.value);w.string(r.consumer_system_id);w.u64(r.delivered_world_tick);w.u64(r.result_hash);}
+        for (const auto &[id, receipt] : receipts_)
+        {
+            static_cast<void>(id);
+            w.u64(receipt.event_id.value);w.string(receipt.consumer_system_id);w.u64(receipt.delivered_world_tick);w.u64(receipt.result_hash);
+        }
         return w.take();
     }
 
@@ -362,7 +370,7 @@ private:
     std::size_t capacity_{0};
     std::map<EventId, RegionalEventMetadata> events_;
     std::set<std::uint64_t> sequences_;
-    std::vector<RegionalEventReceipt> receipts_;
+    std::map<EventId, RegionalEventReceipt> receipts_;
     std::size_t payload_bytes_{0};
 };
 
