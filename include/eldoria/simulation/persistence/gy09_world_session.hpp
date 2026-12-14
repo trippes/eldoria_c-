@@ -12,33 +12,32 @@ namespace eldoria::simulation::persistence
 /// Composition and persistence adapter for the existing WorldSession.
 class Gy09WorldSession final
 {
-public:
-    [[nodiscard]] static core::Result<std::unique_ptr<Gy09WorldSession>> create(
-        std::unique_ptr<WorldSession> session,
-        std::shared_ptr<const Gy09WorldContext> context);
+  public:
+    [[nodiscard]] static core::Result<std::unique_ptr<Gy09WorldSession>>
+    create(std::unique_ptr<WorldSession> session, std::shared_ptr<const Gy09WorldContext> context);
 
-    [[nodiscard]] static SnapshotParticipantRegistry participant_registry(
-        std::shared_ptr<const Gy09WorldContext> context,
-        SnapshotParticipantRegistry base = {});
+    [[nodiscard]] static SnapshotParticipantRegistry
+    participant_registry(std::shared_ptr<const Gy09WorldContext> context,
+                         SnapshotParticipantRegistry base = {});
 
     [[nodiscard]] SaveGame snapshot() const;
 
-    [[nodiscard]] WorldSession& session() noexcept
+    [[nodiscard]] WorldSession &session() noexcept
     {
         return *session_;
     }
 
-    [[nodiscard]] const WorldSession& session() const noexcept
+    [[nodiscard]] const WorldSession &session() const noexcept
     {
         return *session_;
     }
 
-    [[nodiscard]] const Gy09WorldContext& context() const noexcept
+    [[nodiscard]] const Gy09WorldContext &context() const noexcept
     {
         return *context_;
     }
 
-private:
+  private:
     Gy09WorldSession(std::unique_ptr<WorldSession> session,
                      std::shared_ptr<const Gy09WorldContext> context);
 
@@ -50,35 +49,28 @@ private:
 /// after the GY-09 participant and composition fingerprint validate.
 class Gy09WorldSessionSlot final
 {
-public:
-    [[nodiscard]] WorldSession* get() noexcept;
-    [[nodiscard]] const WorldSession* get() const noexcept;
+  public:
+    [[nodiscard]] WorldSession *get() noexcept;
+    [[nodiscard]] const WorldSession *get() const noexcept;
 
-    [[nodiscard]] core::Result<bool> set(
-        std::unique_ptr<WorldSession> session,
-        std::shared_ptr<const Gy09WorldContext> context);
+    [[nodiscard]] core::Result<bool> set(std::unique_ptr<WorldSession> session,
+                                         std::shared_ptr<const Gy09WorldContext> context);
 
-    void save(const std::filesystem::path& path) const;
-    [[nodiscard]] PersistenceStatus try_save(
-        const std::filesystem::path& path) const noexcept;
+    void save(const std::filesystem::path &path) const;
+    [[nodiscard]] PersistenceStatus try_save(const std::filesystem::path &path) const noexcept;
 
-    void load(
-        const std::filesystem::path& path,
-        std::shared_ptr<const Gy09WorldContext> context,
-        EventHandlerRegistry handlers,
-        ActionDefinitionRegistry action_definitions,
-        core::time::MonotonicClock* monotonic_clock = nullptr,
-        SnapshotParticipantRegistry participant_registry = {});
+    void load(const std::filesystem::path &path, std::shared_ptr<const Gy09WorldContext> context,
+              EventHandlerRegistry handlers, ActionDefinitionRegistry action_definitions,
+              core::time::MonotonicClock *monotonic_clock = nullptr,
+              SnapshotParticipantRegistry participant_registry = {});
 
-    [[nodiscard]] PersistenceStatus try_load(
-        const std::filesystem::path& path,
-        std::shared_ptr<const Gy09WorldContext> context,
-        EventHandlerRegistry handlers,
-        ActionDefinitionRegistry action_definitions,
-        core::time::MonotonicClock* monotonic_clock = nullptr,
-        SnapshotParticipantRegistry participant_registry = {}) noexcept;
+    [[nodiscard]] PersistenceStatus
+    try_load(const std::filesystem::path &path, std::shared_ptr<const Gy09WorldContext> context,
+             EventHandlerRegistry handlers, ActionDefinitionRegistry action_definitions,
+             core::time::MonotonicClock *monotonic_clock = nullptr,
+             SnapshotParticipantRegistry participant_registry = {}) noexcept;
 
-private:
+  private:
     std::unique_ptr<Gy09WorldSession> active_;
 };
 

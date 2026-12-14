@@ -138,9 +138,8 @@ TEST_CASE("GY-09 context participant survives snapshot and staged restore")
     CHECK(context.value()->world_id().value == 7);
 
     Gy09WorldSessionSlot slot;
-    auto session = WorldSession::restore(
-        simulation_world, initial_save(), EventHandlerRegistry{},
-        ActionDefinitionRegistry{});
+    auto session = WorldSession::restore(simulation_world, initial_save(), EventHandlerRegistry{},
+                                         ActionDefinitionRegistry{});
     const auto set = slot.set(std::move(session), context.value());
     REQUIRE(set);
     REQUIRE(slot.get() != nullptr);
@@ -148,21 +147,16 @@ TEST_CASE("GY-09 context participant survives snapshot and staged restore")
     const auto path =
         std::filesystem::temp_directory_path() / "eldoria_gy09_context_roundtrip.save";
     slot.save(path);
-    const auto* previous_active = slot.get();
+    const auto *previous_active = slot.get();
 
-    slot.load(path, context.value(), EventHandlerRegistry{},
-              ActionDefinitionRegistry{});
+    slot.load(path, context.value(), EventHandlerRegistry{}, ActionDefinitionRegistry{});
     REQUIRE(slot.get() != nullptr);
     CHECK(slot.get()->world().world_clock().now() == 0);
 
     const auto restored_save = slot.get()->snapshot();
     const auto participant = std::find_if(
-        restored_save.participants.begin(),
-        restored_save.participants.end(),
-        [](const auto& state)
-        {
-            return state.participant_id == "eldoria.gy09.context";
-        });
+        restored_save.participants.begin(), restored_save.participants.end(),
+        [](const auto &state) { return state.participant_id == "eldoria.gy09.context"; });
     REQUIRE(participant != restored_save.participants.end());
     CHECK(participant->required);
     CHECK(participant->schema_version == 1);
@@ -180,33 +174,27 @@ TEST_CASE("GY-09 restore rejects mismatched artifacts without replacing the acti
     REQUIRE(mismatched_context);
 
     Gy09WorldSessionSlot slot;
-    auto session = WorldSession::restore(
-        simulation_world, initial_save(), EventHandlerRegistry{},
-        ActionDefinitionRegistry{});
+    auto session = WorldSession::restore(simulation_world, initial_save(), EventHandlerRegistry{},
+                                         ActionDefinitionRegistry{});
     REQUIRE(slot.set(std::move(session), context.value()));
 
-    const auto path =
-        std::filesystem::temp_directory_path() / "eldoria_gy09_context_mismatch.save";
+    const auto path = std::filesystem::temp_directory_path() / "eldoria_gy09_context_mismatch.save";
     slot.save(path);
-    const auto* previous_active = slot.get();
+    const auto *previous_active = slot.get();
 
-    CHECK_THROWS(slot.load(
-        path, mismatched_context.value(), EventHandlerRegistry{},
-        ActionDefinitionRegistry{}));
+    CHECK_THROWS(slot.load(path, mismatched_context.value(), EventHandlerRegistry{},
+                           ActionDefinitionRegistry{}));
     CHECK(slot.get() == previous_active);
 
     auto incomplete = slot.get()->snapshot();
-    std::erase_if(incomplete.participants, [](const auto& state)
-    {
-        return state.participant_id == "eldoria.gy09.context";
-    });
+    std::erase_if(incomplete.participants,
+                  [](const auto &state) { return state.participant_id == "eldoria.gy09.context"; });
     const auto missing_path =
         std::filesystem::temp_directory_path() / "eldoria_gy09_context_missing.save";
     write_atomic(missing_path, incomplete);
 
-    CHECK_THROWS(slot.load(
-        missing_path, context.value(), EventHandlerRegistry{},
-        ActionDefinitionRegistry{}));
+    CHECK_THROWS(slot.load(missing_path, context.value(), EventHandlerRegistry{},
+                           ActionDefinitionRegistry{}));
     CHECK(slot.get() == previous_active);
 
     std::filesystem::remove(path);
@@ -220,11 +208,9 @@ TEST_CASE("GY-09 composition rejects a different simulation definition instance"
     auto context = make_context(context_definition);
     REQUIRE(context);
 
-    auto session = WorldSession::restore(
-        session_definition, initial_save(), EventHandlerRegistry{},
-        ActionDefinitionRegistry{});
-    const auto composition =
-        Gy09WorldSession::create(std::move(session), context.value());
+    auto session = WorldSession::restore(session_definition, initial_save(), EventHandlerRegistry{},
+                                         ActionDefinitionRegistry{});
+    const auto composition = Gy09WorldSession::create(std::move(session), context.value());
 
     REQUIRE_FALSE(composition);
 }
