@@ -7,6 +7,7 @@
 #include <compare>
 #include <cstdint>
 #include <limits>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -292,5 +293,178 @@ commit_regional_catch_up_batch(RegionalLifecycleRecord &record, std::uint64_t ex
     record = candidate;
     return core::Result<void>::success();
 }
+
+
+/// Owns the canonical lifecycle record set for one world. Mutations are
+/// applied to a candidate record and published only after invariant checks.
+class RegionalLifecycleManager final
+{
+  public:
+    [[nodiscard]] static core::Result<RegionalLifecycleManager>
+    create(world::WorldId world_id, std::vector<RegionalLifecycleRecord> records)
+    {
+        if (!world_id)
+        {
+            return core::Result<RegionalLifecycleManager>::failure(
+                {core::ErrorCode::invalid_argument, "Lifecycle manager requires a valid WorldId"});
+        }
+
+        std::sort(records.begin(), records.end(), [](const auto &left, const auto &right)
+                  { return left.local_area.value < right.local_area.value; });
+        for (std::size_t index = 0; index < records.size(); ++index)
+        {
+            const auto &record = records[index];
+            if (record.world != world_id)
+            {
+                return core::Result<RegionalLifecycleManager>::failure(
+                    {core::ErrorCode::invalid_argument, "Lifecycle record belongs to another world"});
+            }
+            const auto valid = validate_regional_lifecycle(record);
+            if (!valid)
+            {
+                return core::Result<RegionalLifecycleManager>::failure(valid.error());
+            }
+            if (index != 0 && records[index - 1].local_area == record.local_area)
+            {
+                return core::Result<RegionalLifecycleManager>::failure(
+                    {core::ErrorCode::invalid_argument, "Duplicate LocalArea lifecycle record"});
+            }
+        }
+
+        return core::Result<RegionalLifecycleManager>::success(
+            RegionalLifecycleManager{world_id, std::move(records)});
+    }
+
+    [[nodiscard]] world::WorldId world_id() const noexcept
+    {
+        return world_id_;
+    }
+
+    [[nodiscard]] const std::vector<RegionalLifecycleRecord> &records() const noexcept
+    {
+        return records_;
+    }
+
+    [[nodiscard]] const RegionalLifecycleRecord *find(world::LocalAreaId local_area) const noexcept
+    {
+        const auto iterator = std::lower_bound(
+            records_.cbegin(), records_.cend(), local_area.value,
+            [](const auto &record, std::uint64_t value)
+            { return record.local_area.value < value; });
+        return iterator == records_.cend() ? nullptr : &*iterator;
+    }
+
+    [[nodiscard]] core::Result<void> transition_to_remote(
+        world::LocalAreaId local_area, std::uint64_t committed_world_tick,
+        std::uint64_t committed_world_day, bool transaction_open)
+    {
+        auto iterator = locate(local_area);
+        if (iterator == records_.end())
+        {
+            return missing_region();
+        }
+        auto candidate = *iterator;
+        const auto result = eldoria::simulation::transition_region_to_remote(
+            candidate, committed_world_tick, committed_world_day, transaction_open);
+        if (!result)
+        {
+            return result;
+        }
+        *iterator = std::move(candidate);
+        return core::Result<void>::success();
+    }
+
+    [[nodiscard]] core::Result<void> begin_catch_up(
+        world::LocalAreaId local_area, std::uint64_t target_world_tick)
+    {
+        auto iterator = locate(local_area);
+        if (iterator == records_.end())
+        {
+            return missing_region();
+        }
+        auto candidate = *iterator;
+        const auto result = begin_regional_catch_up(candidate, target_world_tick);
+        if (!result)
+        {
+            return result;
+        }
+        *iterator = std::move(candidate);
+        return core::Result<void>::success();
+    }
+
+    [[nodiscard]] core::Result<void> commit_catch_up_batch(
+        world::LocalAreaId local_area, std::uint64_t expected_first_tick,
+        std::uint64_t committed_through_tick)
+    {
+        auto iterator = locate(local_area);
+        if (iterator == records_.end())
+        {
+            return missing_region();
+        }
+        auto candidate = *iterator;
+        const auto result = eldoria::simulation::commit_regional_catch_up_batch(
+            candidate, expected_first_tick, committed_through_tick);
+        if (!result)
+        {
+            return result;
+        }
+        *iterator = std::move(candidate);
+        return core::Result<void>::success();
+    }
+
+    [[nodiscard]] std::uint64_t canonical_hash() const noexcept
+    {
+        auto hash = std::uint64_t{14695981039346656037ULL};
+        const auto append = [&hash](std::uint64_t value, std::size_t width) noexcept
+        {
+            for (std::size_t index = 0; index < width; ++index)
+            {
+                hash ^= static_cast<std::uint8_t>(value >> (index * 8U));
+                hash *= 1099511628211ULL;
+            }
+        };
+        append(1, sizeof(std::uint32_t));
+        append(world_id_.value, sizeof(world_id_.value));
+        append(records_.size(), sizeof(std::uint64_t));
+        for (const auto &record : records_)
+        {
+            append(record.world.value, sizeof(record.world.value));
+            append(record.local_area.value, sizeof(record.local_area.value));
+            append(static_cast<std::uint8_t>(record.state), sizeof(std::uint8_t));
+            append(static_cast<std::uint8_t>(record.lod), sizeof(std::uint8_t));
+            append(record.last_committed_world_tick, sizeof(record.last_committed_world_tick));
+            append(record.last_committed_world_day, sizeof(record.last_committed_world_day));
+            append(record.catch_up_target_tick, sizeof(record.catch_up_target_tick));
+            append(record.next_catch_up_tick, sizeof(record.next_catch_up_tick));
+            append(record.schema_version, sizeof(record.schema_version));
+            append(record.policy_version, sizeof(record.policy_version));
+        }
+        return hash;
+    }
+
+  private:
+    using Iterator = std::vector<RegionalLifecycleRecord>::iterator;
+
+    RegionalLifecycleManager(world::WorldId world_id, std::vector<RegionalLifecycleRecord> records)
+        : world_id_{world_id}, records_{std::move(records)}
+    {
+    }
+
+    [[nodiscard]] Iterator locate(world::LocalAreaId local_area) noexcept
+    {
+        return std::lower_bound(records_.begin(), records_.end(), local_area.value,
+                                [](const auto &record, std::uint64_t value)
+                                { return record.local_area.value < value; });
+    }
+
+    [[nodiscard]] core::Result<void> missing_region() const
+    {
+        return core::Result<void>::failure(
+            {core::ErrorCode::out_of_range, "LocalArea has no lifecycle record in this world"});
+    }
+
+    world::WorldId world_id_{};
+    std::vector<RegionalLifecycleRecord> records_;
+};
 
 } // namespace eldoria::simulation

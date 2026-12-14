@@ -156,3 +156,51 @@ TEST_CASE("System capability declarations fail closed without parity or invarian
     capability.system_id = "invalid id";
     CHECK_FALSE(validate_regional_capability(capability));
 }
+
+
+TEST_CASE("Lifecycle manager canonicalizes ownership and rejects duplicate or foreign records")
+{
+    auto first = remote_region();
+    auto second = remote_region();
+    second.local_area = eldoria::world::LocalAreaId{3};
+
+    auto manager = RegionalLifecycleManager::create(eldoria::world::WorldId{7}, {first, second});
+    REQUIRE(manager);
+    REQUIRE(manager.value().records().size() == 2);
+    CHECK(manager.value().records()[0].local_area.value == 3);
+    CHECK(manager.value().records()[1].local_area.value == 12);
+
+    auto reversed = RegionalLifecycleManager::create(eldoria::world::WorldId{7}, {second, first});
+    REQUIRE(reversed);
+    CHECK(reversed.value().canonical_hash() == manager.value().canonical_hash());
+
+    CHECK_FALSE(RegionalLifecycleManager::create(eldoria::world::WorldId{7}, {first, first}));
+    CHECK_FALSE(RegionalLifecycleManager::create(eldoria::world::WorldId{8}, {first}));
+}
+
+TEST_CASE("Lifecycle manager publishes only validated transitions")
+{
+    auto manager = RegionalLifecycleManager::create(eldoria::world::WorldId{7}, {remote_region()});
+    REQUIRE(manager);
+    const auto initial_hash = manager.value().canonical_hash();
+
+    CHECK_FALSE(manager.value().transition_to_remote(eldoria::world::LocalAreaId{99}, 120, 2, false));
+    CHECK(manager.value().canonical_hash() == initial_hash);
+
+    REQUIRE(manager.value().begin_catch_up(eldoria::world::LocalAreaId{12}, 150));
+    const auto *catching_up = manager.value().find(eldoria::world::LocalAreaId{12});
+    REQUIRE(catching_up != nullptr);
+    CHECK(catching_up->state == RegionalLifecycleState::catching_up);
+
+    const auto before_invalid = manager.value().canonical_hash();
+    CHECK_FALSE(manager.value().commit_catch_up_batch(
+        eldoria::world::LocalAreaId{12}, 62, 100));
+    CHECK(manager.value().canonical_hash() == before_invalid);
+
+    REQUIRE(manager.value().commit_catch_up_batch(
+        eldoria::world::LocalAreaId{12}, 61, 150));
+    const auto *active = manager.value().find(eldoria::world::LocalAreaId{12});
+    REQUIRE(active != nullptr);
+    CHECK(active->state == RegionalLifecycleState::active);
+    CHECK(active->last_committed_world_tick == 150);
+}
