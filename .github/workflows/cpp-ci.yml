@@ -103,6 +103,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes clang-format clang-tidy
+      - name: Print exact GY-09 clang-format diff (temporary diagnostic)
+        continue-on-error: true
+        run: |
+          for file in include/eldoria/simulation/regional_execution_context.hpp tests/simulation/gy09_world_context_tests.cpp; do
+            echo "::group::clang-format diff: $file"
+            clang-format "$file" | diff -u "$file" - || true
+            echo "::endgroup::"
+          done
       - name: Check GY-09 formatting (blocking)
         run: clang-format --dry-run --Werror include/eldoria/simulation/local_area_macro_association.hpp tests/simulation/local_area_macro_association_tests.cpp include/eldoria/simulation/gy09_world_context.hpp include/eldoria/simulation/regional_execution_context.hpp src/simulation/gy09_world_context.cpp include/eldoria/simulation/persistence/gy09_world_session.hpp src/simulation/persistence/gy09_world_session.cpp tests/simulation/gy09_world_context_tests.cpp
       - name: Report existing GY-07/GY-08 formatting baseline (non-blocking)
