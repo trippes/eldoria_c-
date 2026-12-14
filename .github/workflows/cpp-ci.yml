@@ -106,13 +106,18 @@ jobs:
       - name: Print exact GY-09 clang-format diff (temporary diagnostic)
         continue-on-error: true
         run: |
-          for file in include/eldoria/simulation/regional_lifecycle.hpp include/eldoria/simulation/regional_execution_context.hpp include/eldoria/simulation/scheduled_event_pipeline.hpp tests/simulation/regional_lifecycle_tests.cpp tests/simulation/gy09_world_context_tests.cpp tests/simulation/scheduled_event_pipeline_tests.cpp; do
+          for file in include/eldoria/simulation/regional_lifecycle.hpp include/eldoria/simulation/regional_execution_context.hpp include/eldoria/simulation/scheduled_event_pipeline.hpp include/eldoria/simulation/regional_execution.hpp include/eldoria/resources/gy09_global_daily_barrier.hpp src/resources/gy09_global_daily_barrier.cpp tests/simulation/regional_execution_tests.cpp tests/resources/gy09_global_daily_barrier_tests.cpp tests/simulation/regional_lifecycle_tests.cpp tests/simulation/gy09_world_context_tests.cpp tests/simulation/scheduled_event_pipeline_tests.cpp; do
             echo "::group::clang-format diff: $file"
             clang-format "$file" | diff -u "$file" - || true
             echo "::endgroup::"
           done
       - name: Check GY-09 formatting (blocking)
-        run: clang-format --dry-run --Werror include/eldoria/simulation/local_area_macro_association.hpp tests/simulation/local_area_macro_association_tests.cpp include/eldoria/simulation/gy09_world_context.hpp include/eldoria/simulation/regional_execution_context.hpp include/eldoria/simulation/regional_lifecycle.hpp src/simulation/gy09_world_context.cpp include/eldoria/simulation/persistence/gy09_world_session.hpp src/simulation/persistence/gy09_world_session.cpp tests/simulation/gy09_world_context_tests.cpp tests/simulation/regional_lifecycle_tests.cpp include/eldoria/simulation/scheduled_event_pipeline.hpp tests/simulation/scheduled_event_pipeline_tests.cpp
+        run: clang-format --dry-run --Werror include/eldoria/simulation/local_area_macro_association.hpp tests/simulation/local_area_macro_association_tests.cpp include/eldoria/simulation/gy09_world_context.hpp include/eldoria/simulation/regional_execution_context.hpp include/eldoria/simulation/regional_lifecycle.hpp src/simulation/gy09_world_context.cpp include/eldoria/simulation/persistence/gy09_world_session.hpp src/simulation/persistence/gy09_world_session.cpp tests/simulation/gy09_world_context_tests.cpp tests/simulation/regional_lifecycle_tests.cpp include/eldoria/simulation/scheduled_event_pipeline.hpp tests/simulation/scheduled_event_pipeline_tests.cpp \
+            include/eldoria/simulation/regional_execution.hpp \
+            include/eldoria/resources/gy09_global_daily_barrier.hpp \
+            src/resources/gy09_global_daily_barrier.cpp \
+            tests/simulation/regional_execution_tests.cpp \
+            tests/resources/gy09_global_daily_barrier_tests.cpp
       - name: Report existing GY-07/GY-08 formatting baseline (non-blocking)
         continue-on-error: true
         run: clang-format --dry-run --Werror include/eldoria/resources/natural_resources.hpp src/resources/natural_resources.cpp include/eldoria/resources/natural_resources_persistence.hpp src/resources/natural_resources_persistence.cpp tests/resources/natural_resources_tests.cpp src/ecology/species_catalog.cpp src/ecology/ecology_state.cpp src/ecology/ecology_generation.cpp tests/ecology/species_catalog_tests.cpp tests/ecology/ecology_generation_tests.cpp tests/ecology/ecology_state_tests.cpp include/eldoria/simulation/ecology_simulation.hpp src/simulation/ecology_simulation.cpp src/simulation/persistence/ecology_snapshot_participant.cpp tests/ecology/ecology_simulation_tests.cpp tests/ecology/ecology_persistence_tests.cpp include/eldoria/simulation/persistence/ecology_snapshot_participant.hpp tests/ecology/ecology_benchmark.cpp
@@ -136,7 +141,10 @@ jobs:
             src/simulation/persistence/gy09_world_session.cpp \
             tests/simulation/gy09_world_context_tests.cpp \
             tests/simulation/regional_lifecycle_tests.cpp \
-            tests/simulation/scheduled_event_pipeline_tests.cpp
+            tests/simulation/scheduled_event_pipeline_tests.cpp \
+            tests/simulation/regional_execution_tests.cpp \
+            src/resources/gy09_global_daily_barrier.cpp \
+            tests/resources/gy09_global_daily_barrier_tests.cpp
 
   ecology-benchmarks:
     name: GY-07/GY-08 ${{ matrix.profile }} profile benchmark
