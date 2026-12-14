@@ -114,6 +114,7 @@ class RegionalEventLedger final
 public:
     static constexpr std::uint32_t schema_version = 1;
     static constexpr std::size_t maximum_event_records = 65536U;
+    static constexpr std::size_t maximum_payload_bytes = 16U * 1024U * 1024U;
 
     explicit RegionalEventLedger(world::WorldId world, std::size_t capacity = 4096U)
         : world_{world}, capacity_{capacity}
@@ -159,7 +160,9 @@ public:
             !detail::is_stable_event_identifier(event.event_type) ||
             !detail::is_stable_event_identifier(event.producer_system_id) ||
             !detail::is_stable_event_identifier(event.consumer_system_id) ||
-            event.payload.size() > 65536U ||
+            event.event_type.size() > 256U || event.producer_system_id.size() > 128U ||
+            event.consumer_system_id.size() > 128U || event.payload.size() > 65536U ||
+            payload_bytes_ > maximum_payload_bytes - event.payload.size() ||
             (event.importance != RegionalEventImportance::important &&
              event.importance != RegionalEventImportance::critical))
             return core::Result<void>::failure(
@@ -170,10 +173,27 @@ public:
         if (events_.contains(event.id))
             return core::Result<void>::failure(
                 {core::ErrorCode::invalid_argument, "Duplicate regional EventId"});
-        if (!sequences_.insert(event.deterministic_sequence).second)
+        const auto sequence = sequences_.insert(event.deterministic_sequence);
+        if (!sequence.second)
             return core::Result<void>::failure(
                 {core::ErrorCode::invalid_argument, "Duplicate regional deterministic event sequence"});
-        events_.emplace(event.id, std::move(event));
+        const auto payload_size = event.payload.size();
+        try
+        {
+            const auto inserted = events_.emplace(event.id, std::move(event));
+            if (!inserted.second)
+            {
+                sequences_.erase(sequence.first);
+                return core::Result<void>::failure(
+                    {core::ErrorCode::invalid_argument, "Duplicate regional EventId"});
+            }
+            payload_bytes_ += payload_size;
+        }
+        catch (...)
+        {
+            sequences_.erase(sequence.first);
+            throw;
+        }
         return core::Result<void>::success();
     }
 
@@ -227,7 +247,7 @@ public:
     void swap(RegionalEventLedger& other) noexcept
     {
         std::swap(world_,other.world_);std::swap(capacity_,other.capacity_);
-        events_.swap(other.events_);sequences_.swap(other.sequences_);receipts_.swap(other.receipts_);
+        events_.swap(other.events_);sequences_.swap(other.sequences_);receipts_.swap(other.receipts_);std::swap(payload_bytes_,other.payload_bytes_);
     }
 
     [[nodiscard]] std::uint64_t canonical_hash() const noexcept
@@ -289,6 +309,7 @@ private:
     std::map<EventId, RegionalEventMetadata> events_;
     std::set<std::uint64_t> sequences_;
     std::vector<RegionalEventReceipt> receipts_;
+    std::size_t payload_bytes_{0};
 };
 
 class PreparedRegionalEventLedgerCommit final : public PreparedTickCommit
