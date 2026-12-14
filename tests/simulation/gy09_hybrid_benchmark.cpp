@@ -150,13 +150,9 @@ void run_profile(const Profile &profile, Report &report)
     report.row(profile, "climate_biomes_generation", climate_ms, 0,
                profile.regions, profile.events, 0, 0, 0);
 
-    ecology::SpeciesCatalog catalog;
-    auto species = ecology::generate_species_catalog(gen.seed.value());
-    if (!species) throw std::runtime_error(species.error().message);
-    catalog = std::move(species.value());
-
     auto initial_ecology = ecology::generate_initial_ecology(geography, climate);
     if (!initial_ecology) throw std::runtime_error(initial_ecology.error().message);
+    auto catalog = initial_ecology.value().species_catalog;
     auto ecology_state = initial_ecology.value().state;
 
     resources::NaturalResourcesGenerationStage resource_stage;
