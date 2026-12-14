@@ -1,4 +1,5 @@
 #pragma once
+#include "eldoria/core/error.hpp"
 #include "eldoria/core/time/monotonic_clock.hpp"
 #include "eldoria/simulation/action_system_persistence.hpp"
 #include "eldoria/simulation/persistence/save_game.hpp"
@@ -7,6 +8,7 @@
 #include "eldoria/simulation/simulation_runtime.hpp"
 #include "eldoria/simulation/action_system_pipeline.hpp"
 #include <memory>
+#include <string_view>
 namespace eldoria::simulation::persistence {
 class Gy09WorldSession;
 class Gy09WorldSessionSlot;
@@ -21,6 +23,9 @@ public:
   core::time::MonotonicClock* monotonic_clock=nullptr,
   SnapshotParticipantRegistry participant_registry={});
  [[nodiscard]] SaveGame snapshot() const;
+ [[nodiscard]] core::Result<void> register_snapshot_participant(std::unique_ptr<SnapshotParticipant> participant);
+ [[nodiscard]] SnapshotParticipant* find_snapshot_participant(std::string_view participant_id) noexcept;
+ [[nodiscard]] const SnapshotParticipant* find_snapshot_participant(std::string_view participant_id) const noexcept;
  [[nodiscard]] WorldInstance& world() noexcept{return *world_;}
  [[nodiscard]] const WorldInstance& world() const noexcept{return *world_;}
  [[nodiscard]] SimulationRuntime& runtime() noexcept{return *runtime_;}

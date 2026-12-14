@@ -47,6 +47,35 @@ std::unique_ptr<WorldSession> WorldSession::restore(std::shared_ptr<const WorldD
   std::move(handlers),std::move(action_definitions),monotonic_clock,
   std::move(participant_registry)}};
 }
+core::Result<void> WorldSession::register_snapshot_participant(
+ std::unique_ptr<SnapshotParticipant> participant)
+{
+ if(!participant || participant->participant_id().empty() || participant->schema_version()==0)
+  return core::Result<void>::failure({core::ErrorCode::invalid_argument,"Snapshot participant identity and schema are required"});
+ if(world_->world_clock().now()!=0 || scheduler_.snapshot().has_committed_tick)
+  return core::Result<void>::failure({core::ErrorCode::invalid_state,"Snapshot participants can only be attached before the first committed tick"});
+ const auto id=participant->participant_id();
+ for(const auto& existing:participants_)
+  if(existing && existing->participant_id()==id)
+   return core::Result<void>::failure({core::ErrorCode::invalid_argument,"Duplicate live snapshot participant ID"});
+ for(const auto& opaque:opaque_optional_participants_)
+  if(opaque.participant_id==id)
+   return core::Result<void>::failure({core::ErrorCode::invalid_state,"Participant ID is retained as an opaque optional record"});
+ participants_.push_back(std::move(participant));
+ return core::Result<void>::success();
+}
+SnapshotParticipant* WorldSession::find_snapshot_participant(std::string_view id) noexcept
+{
+ for(auto& participant:participants_)
+  if(participant && participant->participant_id()==id) return participant.get();
+ return nullptr;
+}
+const SnapshotParticipant* WorldSession::find_snapshot_participant(std::string_view id) const noexcept
+{
+ for(const auto& participant:participants_)
+  if(participant && participant->participant_id()==id) return participant.get();
+ return nullptr;
+}
 SaveGame WorldSession::snapshot() const{
  SaveGame save;const auto& calendar=world_->definition().calendar_definition();
  save.calendar_definition_id=calendar.id;save.calendar_definition_version=calendar.version;
