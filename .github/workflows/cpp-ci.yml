@@ -125,17 +125,16 @@ jobs:
             tests/simulation/regional_lifecycle_tests.cpp \
             include/eldoria/simulation/scheduled_event_pipeline.hpp \
             tests/simulation/scheduled_event_pipeline_tests.cpp \
-            tests/simulation/regional_event_ledger_tests.cpp \
             include/eldoria/simulation/regional_execution.hpp \
+            tests/simulation/regional_execution_tests.cpp \
             include/eldoria/resources/gy09_global_daily_barrier.hpp \
             src/resources/gy09_global_daily_barrier.cpp \
-            tests/simulation/regional_execution_tests.cpp \
             tests/resources/gy09_global_daily_barrier_tests.cpp \
             include/eldoria/simulation/regional_event_ledger.hpp \
+            tests/simulation/regional_event_ledger_tests.cpp \
             include/eldoria/simulation/persistence/world_session.hpp \
             src/simulation/persistence/world_session.cpp \
             include/eldoria/simulation/persistence/regional_lifecycle_participant.hpp \
-            tests/simulation/regional_event_ledger_tests.cpp \
             tests/simulation/gy09_hybrid_benchmark.cpp
       - name: Report existing GY-07/GY-08 formatting baseline (non-blocking)
         continue-on-error: true
