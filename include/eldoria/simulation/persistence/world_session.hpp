@@ -6,11 +6,13 @@
 #include "eldoria/simulation/persistence/deterministic_rng_registry.hpp"
 #include "eldoria/simulation/simulation_runtime.hpp"
 #include "eldoria/simulation/action_system_pipeline.hpp"
-#include "eldoria/simulation/gy09_world_context.hpp"
 #include <memory>
 namespace eldoria::simulation::persistence {
+class Gy09WorldSession;
+class Gy09WorldSessionSlot;
 /// Owns a fully staged world session. Its internal references remain stable for its lifetime.
 class WorldSession final {
+ friend class Gy09WorldSession;
 public:
  WorldSession(const WorldSession&)=delete;WorldSession& operator=(const WorldSession&)=delete;
  [[nodiscard]] static std::unique_ptr<WorldSession> restore(
@@ -19,8 +21,6 @@ public:
   core::time::MonotonicClock* monotonic_clock=nullptr,
   SnapshotParticipantRegistry participant_registry={});
  [[nodiscard]] SaveGame snapshot() const;
- [[nodiscard]] core::Result<bool> attach_gy09_context(std::shared_ptr<const Gy09WorldContext> context);
- [[nodiscard]] const std::shared_ptr<const Gy09WorldContext>& gy09_context() const noexcept{return gy09_context_;}
  [[nodiscard]] WorldInstance& world() noexcept{return *world_;}
  [[nodiscard]] const WorldInstance& world() const noexcept{return *world_;}
  [[nodiscard]] SimulationRuntime& runtime() noexcept{return *runtime_;}
@@ -44,10 +44,10 @@ private:
  SnapshotParticipantRegistry participant_registry_;
  std::vector<std::unique_ptr<SnapshotParticipant>> participants_;
  std::vector<ParticipantState> opaque_optional_participants_;
- std::shared_ptr<const Gy09WorldContext> gy09_context_;
 };
 /// Swaps the active session only after file decode and complete staging restore succeed.
 class WorldSessionSlot final {
+ friend class Gy09WorldSessionSlot;
 public:
  [[nodiscard]] WorldSession* get() noexcept{return active_.get();}
  [[nodiscard]] const WorldSession* get() const noexcept{return active_.get();}
