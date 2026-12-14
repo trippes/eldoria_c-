@@ -1,4 +1,5 @@
 #include "eldoria/simulation/regional_event_ledger.hpp"
+#include "eldoria/simulation/persistence/regional_lifecycle_participant.hpp"
 #include "eldoria/simulation/persistence/world_session.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
@@ -51,5 +52,28 @@ TEST_CASE("Regional event ledger participant survives WorldSession save and stag
  WorldSessionSlot restored;restored.load(path,definition,EventHandlerRegistry{},ActionDefinitionRegistry{},nullptr,std::move(registry));
  const auto* participant=dynamic_cast<const RegionalEventLedgerParticipant*>(restored.get()->find_snapshot_participant(RegionalEventLedgerParticipant::id));
  REQUIRE(participant!=nullptr);CHECK(participant->ledger()->canonical_hash()==ledger->canonical_hash());CHECK(participant->ledger()->has_receipt(EventId{21},"eldoria.notifications"));
+ std::filesystem::remove(path);
+}
+
+TEST_CASE("Regional lifecycle continuation persists through WorldSession restore")
+{
+ auto definition=calendar_definition();
+ auto session=WorldSession::restore(definition,initial_save(),EventHandlerRegistry{},ActionDefinitionRegistry{});
+ RegionalLifecycleRecord record;record.world=eldoria::world::WorldId{7};record.local_area=eldoria::world::LocalAreaId{3};
+ REQUIRE(transition_region_to_remote(record,60,1,false));
+ REQUIRE(begin_regional_catch_up(record,180));
+ auto manager=RegionalLifecycleManager::create(eldoria::world::WorldId{7},{record});
+ REQUIRE(manager);
+ const auto expected_hash=manager.value().canonical_hash();
+ REQUIRE(session->register_snapshot_participant(std::make_unique<RegionalLifecycleSnapshotParticipant>(std::move(manager.value()))));
+ const auto path=std::filesystem::temp_directory_path()/"eldoria_gy09_lifecycle_continuation.save";
+ write_atomic(path,session->snapshot());
+ SnapshotParticipantRegistry registry;register_regional_lifecycle_factory(registry);
+ WorldSessionSlot restored;restored.load(path,definition,EventHandlerRegistry{},ActionDefinitionRegistry{},nullptr,std::move(registry));
+ const auto* participant=dynamic_cast<const RegionalLifecycleSnapshotParticipant*>(restored.get()->find_snapshot_participant(RegionalLifecycleSnapshotParticipant::id));
+ REQUIRE(participant!=nullptr);CHECK(participant->manager().canonical_hash()==expected_hash);
+ const auto* restored_record=participant->manager().find(eldoria::world::LocalAreaId{3});
+ REQUIRE(restored_record!=nullptr);CHECK(restored_record->state==RegionalLifecycleState::catching_up);
+ CHECK(restored_record->next_catch_up_tick==61);CHECK(restored_record->catch_up_target_tick==180);
  std::filesystem::remove(path);
 }
