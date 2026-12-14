@@ -26,7 +26,7 @@ TEST_CASE("Regional event ledger enforces canonical ordering, receipts, idempote
  RegionalEventReceipt receipt{EventId{2},"eldoria.notifications",11,0xABC};
  REQUIRE(ledger.record_receipt(receipt));REQUIRE(ledger.record_receipt(receipt));CHECK(ledger.has_receipt(EventId{2},"eldoria.notifications"));
  auto conflict=receipt;conflict.result_hash=9;CHECK_FALSE(ledger.record_receipt(conflict));
- CHECK(ledger.pending_events().size()==2);
+ CHECK(ledger.pending_events().size()==2);CHECK_FALSE(ledger.is_critical_event(EventId{2}));
  CHECK_FALSE(ledger.enqueue(event(4,RegionalEventImportance::critical,12,4)));
 }
 TEST_CASE("Regional event ledger snapshot round-trips pending events and durable receipts"){
