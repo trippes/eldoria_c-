@@ -30,8 +30,9 @@ class RegionalExecutionContext final
 {
   public:
     [[nodiscard]] static core::Result<RegionalExecutionContext>
-    create(std::shared_ptr<const Gy09WorldContext> world_context,
-           RegionalExecutionRequest request)
+    create(
+        std::shared_ptr<const Gy09WorldContext> world_context,
+        RegionalExecutionRequest request)
     {
         if (!world_context || !request.world || !request.local_area ||
             request.policy_version == 0 || request.world != world_context->world_id() ||
@@ -65,8 +66,14 @@ class RegionalExecutionContext final
         return core::Result<RegionalExecutionContext>::success(std::move(result));
     }
 
-    [[nodiscard]] world::WorldId world_id() const noexcept { return request_.world; }
-    [[nodiscard]] world::LocalAreaId local_area_id() const noexcept { return request_.local_area; }
+    [[nodiscard]] world::WorldId world_id() const noexcept
+    {
+        return request_.world;
+    }
+    [[nodiscard]] world::LocalAreaId local_area_id() const noexcept
+    {
+        return request_.local_area;
+    }
     [[nodiscard]] std::uint64_t target_world_tick() const noexcept
     {
         return request_.target_world_tick;
@@ -75,8 +82,14 @@ class RegionalExecutionContext final
     {
         return request_.completed_world_day;
     }
-    [[nodiscard]] WorldSeason season() const noexcept { return request_.season; }
-    [[nodiscard]] std::uint32_t policy_version() const noexcept { return request_.policy_version; }
+    [[nodiscard]] WorldSeason season() const noexcept
+    {
+        return request_.season;
+    }
+    [[nodiscard]] std::uint32_t policy_version() const noexcept
+    {
+        return request_.policy_version;
+    }
     [[nodiscard]] std::span<const std::uint64_t> owned_sample_indices() const noexcept
     {
         return owned_sample_indices_;
@@ -95,8 +108,8 @@ class RegionalExecutionContext final
         std::sort(canonical.begin(), canonical.end());
         if (std::adjacent_find(canonical.begin(), canonical.end()) != canonical.end())
         {
-            return core::Result<void>::failure(
-                {core::ErrorCode::invalid_argument, "Regional write set contains duplicate samples"});
+            return core::Result<void>::failure({core::ErrorCode::invalid_argument,
+                                                 "Regional write set contains duplicate samples"});
         }
         for (const auto index : canonical)
         {

@@ -239,7 +239,7 @@ TEST_CASE("GY-09 regional execution context enforces LocalArea write ownership")
     CHECK(regional.value().can_write_sample(495));
     CHECK_FALSE(regional.value().can_write_sample(16));
 
-    const std::vector<std::uint64_t> owned_write_set{495, 0, 17};
+    const std::vector<std::uint64_t> owned_write_set{495, 0, 15};
     CHECK(regional.value().validate_write_set(owned_write_set));
     const std::vector<std::uint64_t> foreign_write_set{0, 16};
     CHECK_FALSE(regional.value().validate_write_set(foreign_write_set));
@@ -253,13 +253,12 @@ TEST_CASE("GY-09 regional execution context rejects foreign world and unowned Lo
     auto context = make_context(simulation_world);
     REQUIRE(context);
 
-    CHECK_FALSE(RegionalExecutionContext::create(context.value(),
-                                                 {{8}, {1}, 0, 0, WorldSeason::spring, 1}));
-    CHECK_FALSE(RegionalExecutionContext::create(context.value(),
-                                                 {{7}, {3}, 0, 0, WorldSeason::spring, 1}));
-    CHECK_FALSE(RegionalExecutionContext::create(context.value(),
-                                                 {{7}, {1}, 0, 0, WorldSeason::spring, 0}));
-    CHECK_FALSE(RegionalExecutionContext::create(context.value(),
-                                                 {{7}, {1}, 0, 0,
-                                                  static_cast<WorldSeason>(255), 1}));
+    CHECK_FALSE(RegionalExecutionContext::create(
+        context.value(), {{8}, {1}, 0, 0, WorldSeason::spring, 1}));
+    CHECK_FALSE(RegionalExecutionContext::create(
+        context.value(), {{7}, {3}, 0, 0, WorldSeason::spring, 1}));
+    CHECK_FALSE(RegionalExecutionContext::create(
+        context.value(), {{7}, {1}, 0, 0, WorldSeason::spring, 0}));
+    CHECK_FALSE(RegionalExecutionContext::create(
+        context.value(), {{7}, {1}, 0, 0, static_cast<WorldSeason>(255), 1}));
 }
