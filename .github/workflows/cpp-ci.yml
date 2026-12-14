@@ -237,3 +237,5 @@ jobs:
           name: world-simulation-benchmark-${{ inputs.profile }}-${{ runner.os }}-release
           path: build/release/ecology-benchmark-${{ inputs.profile }}.csv
           if-no-files-found: warn
+
+# GY-09 CI verification: compile and test only; never execute benchmark measurements.
