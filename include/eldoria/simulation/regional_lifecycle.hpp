@@ -260,19 +260,30 @@ transition_region_to_remote(RegionalLifecycleRecord &record, std::uint64_t commi
 commit_regional_catch_up_batch(RegionalLifecycleRecord &record, std::uint64_t expected_first_tick,
                                std::uint64_t committed_through_tick)
 {
+    return commit_regional_catch_up_batch(record, expected_first_tick, committed_through_tick,
+                                          record.last_committed_world_day);
+}
+
+[[nodiscard]] inline core::Result<void>
+commit_regional_catch_up_batch(RegionalLifecycleRecord &record, std::uint64_t expected_first_tick,
+                               std::uint64_t committed_through_tick,
+                               std::uint64_t completed_world_day)
+{
     const auto valid = validate_regional_lifecycle(record);
     if (!valid)
         return valid;
     if (record.state != RegionalLifecycleState::catching_up ||
         expected_first_tick != record.next_catch_up_tick ||
         committed_through_tick < expected_first_tick ||
-        committed_through_tick > record.catch_up_target_tick)
+        committed_through_tick > record.catch_up_target_tick ||
+        completed_world_day < record.last_committed_world_day)
         return core::Result<void>::failure(
             {core::ErrorCode::invalid_state,
              "Catch-up batch does not match the persisted continuation interval"});
 
     auto candidate = record;
     candidate.last_committed_world_tick = committed_through_tick;
+    candidate.last_committed_world_day = completed_world_day;
     if (committed_through_tick == candidate.catch_up_target_tick)
     {
         candidate.state = RegionalLifecycleState::active;
@@ -402,6 +413,20 @@ class RegionalLifecycleManager final
                                                            std::uint64_t expected_first_tick,
                                                            std::uint64_t committed_through_tick)
     {
+        const auto *record = find(local_area);
+        if (record == nullptr)
+        {
+            return missing_region();
+        }
+        return commit_catch_up_batch(local_area, expected_first_tick, committed_through_tick,
+                                     record->last_committed_world_day);
+    }
+
+    [[nodiscard]] core::Result<void> commit_catch_up_batch(world::LocalAreaId local_area,
+                                                           std::uint64_t expected_first_tick,
+                                                           std::uint64_t committed_through_tick,
+                                                           std::uint64_t completed_world_day)
+    {
         auto iterator = locate(local_area);
         if (iterator == records_.end())
         {
@@ -409,7 +434,7 @@ class RegionalLifecycleManager final
         }
         auto candidate = *iterator;
         const auto result = eldoria::simulation::commit_regional_catch_up_batch(
-            candidate, expected_first_tick, committed_through_tick);
+            candidate, expected_first_tick, committed_through_tick, completed_world_day);
         if (!result)
         {
             return result;
