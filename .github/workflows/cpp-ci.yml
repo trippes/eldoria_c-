@@ -167,6 +167,8 @@ jobs:
             tests/resources/gy09_global_daily_barrier_tests.cpp \
             tests/simulation/regional_event_ledger_tests.cpp \
             tests/simulation/gy09_hybrid_benchmark.cpp
+      - name: Build GY-09 benchmark harness without executing it
+        run: cmake --build build/debug --target eldoria_gy09_hybrid_benchmark
 
   ecology-benchmarks:
     name: GY-07/GY-08 ${{ matrix.profile }} profile benchmark
