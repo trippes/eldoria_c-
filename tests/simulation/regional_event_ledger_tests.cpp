@@ -10,7 +10,7 @@ using namespace eldoria::simulation;
 using namespace eldoria::simulation::persistence;
 namespace {
 RegionalEventMetadata event(std::uint64_t id,RegionalEventImportance importance,std::uint64_t tick,std::uint64_t sequence){
- RegionalEventMetadata e;e.id=EventId{id};e.world=eldoria::world::WorldId{7};e.local_area=eldoria::world::LocalAreaId{3};e.world_tick=tick;e.calendar_day=2;e.has_calendar_day=true;e.event_type="ecology.population.changed";e.producer_system_id="eldoria.ecology";e.consumer_system_id="eldoria.notifications";e.schema_version=1;e.importance=importance;e.deterministic_sequence=sequence;e.payload={std::byte{0x2A}};return e;
+ RegionalEventMetadata e;e.id=EventId{id};e.world=eldoria::world::WorldId{7};e.local_area=eldoria::world::LocalAreaId{3};e.world_tick=tick;e.scheduler_priority=importance==RegionalEventImportance::critical?-100:0;e.calendar_day=2;e.has_calendar_day=true;e.event_type="ecology.population.changed";e.producer_system_id="eldoria.ecology";e.consumer_system_id="eldoria.notifications";e.schema_version=1;e.importance=importance;e.deterministic_sequence=sequence;e.payload={std::byte{0x2A}};return e;
 }
 std::shared_ptr<const WorldDefinition> calendar_definition(){
  const auto path=std::filesystem::path{ELDORIA_SOURCE_DIR}/"content/calendars/eldoria.standard.v1.calendar";std::ifstream input{path};if(!input)throw std::runtime_error{"calendar asset missing"};return std::make_shared<const WorldDefinition>(load_world_calendar_definition(input));
