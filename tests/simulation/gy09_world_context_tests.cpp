@@ -178,8 +178,8 @@ TEST_CASE("GY-09 restore rejects mismatched artifacts without replacing the acti
     const auto simulation_world = simulation_definition();
     auto context = make_context(simulation_world);
     auto mismatched_context = make_context(simulation_world, 4243);
-    auto mismatched_resource_catalog = make_context(
-        simulation_world, 4242, resources::resource_catalog_canonical_hash() + 1U);
+    auto mismatched_resource_catalog =
+        make_context(simulation_world, 4242, resources::resource_catalog_canonical_hash() + 1U);
     REQUIRE(context);
     REQUIRE(mismatched_context);
     REQUIRE(mismatched_resource_catalog);
