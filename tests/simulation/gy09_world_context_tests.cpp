@@ -1,6 +1,7 @@
 #include "eldoria/generation/climate_config.hpp"
 #include "eldoria/generation/generation_context.hpp"
 #include "eldoria/simulation/persistence/gy09_world_session.hpp"
+#include "eldoria/simulation/regional_execution_context.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -213,4 +214,46 @@ TEST_CASE("GY-09 composition rejects a different simulation definition instance"
     const auto composition = Gy09WorldSession::create(std::move(session), context.value());
 
     REQUIRE_FALSE(composition);
+}
+
+
+TEST_CASE("GY-09 regional execution context enforces LocalArea write ownership")
+{
+    const auto simulation_world = simulation_definition();
+    auto context = make_context(simulation_world);
+    REQUIRE(context);
+
+    const auto regional = RegionalExecutionContext::create(
+        context.value(), {{7}, {1}, 1200, 5, WorldSeason::summer, 1});
+    REQUIRE(regional);
+    CHECK(regional.value().world_id().value == 7);
+    CHECK(regional.value().local_area_id().value == 1);
+    CHECK(regional.value().target_world_tick() == 1200);
+    CHECK(regional.value().completed_world_day() == 5);
+    CHECK(regional.value().season() == WorldSeason::summer);
+    CHECK(regional.value().owned_sample_indices().size() == 512);
+    CHECK(regional.value().can_write_sample(0));
+    CHECK(regional.value().can_write_sample(511));
+    CHECK_FALSE(regional.value().can_write_sample(512));
+
+    const std::vector<std::uint64_t> owned_write_set{511, 0, 17};
+    CHECK(regional.value().validate_write_set(owned_write_set));
+    const std::vector<std::uint64_t> foreign_write_set{0, 512};
+    CHECK_FALSE(regional.value().validate_write_set(foreign_write_set));
+    const std::vector<std::uint64_t> duplicate_write_set{0, 0};
+    CHECK_FALSE(regional.value().validate_write_set(duplicate_write_set));
+}
+
+TEST_CASE("GY-09 regional execution context rejects foreign world and unowned LocalArea")
+{
+    const auto simulation_world = simulation_definition();
+    auto context = make_context(simulation_world);
+    REQUIRE(context);
+
+    CHECK_FALSE(RegionalExecutionContext::create(
+        context.value(), {{8}, {1}, 0, 0, WorldSeason::spring, 1}));
+    CHECK_FALSE(RegionalExecutionContext::create(
+        context.value(), {{7}, {2}, 0, 0, WorldSeason::spring, 1}));
+    CHECK_FALSE(RegionalExecutionContext::create(
+        context.value(), {{7}, {1}, 0, 0, WorldSeason::spring, 0}));
 }
