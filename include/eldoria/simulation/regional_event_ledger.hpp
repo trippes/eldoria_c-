@@ -2,7 +2,7 @@
 
 #include "eldoria/core/error.hpp"
 #include "eldoria/simulation/persistence/snapshot_participant.hpp"
-#include "eldoria/simulation/simulation_scheduler.hpp"
+#include "eldoria/simulation/scheduled_event_pipeline.hpp"
 #include "eldoria/world/geography_records.hpp"
 
 #include <algorithm>
@@ -105,6 +105,8 @@ private:
 };
 } // namespace detail
 
+class PreparedRegionalEventLedgerCommit;
+
 /// Durable Important/Critical event metadata and idempotent delivery receipts.
 /// Capacity bounds retained event records; no event or receipt is silently evicted.
 class RegionalEventLedger final
@@ -124,6 +126,32 @@ public:
     [[nodiscard]] std::size_t capacity() const noexcept { return capacity_; }
     [[nodiscard]] const std::map<EventId, RegionalEventMetadata>& events() const noexcept { return events_; }
     [[nodiscard]] const std::vector<RegionalEventReceipt>& receipts() const noexcept { return receipts_; }
+
+    [[nodiscard]] core::Result<void> enqueue_scheduled(
+        const EventRecord &scheduled, world::WorldId world, world::LocalAreaId local_area,
+        std::string producer_system_id, std::string consumer_system_id,
+        RegionalEventImportance importance, bool has_calendar_day = false,
+        std::uint64_t calendar_day = 0)
+    {
+        RegionalEventMetadata metadata;
+        metadata.id = scheduled.id;
+        metadata.world = world;
+        metadata.local_area = local_area;
+        metadata.world_tick = scheduled.order.scheduled_tick;
+        metadata.calendar_day = calendar_day;
+        metadata.has_calendar_day = has_calendar_day;
+        metadata.event_type = scheduled.event_type;
+        metadata.producer_system_id = std::move(producer_system_id);
+        metadata.consumer_system_id = std::move(consumer_system_id);
+        metadata.schema_version = scheduled.payload.schema_version;
+        metadata.importance = importance;
+        metadata.deterministic_sequence = scheduled.order.stable_sequence;
+        metadata.payload = scheduled.payload.bytes;
+        return enqueue(std::move(metadata));
+    }
+
+    [[nodiscard]] PreparedTickCommitResult prepare_receipt_commit(
+        std::vector<RegionalEventReceipt> receipts);
 
     [[nodiscard]] core::Result<void> enqueue(RegionalEventMetadata event)
     {
@@ -262,6 +290,44 @@ private:
     std::set<std::uint64_t> sequences_;
     std::vector<RegionalEventReceipt> receipts_;
 };
+
+class PreparedRegionalEventLedgerCommit final : public PreparedTickCommit
+{
+public:
+    PreparedRegionalEventLedgerCommit(RegionalEventLedger &target, RegionalEventLedger candidate)
+        : target_{target}, candidate_{std::move(candidate)}
+    {
+    }
+
+    void publish() noexcept override
+    {
+        target_.swap(candidate_);
+    }
+
+private:
+    RegionalEventLedger &target_;
+    RegionalEventLedger candidate_;
+};
+
+inline PreparedTickCommitResult RegionalEventLedger::prepare_receipt_commit(
+    std::vector<RegionalEventReceipt> receipts)
+{
+    if (receipts.empty())
+    {
+        return PreparedTickCommitResult::failure("Receipt transaction cannot be empty");
+    }
+    auto candidate = *this;
+    for (auto &receipt : receipts)
+    {
+        const auto result = candidate.record_receipt(std::move(receipt));
+        if (!result)
+        {
+            return PreparedTickCommitResult::failure(result.error().message);
+        }
+    }
+    return PreparedTickCommitResult::success(
+        std::make_unique<PreparedRegionalEventLedgerCommit>(*this, std::move(candidate)));
+}
 
 class RegionalEventLedgerParticipant final
     : public persistence::SnapshotParticipant
