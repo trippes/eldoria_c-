@@ -26,8 +26,7 @@ static generation::MacroGeography valid_geo()
     geography.samples[0].continent_id = {1};
     geography.samples[0].elevation = 2;
     geography.samples[0].downstream_sample_index = 1;
-    geography.samples[0].drainage_terminal =
-        generation::DrainageTerminal::ocean_outlet;
+    geography.samples[0].drainage_terminal = generation::DrainageTerminal::ocean_outlet;
     geography.samples[1].elevation = -1;
     geography.continents.push_back({{1}, 1, {{0, 0}, {4, 4}}});
     return geography;
@@ -40,14 +39,11 @@ static world::WorldDefinition geo_world()
 
 static std::vector<simulation::LocalAreaWorldLink> areas()
 {
-    const world::ContinentRecord continent{
-        {1}, {1}, {{0, 0}, {8, 4}}};
-    const world::GeographicRegionRecord region{
-        {1}, {1}, {{0, 0}, {8, 4}}};
+    const world::ContinentRecord continent{{1}, {1}, {{0, 0}, {8, 4}}};
+    const world::GeographicRegionRecord region{{1}, {1}, {{0, 0}, {8, 4}}};
 
-    return {
-        {{1}, continent, region, {{1}, {1}, {{0, 0}, {4, 4}}}},
-        {{1}, continent, region, {{2}, {1}, {{4, 0}, {8, 4}}}}};
+    return {{{1}, continent, region, {{1}, {1}, {{0, 0}, {4, 4}}}},
+            {{1}, continent, region, {{2}, {1}, {{4, 0}, {8, 4}}}}};
 }
 
 } // namespace
@@ -57,8 +53,8 @@ TEST_CASE("GY09 association canonicalizes row-major ownership")
     auto geography = valid_geo();
     auto local_areas = areas();
 
-    const auto result = simulation::build_local_area_macro_association(
-        geo_world(), geography, local_areas);
+    const auto result =
+        simulation::build_local_area_macro_association(geo_world(), geography, local_areas);
 
     REQUIRE(result);
     REQUIRE(result.value().entries.size() == 2);
@@ -68,8 +64,8 @@ TEST_CASE("GY09 association canonicalizes row-major ownership")
     CHECK(result.value().entries[1].owner.value == 2);
 
     std::reverse(local_areas.begin(), local_areas.end());
-    const auto shuffled = simulation::build_local_area_macro_association(
-        geo_world(), geography, local_areas);
+    const auto shuffled =
+        simulation::build_local_area_macro_association(geo_world(), geography, local_areas);
 
     REQUIRE(shuffled);
     CHECK(shuffled.value().canonical_hash == result.value().canonical_hash);
@@ -81,19 +77,16 @@ TEST_CASE("GY09 association rejects unmapped samples and accepts explicit exclus
     auto local_areas = areas();
     local_areas.pop_back();
 
-    const auto unmapped = simulation::build_local_area_macro_association(
-        geo_world(), geography, local_areas);
+    const auto unmapped =
+        simulation::build_local_area_macro_association(geo_world(), geography, local_areas);
     REQUIRE_FALSE(unmapped);
 
     const auto excluded = simulation::build_local_area_macro_association(
-        geo_world(), geography, local_areas,
-        {{1, "outside-simulation-scope"}});
+        geo_world(), geography, local_areas, {{1, "outside-simulation-scope"}});
 
     REQUIRE(excluded);
-    CHECK(excluded.value().entries[1].disposition
-          == simulation::MacroSampleDisposition::excluded);
-    CHECK(excluded.value().entries[1].exclusion_reason
-          == "outside-simulation-scope");
+    CHECK(excluded.value().entries[1].disposition == simulation::MacroSampleDisposition::excluded);
+    CHECK(excluded.value().entries[1].exclusion_reason == "outside-simulation-scope");
 }
 
 TEST_CASE("GY09 association rejects invalid geographic ancestry")
@@ -102,8 +95,8 @@ TEST_CASE("GY09 association rejects invalid geographic ancestry")
     auto local_areas = areas();
     local_areas[0].local_area.parent_id = {99};
 
-    const auto result = simulation::build_local_area_macro_association(
-        geo_world(), geography, local_areas);
+    const auto result =
+        simulation::build_local_area_macro_association(geo_world(), geography, local_areas);
 
     REQUIRE_FALSE(result);
 }
@@ -114,8 +107,8 @@ TEST_CASE("GY09 association rejects a foreign world")
     auto local_areas = areas();
     local_areas[0].world = {2};
 
-    const auto result = simulation::build_local_area_macro_association(
-        geo_world(), geography, local_areas);
+    const auto result =
+        simulation::build_local_area_macro_association(geo_world(), geography, local_areas);
 
     REQUIRE_FALSE(result);
 }
@@ -126,8 +119,8 @@ TEST_CASE("GY09 association rejects duplicate LocalArea identity")
     auto local_areas = areas();
     local_areas[1].local_area.id = {1};
 
-    const auto result = simulation::build_local_area_macro_association(
-        geo_world(), geography, local_areas);
+    const auto result =
+        simulation::build_local_area_macro_association(geo_world(), geography, local_areas);
 
     REQUIRE_FALSE(result);
 }
@@ -138,8 +131,8 @@ TEST_CASE("GY09 association rejects overlapping ownership bounds")
     auto local_areas = areas();
     local_areas[1].local_area.bounds = {{3, 0}, {8, 4}};
 
-    const auto result = simulation::build_local_area_macro_association(
-        geo_world(), geography, local_areas);
+    const auto result =
+        simulation::build_local_area_macro_association(geo_world(), geography, local_areas);
 
     REQUIRE_FALSE(result);
 }
@@ -150,8 +143,8 @@ TEST_CASE("GY09 association rejects straddling macro samples")
     auto local_areas = areas();
     local_areas[0].local_area.bounds = {{0, 0}, {3, 4}};
 
-    const auto result = simulation::build_local_area_macro_association(
-        geo_world(), geography, local_areas);
+    const auto result =
+        simulation::build_local_area_macro_association(geo_world(), geography, local_areas);
 
     REQUIRE_FALSE(result);
 }
@@ -173,8 +166,7 @@ TEST_CASE("GY09 association rejects invalid exclusion records")
     auto local_areas = areas();
 
     const auto duplicate = simulation::build_local_area_macro_association(
-        geo_world(), geography, local_areas,
-        {{1, "first"}, {1, "second"}});
+        geo_world(), geography, local_areas, {{1, "first"}, {1, "second"}});
     REQUIRE_FALSE(duplicate);
 
     const auto missing_reason = simulation::build_local_area_macro_association(
