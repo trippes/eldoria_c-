@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -20,7 +21,10 @@ struct Fixture final
 {
     generation::GenerationConfiguration configuration{
         generation::GenerationSeed{4242},
-        {world::WorldId{7}, {{0, 0}, {128, 64}}, {1, 1}}, 1, "gy09.global-barrier", {1, 0, 0}};
+        {world::WorldId{7}, {{0, 0}, {128, 64}}, {1, 1}},
+        1,
+        "gy09.global-barrier",
+        {1, 0, 0}};
     generation::MacroGeographyConfiguration macro_configuration{};
     generation::GenerationContext generation_context{configuration};
     generation::MacroGeography geography;
@@ -63,9 +67,11 @@ struct Fixture final
     generation::MacroGeography generate_geography()
     {
         auto result = generation::generate_macro_geography(configuration, macro_configuration);
-        if (!result) throw std::runtime_error{result.error().message};
+        if (!result)
+            throw std::runtime_error{result.error().message};
         auto stored = generation_context.put_output("macro_geography", result.value());
-        if (!stored) throw std::runtime_error{stored.error().message};
+        if (!stored)
+            throw std::runtime_error{stored.error().message};
         return std::move(result.value());
     }
 
@@ -73,14 +79,16 @@ struct Fixture final
     {
         auto result = generation::generate_climate_biomes(
             generation_context, macro_configuration, generation::ClimateConfig{});
-        if (!result) throw std::runtime_error{result.error().message};
+        if (!result)
+            throw std::runtime_error{result.error().message};
         return std::move(result.value());
     }
 
     ecology::SpeciesCatalog generate_species()
     {
         auto result = ecology::generate_species_catalog(configuration.seed.value());
-        if (!result) throw std::runtime_error{result.error().message};
+        if (!result)
+            throw std::runtime_error{result.error().message};
         return std::move(result.value());
     }
 
@@ -88,10 +96,12 @@ struct Fixture final
     {
         resources::NaturalResourcesGenerationStage stage;
         auto result = stage.execute(generation_context);
-        if (!result) throw std::runtime_error{result.error().message};
+        if (!result)
+            throw std::runtime_error{result.error().message};
         auto output = generation_context.output<resources::NaturalResourceWorld>(
             resources::resource_generation_output_key);
-        if (!output) throw std::runtime_error{output.error().message};
+        if (!output)
+            throw std::runtime_error{output.error().message};
         return output.value().get();
     }
 
@@ -100,7 +110,8 @@ struct Fixture final
         const auto path = std::filesystem::path{ELDORIA_SOURCE_DIR} /
                           "content/calendars/eldoria.standard.v1.calendar";
         std::ifstream input{path};
-        if (!input) throw std::runtime_error{"Could not open standard calendar"};
+        if (!input)
+            throw std::runtime_error{"Could not open standard calendar"};
         return simulation::load_world_calendar_definition(input);
     }
 };
@@ -207,7 +218,8 @@ TEST_CASE("Global daily barrier uses the season of each completed calendar day")
         [&observed](const resources::NaturalResourceWorld &, std::uint64_t day,
                     simulation::WorldSeason season)
         {
-            if (day == 90U || day == 91U) observed.emplace_back(day, season);
+            if (day == 90U || day == 91U)
+                observed.emplace_back(day, season);
             return core::Result<std::vector<resources::ResourceDailyDelta>>::success({});
         }));
     REQUIRE(observed.size() == 2);
