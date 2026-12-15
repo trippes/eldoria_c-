@@ -11,11 +11,10 @@ namespace eldoria::resources
 
 core::Result<void> advance_gy09_global_daily_barrier(
     ecology::EcologyState &ecology_state, NaturalResourceWorld &resource_world,
-    const ecology::SpeciesCatalog &species_catalog,
-    const generation::MacroGeography &geography,
-    const generation::ClimateBiomes &climate,
-    const simulation::WorldCalendar &calendar, std::uint64_t ticks_per_day,
-    std::uint64_t target_world_tick, Gy09ResourceDailyDeltaProvider resource_provider)
+    const ecology::SpeciesCatalog &species_catalog, const generation::MacroGeography &geography,
+    const generation::ClimateBiomes &climate, const simulation::WorldCalendar &calendar,
+    std::uint64_t ticks_per_day, std::uint64_t target_world_tick,
+    Gy09ResourceDailyDeltaProvider resource_provider)
 {
     static_assert(std::is_nothrow_swappable_v<ecology::EcologyState>);
     static_assert(std::is_nothrow_swappable_v<NaturalResourceWorld>);
@@ -65,8 +64,7 @@ core::Result<void> advance_gy09_global_daily_barrier(
         }
         catch (const std::exception &error)
         {
-            return core::Result<void>::failure(
-                {core::ErrorCode::invalid_state, error.what()});
+            return core::Result<void>::failure({core::ErrorCode::invalid_state, error.what()});
         }
 
         const auto ecology_result = simulation::advance_ecology_day(
@@ -102,9 +100,9 @@ core::Result<void> advance_gy09_global_daily_barrier(
 core::Result<void> register_gy09_global_daily_barrier(
     simulation::SimulationPipeline &pipeline, ecology::EcologyState &ecology_state,
     NaturalResourceWorld &resource_world, const ecology::SpeciesCatalog &species_catalog,
-    const generation::MacroGeography &geography,
-    const generation::ClimateBiomes &climate, simulation::WorldCalendar calendar,
-    std::uint64_t ticks_per_day, Gy09ResourceDailyDeltaProvider resource_provider)
+    const generation::MacroGeography &geography, const generation::ClimateBiomes &climate,
+    simulation::WorldCalendar calendar, std::uint64_t ticks_per_day,
+    Gy09ResourceDailyDeltaProvider resource_provider)
 {
     if (ticks_per_day == 0 || ticks_per_day != calendar.ticks_per_day())
     {
@@ -115,8 +113,7 @@ core::Result<void> register_gy09_global_daily_barrier(
     const auto existing = pipeline.registered_system_order();
     for (const auto &system : existing)
     {
-        if (system.id == "eldoria.ecology.daily" ||
-            system.id == "eldoria.resources.daily-cycle" ||
+        if (system.id == "eldoria.ecology.daily" || system.id == "eldoria.resources.daily-cycle" ||
             system.id == "eldoria.gy09.global-daily-barrier")
         {
             return core::Result<void>::failure(
@@ -128,28 +125,28 @@ core::Result<void> register_gy09_global_daily_barrier(
     try
     {
         pipeline.register_system(
-            {"eldoria.gy09.global-daily-barrier",
-             simulation::TickPhase::world_state_transitions, 0},
+            {"eldoria.gy09.global-daily-barrier", simulation::TickPhase::world_state_transitions,
+             0},
             [&ecology_state, &resource_world, &species_catalog, &geography, &climate,
              calendar = std::move(calendar), ticks_per_day,
-             resource_provider = std::move(resource_provider)](
-                const simulation::TickContext &context)
+             resource_provider =
+                 std::move(resource_provider)](const simulation::TickContext &context)
             {
                 if (context.target_tick == 0 || context.target_tick % ticks_per_day != 0)
                 {
                     return simulation::PipelineOperationResult::success();
                 }
                 const auto result = advance_gy09_global_daily_barrier(
-                    ecology_state, resource_world, species_catalog, geography, climate,
-                    calendar, ticks_per_day, context.target_tick, resource_provider);
-                return result ? simulation::PipelineOperationResult::success()
-                              : simulation::PipelineOperationResult::failure(result.error().message);
+                    ecology_state, resource_world, species_catalog, geography, climate, calendar,
+                    ticks_per_day, context.target_tick, resource_provider);
+                return result
+                           ? simulation::PipelineOperationResult::success()
+                           : simulation::PipelineOperationResult::failure(result.error().message);
             });
     }
     catch (const std::exception &error)
     {
-        return core::Result<void>::failure(
-            {core::ErrorCode::invalid_state, error.what()});
+        return core::Result<void>::failure({core::ErrorCode::invalid_state, error.what()});
     }
     return core::Result<void>::success();
 }

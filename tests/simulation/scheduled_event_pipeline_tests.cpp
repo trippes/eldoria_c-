@@ -1,13 +1,13 @@
-#include "eldoria/simulation/scheduled_event_pipeline.hpp"
 #include "eldoria/simulation/regional_event_ledger.hpp"
+#include "eldoria/simulation/scheduled_event_pipeline.hpp"
 #include "eldoria/simulation/simulation_runtime.hpp"
 #include "eldoria/simulation/world_clock.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <cstddef>
-#include <span>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <vector>
 using namespace eldoria::simulation;
@@ -215,23 +215,21 @@ TEST_CASE("Scheduled Important/Critical event receipt commits atomically with sc
     const auto scheduled = scheduler.snapshot().pending_events.front();
 
     RegionalEventLedger ledger{eldoria::world::WorldId{7}, 8};
-    REQUIRE(ledger.enqueue_scheduled(scheduled, eldoria::world::WorldId{7},
-                                     eldoria::world::LocalAreaId{4}, "eldoria.ecology",
-                                     "eldoria.notifications", RegionalEventImportance::critical,
-                                     true, 1));
+    REQUIRE(ledger.enqueue_scheduled(
+        scheduled, eldoria::world::WorldId{7}, eldoria::world::LocalAreaId{4}, "eldoria.ecology",
+        "eldoria.notifications", RegionalEventImportance::critical, true, 1));
     EventHandlerRegistry handlers;
     handlers.register_handler("world.change", [](const TickContext &, const EventRecord &)
                               { return PipelineOperationResult::success(); });
     ScheduledEventPipeline::PrepareDispatchedEventsCommitCallback prepare =
         [&ledger](const TickContext &context, std::span<const EventRecord> dispatched)
     {
-        return ledger.prepare_dispatched_event_receipts(dispatched, context.target_tick, 0xC0FFEEULL);
+        return ledger.prepare_dispatched_event_receipts(dispatched, context.target_tick,
+                                                        0xC0FFEEULL);
     };
     ScheduledEventPipeline::CriticalEventClassifier classifier =
         [&ledger](const TickContext &, const EventRecord &event)
-    {
-        return ledger.is_critical_event(event.id);
-    };
+    { return ledger.is_critical_event(event.id); };
     ScheduledEventPipeline pipeline{scheduler, handlers, {}, classifier, {}, prepare};
     WorldClock clock;
     SimulationRuntime runtime{clock, pipeline};
@@ -243,7 +241,6 @@ TEST_CASE("Scheduled Important/Critical event receipt commits atomically with sc
     CHECK(ledger.pending_events().empty());
     CHECK(pipeline.critical_event_seen_this_tick());
 }
-
 
 TEST_CASE("Mismatched durable event metadata aborts tick before scheduler commit")
 {
@@ -273,9 +270,7 @@ TEST_CASE("Mismatched durable event metadata aborts tick before scheduler commit
                               { return PipelineOperationResult::success(); });
     ScheduledEventPipeline::PrepareDispatchedEventsCommitCallback prepare =
         [&ledger](const TickContext &context, std::span<const EventRecord> dispatched)
-    {
-        return ledger.prepare_dispatched_event_receipts(dispatched, context.target_tick);
-    };
+    { return ledger.prepare_dispatched_event_receipts(dispatched, context.target_tick); };
     ScheduledEventPipeline pipeline{scheduler, handlers, {}, {}, {}, prepare};
     WorldClock clock;
     SimulationRuntime runtime{clock, pipeline};
@@ -286,4 +281,3 @@ TEST_CASE("Mismatched durable event metadata aborts tick before scheduler commit
     CHECK_FALSE(ledger.has_receipt(id, "eldoria.notifications"));
     CHECK(ledger.pending_events().size() == 1);
 }
-

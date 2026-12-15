@@ -54,12 +54,11 @@ class ScheduledEventPipeline : public SimulationPipeline
     using PrepareDispatchedEventsCommitCallback =
         std::function<PreparedTickCommitResult(const TickContext &, std::span<const EventRecord>)>;
 
-    ScheduledEventPipeline(SimulationScheduler &scheduler, const EventHandlerRegistry &handlers,
-                           CommitCallback commit_callback = {},
-                           CriticalEventClassifier critical_event_classifier = {},
-                           PrepareCommitCallback prepare_commit_callback = {},
-                           PrepareDispatchedEventsCommitCallback
-                               prepare_dispatched_events_commit_callback = {})
+    ScheduledEventPipeline(
+        SimulationScheduler &scheduler, const EventHandlerRegistry &handlers,
+        CommitCallback commit_callback = {}, CriticalEventClassifier critical_event_classifier = {},
+        PrepareCommitCallback prepare_commit_callback = {},
+        PrepareDispatchedEventsCommitCallback prepare_dispatched_events_commit_callback = {})
         : scheduler_{scheduler}, handlers_{handlers}, commit_callback_{std::move(commit_callback)},
           critical_event_classifier_{std::move(critical_event_classifier)},
           prepare_commit_callback_{std::move(prepare_commit_callback)},
