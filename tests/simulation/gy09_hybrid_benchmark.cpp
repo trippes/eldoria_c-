@@ -58,14 +58,61 @@ std::uint64_t peak_rss_bytes() noexcept
 #endif
 }
 
-template <typename Callback>
-double measure(Callback &&callback)
+constexpr auto scenario_timeout = std::chrono::seconds{90};
+constexpr auto profile_timeout = std::chrono::minutes{5};
+constexpr std::uint64_t memory_limit_bytes = 4ULL * 1024ULL * 1024ULL * 1024ULL;
+
+struct ExecutionBudget final
 {
+    std::chrono::steady_clock::time_point profile_deadline{
+        std::chrono::steady_clock::now() + profile_timeout};
+    std::chrono::steady_clock::time_point scenario_deadline{};
+    std::string profile_name;
+
+    explicit ExecutionBudget(std::string name) : profile_name{std::move(name)} {}
+
+    void begin_scenario(std::string_view scenario)
+    {
+        const auto now = std::chrono::steady_clock::now();
+        if (now >= profile_deadline)
+            throw std::runtime_error{"GY-09 profile time budget exhausted: " + profile_name};
+        scenario_deadline = std::min(profile_deadline, now + scenario_timeout);
+        std::cerr << "[GY-09 benchmark] " << profile_name << '/' << scenario
+                  << " started (scenario limit 90s)\\n";
+    }
+
+    void checkpoint() const
+    {
+        const auto now = std::chrono::steady_clock::now();
+        if (now >= profile_deadline)
+            throw std::runtime_error{"GY-09 profile time budget exhausted: " + profile_name};
+        if (scenario_deadline != std::chrono::steady_clock::time_point{} &&
+            now >= scenario_deadline)
+            throw std::runtime_error{"GY-09 scenario time budget exhausted in profile: " +
+                                     profile_name};
+        const auto rss = peak_rss_bytes();
+        if (rss > memory_limit_bytes)
+            throw std::runtime_error{"GY-09 benchmark exceeded the 4 GiB peak RSS budget"};
+    }
+};
+
+ExecutionBudget *active_budget = nullptr;
+
+template <typename Callback>
+double measure(std::string_view scenario, Callback &&callback)
+{
+    if (active_budget == nullptr)
+        throw std::logic_error{"GY-09 benchmark execution budget is not active"};
+    active_budget->begin_scenario(scenario);
     const auto start = std::chrono::steady_clock::now();
     callback();
-    return std::chrono::duration<double, std::milli>(
-               std::chrono::steady_clock::now() - start)
-        .count();
+    active_budget->checkpoint();
+    const auto elapsed = std::chrono::duration<double, std::milli>(
+                             std::chrono::steady_clock::now() - start)
+                             .count();
+    std::cerr << "[GY-09 benchmark] " << scenario << " completed in "
+              << elapsed << " ms\\n";
+    return elapsed;
 }
 
 struct Report final
@@ -131,7 +178,7 @@ void run_profile(const Profile &profile, Report &report)
     generation::GenerationContext context{gen};
 
     generation::MacroGeography geography;
-    const auto geography_ms = measure([&] {
+    const auto geography_ms = measure("macro_geography_generation", [&] {
         auto result = generation::generate_macro_geography(gen, mc);
         if (!result) throw std::runtime_error(result.error().message);
         geography = std::move(result.value());
@@ -142,7 +189,7 @@ void run_profile(const Profile &profile, Report &report)
                profile.regions, profile.events, 0, 0, 0);
 
     generation::ClimateBiomes climate;
-    const auto climate_ms = measure([&] {
+    const auto climate_ms = measure("climate_biomes_generation", [&] {
         auto result = generation::generate_climate_biomes(context, mc, generation::ClimateConfig{});
         if (!result) throw std::runtime_error(result.error().message);
         climate = std::move(result.value());
@@ -156,7 +203,7 @@ void run_profile(const Profile &profile, Report &report)
     auto ecology_state = initial_ecology.value().state;
 
     resources::NaturalResourcesGenerationStage resource_stage;
-    const auto resource_generation_ms = measure([&] {
+    const auto resource_generation_ms = measure("natural_resource_generation", [&] {
         auto result = resource_stage.execute(context);
         if (!result) throw std::runtime_error(result.error().message);
     });
@@ -176,7 +223,7 @@ void run_profile(const Profile &profile, Report &report)
     {
         auto sequential_ecology = ecology_state;
         auto sequential_resources = initial_resources;
-        const auto sequential_ms = measure([&] {
+        const auto sequential_ms = measure("global_barrier_sequential", [&] {
             for (std::uint64_t day = 1; day <= days; ++day)
             {
                 const auto target_tick = day * ticks_per_day;
@@ -198,7 +245,7 @@ void run_profile(const Profile &profile, Report &report)
             pipeline, catchup_ecology, catchup_resources, catalog, geography, climate,
             calendar, ticks_per_day);
         if (!registered) throw std::runtime_error(registered.error().message);
-        const auto catchup_ms = measure([&] {
+        const auto catchup_ms = measure("global_barrier_catchup", [&] {
             const auto target_tick = days * ticks_per_day;
             const auto result = pipeline.execute_tick(
                 {target_tick - 1U, target_tick, simulation::SimulationStep{1U}});
@@ -228,14 +275,14 @@ void run_profile(const Profile &profile, Report &report)
         world::WorldId{7}, std::move(records));
     if (!manager_result) throw std::runtime_error(manager_result.error().message);
     auto high_lod = std::move(manager_result.value());
-    const auto high_lod_ms = measure([&] {
+    const auto high_lod_ms = measure("all_lod_h_lifecycle", [&] {
         static_cast<void>(high_lod.canonical_hash());
     });
     report.row(profile, "all_lod_h_lifecycle", high_lod_ms, 0, profile.regions,
                profile.events, 0, 0, 0);
 
     auto mixed_lod = high_lod;
-    const auto mixed_lod_ms = measure([&] {
+    const auto mixed_lod_ms = measure("mixed_lod_lifecycle", [&] {
         for (std::size_t i = 0; i < profile.regions; i += 2U)
         {
             auto result = mixed_lod.transition_to_remote(world::LocalAreaId{i + 1U}, 0, 0, false);
@@ -247,7 +294,7 @@ void run_profile(const Profile &profile, Report &report)
                profile.events, 0, 0, 0);
 
     auto lifecycle_roundtrip_bytes = std::uint64_t{0};
-    const auto lifecycle_snapshot_ms = measure([&] {
+    const auto lifecycle_snapshot_ms = measure("lifecycle_save_load", [&] {
         simulation::persistence::RegionalLifecycleSnapshotParticipant participant{mixed_lod};
         const auto payload = participant.capture_state();
         lifecycle_roundtrip_bytes = payload.size();
@@ -262,7 +309,7 @@ void run_profile(const Profile &profile, Report &report)
     auto activation = simulation::RegionalLifecycleManager::create(
         world::WorldId{7}, {mixed_lod.records().front()});
     if (!activation) throw std::runtime_error(activation.error().message);
-    auto reactivation_ms = measure([&] {
+    auto reactivation_ms = measure("deactivation_reactivation_long_catchup", [&] {
         const auto *record = activation.value().find(world::LocalAreaId{1});
         if (record == nullptr) throw std::runtime_error("Missing activation benchmark region");
         if (record->state == simulation::RegionalLifecycleState::active)
@@ -283,7 +330,7 @@ void run_profile(const Profile &profile, Report &report)
                1, profile.events, 360, 0, 0);
 
     simulation::RegionalEventLedger ledger{world::WorldId{7}, profile.events};
-    const auto enqueue_ms = measure([&] {
+    const auto enqueue_ms = measure("event_enqueue_density", [&] {
         for (std::size_t i = 0; i < profile.events; ++i)
         {
             simulation::RegionalEventMetadata event;
@@ -308,7 +355,7 @@ void run_profile(const Profile &profile, Report &report)
                profile.events, 0, 0, 0);
 
     std::uint64_t event_snapshot_bytes = 0;
-    const auto event_save_load_ms = measure([&] {
+    const auto event_save_load_ms = measure("event_queue_save_load", [&] {
         auto pending = ledger.pending_events();
         if (pending.size() != profile.events)
             throw std::runtime_error("Event queue lost a pending event");
@@ -341,7 +388,7 @@ int main(int argc, char **argv)
     {
         const auto output = argc > 1 ? std::filesystem::path{argv[1]}
                                      : std::filesystem::path{"gy09-hybrid-benchmark.csv"};
-        const std::string selected = argc > 2 ? argv[2] : "all";
+        const std::string selected = argc > 2 ? argv[2] : "small";
         const std::vector<Profile> profiles{
             {"small", 128, 64, 16, 128},
             {"medium", 512, 256, 256, 4096},
