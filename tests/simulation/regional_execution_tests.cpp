@@ -1,6 +1,12 @@
 #include "eldoria/simulation/regional_execution.hpp"
 #include "eldoria/generation/climate_config.hpp"
 #include "eldoria/generation/generation_context.hpp"
+#include "eldoria/generation/macro_geography.hpp"
+#include "eldoria/generation/climate_biomes.hpp"
+#include "eldoria/ecology/species_catalog.hpp"
+#include "eldoria/simulation/world_definition.hpp"
+#include "eldoria/world/geography_ids.hpp"
+#include "eldoria/world/geography_records.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
 #include <fstream>
