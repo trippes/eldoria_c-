@@ -258,14 +258,6 @@ transition_region_to_remote(RegionalLifecycleRecord &record, std::uint64_t commi
 
 [[nodiscard]] inline core::Result<void>
 commit_regional_catch_up_batch(RegionalLifecycleRecord &record, std::uint64_t expected_first_tick,
-                               std::uint64_t committed_through_tick)
-{
-    return commit_regional_catch_up_batch(record, expected_first_tick, committed_through_tick,
-                                          record.last_committed_world_day);
-}
-
-[[nodiscard]] inline core::Result<void>
-commit_regional_catch_up_batch(RegionalLifecycleRecord &record, std::uint64_t expected_first_tick,
                                std::uint64_t committed_through_tick,
                                std::uint64_t completed_world_day)
 {
@@ -303,6 +295,14 @@ commit_regional_catch_up_batch(RegionalLifecycleRecord &record, std::uint64_t ex
         return candidate_valid;
     record = candidate;
     return core::Result<void>::success();
+}
+
+[[nodiscard]] inline core::Result<void>
+commit_regional_catch_up_batch(RegionalLifecycleRecord &record, std::uint64_t expected_first_tick,
+                               std::uint64_t committed_through_tick)
+{
+    return commit_regional_catch_up_batch(record, expected_first_tick, committed_through_tick,
+                                          record.last_committed_world_day);
 }
 
 /// Owns the canonical lifecycle record set for one world. Mutations are
