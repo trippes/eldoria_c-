@@ -93,7 +93,7 @@ TEST_CASE("Commit failure preserves a pre-tick scheduler checkpoint and remains 
     SimulationScheduler scheduler;
     const auto id = scheduler.schedule(1, 0, "world.change", {}, 0);
     EventHandlerRegistry handlers;
-    handlers.register_handler("world.change", 3, [](const TickContext &, const EventRecord &)
+    handlers.register_handler("world.change", [](const TickContext &, const EventRecord &)
                               { return PipelineOperationResult::success(); });
     ScheduledEventPipeline pipeline{
         scheduler, handlers, [](const TickContext &)
@@ -219,8 +219,7 @@ TEST_CASE("Scheduled Important/Critical event receipt commits atomically with sc
         scheduled, eldoria::world::WorldId{7}, eldoria::world::LocalAreaId{4}, "eldoria.ecology",
         "eldoria.notifications", RegionalEventImportance::critical, true, 1));
     EventHandlerRegistry handlers;
-    handlers.register_handler("world.change", 3,
-                              [](const TickContext &, const EventRecord &)
+    handlers.register_handler("world.change", 3, [](const TickContext &, const EventRecord &)
                               { return PipelineOperationResult::success(); });
     ScheduledEventPipeline::PrepareDispatchedEventsCommitCallback prepare =
         [&ledger](const TickContext &context, std::span<const EventRecord> dispatched)
