@@ -147,9 +147,7 @@ TEST_CASE("GY-07 and GY-08 daily state publishes atomically at the global barrie
         fixture.ecology_state, fixture.resource_world, fixture.species, fixture.geography,
         fixture.climate, fixture.calendar, ticks, ticks,
         [](const resources::NaturalResourceWorld &, std::uint64_t, simulation::WorldSeason)
-        {
-            return core::Result<std::vector<resources::ResourceDailyDelta>>::success({});
-        }));
+        { return core::Result<std::vector<resources::ResourceDailyDelta>>::success({}); }));
     CHECK(fixture.resource_world.canonical_hash == committed_hash);
 }
 
