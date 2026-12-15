@@ -8,12 +8,17 @@
 #include "eldoria/world/geography_ids.hpp"
 #include "eldoria/world/geography_records.hpp"
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <vector>
+namespace generation = ::eldoria::generation;
+namespace ecology = ::eldoria::ecology;
+namespace world = ::eldoria::world;
+
 using namespace eldoria::simulation;
 TEST_CASE("LOD policy promotes critical and interactive work")
 {
