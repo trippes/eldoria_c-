@@ -174,6 +174,14 @@ simulation::WorldCalendarDefinition standard_calendar()
 
 void run_profile(const Profile &profile, Report &report)
 {
+    ExecutionBudget budget{profile.name};
+    struct BudgetScope final
+    {
+        explicit BudgetScope(ExecutionBudget &value) { active_budget = &value; }
+        ~BudgetScope() { active_budget = nullptr; }
+    } budget_scope{budget};
+    budget.checkpoint();
+
     const auto gen = generation_config(profile);
     const auto mc = macro_config(profile);
     generation::GenerationContext context{gen};
@@ -245,6 +253,7 @@ void run_profile(const Profile &profile, Report &report)
                     {
                         for (std::uint64_t day = 1; day <= days; ++day)
                         {
+                            active_budget->checkpoint();
                             const auto target_tick = day * ticks_per_day;
                             auto result = resources::advance_gy09_global_daily_barrier(
                                 sequential_ecology, sequential_resources, catalog, geography,
@@ -310,6 +319,7 @@ void run_profile(const Profile &profile, Report &report)
                                       {
                                           for (std::size_t i = 0; i < profile.regions; i += 2U)
                                           {
+                                              active_budget->checkpoint();
                                               auto result = mixed_lod.transition_to_remote(
                                                   world::LocalAreaId{i + 1U}, 0, 0, false);
                                               if (!result)
@@ -379,6 +389,8 @@ void run_profile(const Profile &profile, Report &report)
                 {
                     for (std::size_t i = 0; i < profile.events; ++i)
                     {
+                        if ((i & 63U) == 0U)
+                            active_budget->checkpoint();
                         simulation::RegionalEventMetadata event;
                         event.id = simulation::EventId{i + 1U};
                         event.world = world::WorldId{7};

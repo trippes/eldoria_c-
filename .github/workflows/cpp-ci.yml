@@ -239,4 +239,31 @@ jobs:
           path: build/release/ecology-benchmark-${{ inputs.profile }}.csv
           if-no-files-found: warn
 
-# GY-09 CI verification: compile and test only; never execute benchmark measurements.
+
+  gy09-hybrid-benchmark:
+    name: GY-09 bounded small-profile benchmark
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[run-gy09-benchmark]')
+    needs:
+      - build-and-test-ubuntu
+      - build-and-test-windows
+      - cpp-quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Configure bounded Release benchmark
+        run: cmake --preset release -DELDORIA_BUILD_BENCHMARKS=ON
+      - name: Build GY-09 benchmark harness
+        run: cmake --build build/release --target eldoria_gy09_hybrid_benchmark --parallel 2
+      - name: Run small profile with a hard process timeout
+        run: timeout --signal=TERM --kill-after=15s 6m ./build/release/tests/eldoria_gy09_hybrid_benchmark build/release/gy09-hybrid-small.csv small
+      - name: Upload GY-09 benchmark measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gy09-hybrid-small-benchmark-${{ runner.os }}-release
+          path: build/release/gy09-hybrid-small.csv
+          if-no-files-found: warn
+
+# GY-09 benchmark runs only on an explicit marker commit, with small profile and hard timeout.
