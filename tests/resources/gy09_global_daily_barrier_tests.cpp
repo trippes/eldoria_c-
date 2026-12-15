@@ -36,12 +36,9 @@ struct Fixture final
     simulation::WorldCalendar calendar;
 
     Fixture()
-        : macro_configuration{make_macro_configuration()},
-          geography{generate_geography()},
-          climate{generate_climate()},
-          species{generate_species()},
-          resource_world{generate_resources()},
-          calendar_definition{load_calendar()},
+        : macro_configuration{make_macro_configuration()}, geography{generate_geography()},
+          climate{generate_climate()}, species{generate_species()},
+          resource_world{generate_resources()}, calendar_definition{load_calendar()},
           calendar{calendar_definition, {0, 2500, 1, 1, 0, 0, 0, 0}}
     {
         ecology_state.macro_columns = geography.columns;
@@ -77,8 +74,8 @@ struct Fixture final
 
     generation::ClimateBiomes generate_climate()
     {
-        auto result = generation::generate_climate_biomes(
-            generation_context, macro_configuration, generation::ClimateConfig{});
+        auto result = generation::generate_climate_biomes(generation_context, macro_configuration,
+                                                          generation::ClimateConfig{});
         if (!result)
             throw std::runtime_error{result.error().message};
         return std::move(result.value());
@@ -141,9 +138,7 @@ TEST_CASE("GY-07 and GY-08 daily state publishes atomically at the global barrie
         fixture.ecology_state, fixture.resource_world, fixture.species, fixture.geography,
         fixture.climate, fixture.calendar, ticks, ticks,
         [](const resources::NaturalResourceWorld &, std::uint64_t, simulation::WorldSeason)
-        {
-            return core::Result<std::vector<resources::ResourceDailyDelta>>::success({});
-        }));
+        { return core::Result<std::vector<resources::ResourceDailyDelta>>::success({}); }));
     CHECK(fixture.ecology_state.last_processed_day == 1);
     CHECK(fixture.resource_world.last_processed_day == 1);
     const auto committed_hash = fixture.resource_world.canonical_hash;
@@ -152,9 +147,7 @@ TEST_CASE("GY-07 and GY-08 daily state publishes atomically at the global barrie
         fixture.ecology_state, fixture.resource_world, fixture.species, fixture.geography,
         fixture.climate, fixture.calendar, ticks, ticks,
         [](const resources::NaturalResourceWorld &, std::uint64_t, simulation::WorldSeason)
-        {
-            return core::Result<std::vector<resources::ResourceDailyDelta>>::success({});
-        }));
+        { return core::Result<std::vector<resources::ResourceDailyDelta>>::success({}); }));
     CHECK(fixture.resource_world.canonical_hash == committed_hash);
 }
 
@@ -181,12 +174,12 @@ TEST_CASE("Global barrier rejects split GY-07 or GY-08 daily registrations")
     Fixture fixture;
     simulation::SimulationPipeline pipeline;
     const auto ticks = fixture.calendar.ticks_per_day();
-    REQUIRE(simulation::register_ecology_daily_system(
-        pipeline, fixture.ecology_state, fixture.species, fixture.geography,
-        fixture.climate, fixture.calendar, ticks));
+    REQUIRE(simulation::register_ecology_daily_system(pipeline, fixture.ecology_state,
+                                                      fixture.species, fixture.geography,
+                                                      fixture.climate, fixture.calendar, ticks));
     const auto result = resources::register_gy09_global_daily_barrier(
-        pipeline, fixture.ecology_state, fixture.resource_world, fixture.species,
-        fixture.geography, fixture.climate, fixture.calendar, ticks);
+        pipeline, fixture.ecology_state, fixture.resource_world, fixture.species, fixture.geography,
+        fixture.climate, fixture.calendar, ticks);
     CHECK_FALSE(result);
     CHECK(pipeline.registered_system_order().size() == 1);
 }
