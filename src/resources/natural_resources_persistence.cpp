@@ -366,7 +366,8 @@ assemble_natural_resource_snapshot(const persistence::RestoredParticipants &rest
         if (!world)
             return world;
         if (world.value().canonical_hash != m.content_hash ||
-            world.value().snapshot_hash != m.snapshot_hash || world.value().metadata_hash != m.metadata_hash ||
+            world.value().snapshot_hash != m.snapshot_hash ||
+            world.value().metadata_hash != m.metadata_hash ||
             world.value().catalog_hash != m.catalog_hash)
             return core::Result<NaturalResourceWorld>::failure(
                 {core::ErrorCode::invalid_state, "Resource manifest fingerprints mismatch"});

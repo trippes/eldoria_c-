@@ -25,7 +25,8 @@ inline constexpr std::uint32_t resource_catalog_schema_version = 1U,
                                resource_catalog_minor = 0U, resource_catalog_patch = 0U,
                                resource_generator_version = 1U,
                                resource_distribution_config_version = 2U;
-inline constexpr std::string_view resource_generator_identity = "eldoria.resources.natural-distribution";
+inline constexpr std::string_view resource_generator_identity =
+    "eldoria.resources.natural-distribution";
 inline constexpr std::string_view resource_rng_domain_prefix = "eldoria.resources.distribution.v1";
 inline constexpr std::string_view resource_generation_output_key =
     "eldoria.resources.natural-world.v1";
@@ -71,12 +72,14 @@ struct ResourceTypeDefinition final
     std::uint64_t capacity_units{};
     std::string_view stock_unit{}, suitability_rule_id{}, renewal_rule_id{}, natural_loss_rule_id{},
         consumption_channel{};
-    std::uint32_t suitability_rule_version{1U}, renewal_rule_version{1U}, natural_loss_rule_version{1U};
+    std::uint32_t suitability_rule_version{1U}, renewal_rule_version{1U},
+        natural_loss_rule_version{1U};
     std::uint16_t habitat_mask{0x0FFFU};
     bool requires_mountain{false};
     std::int32_t minimum_elevation{std::numeric_limits<std::int32_t>::min()};
     std::int32_t maximum_elevation{std::numeric_limits<std::int32_t>::max()};
-    std::uint32_t base_presence_ppm{180000U}, minimum_density_ppm{10000U}, maximum_density_ppm{500000U};
+    std::uint32_t base_presence_ppm{180000U}, minimum_density_ppm{10000U},
+        maximum_density_ppm{500000U};
 };
 [[nodiscard]] const std::vector<ResourceTypeDefinition> &resource_catalog() noexcept;
 [[nodiscard]] const ResourceTypeDefinition *find_resource_type(ResourceTypeId) noexcept;
@@ -88,8 +91,9 @@ struct EcologicalPlantBiomassAggregate final
 {
     std::uint32_t sample_index{};
     std::uint64_t biomass_value{};
-    [[nodiscard]] friend constexpr bool operator==(const EcologicalPlantBiomassAggregate &,
-                                                   const EcologicalPlantBiomassAggregate &) noexcept = default;
+    [[nodiscard]] friend constexpr bool
+    operator==(const EcologicalPlantBiomassAggregate &,
+               const EcologicalPlantBiomassAggregate &) noexcept = default;
 };
 [[nodiscard]] core::Result<std::vector<EcologicalPlantBiomassAggregate>>
 aggregate_ecological_plant_biomass(const ecology::EcologyState &);
@@ -129,7 +133,8 @@ struct NaturalResourceWorld final
     ResourceWorldProfile world_profile{ResourceWorldProfile::custom};
     std::uint64_t minimum_core_reserve_units{1000U}, minimum_progression_reserve_units{500U};
     std::uint32_t minimum_accessible_deposit_count{1U};
-    std::uint64_t geography_hash{}, climate_hash{}, last_processed_day{}, ledger_sequence{}, ledger_chain_hash{};
+    std::uint64_t geography_hash{}, climate_hash{}, last_processed_day{}, ledger_sequence{},
+        ledger_chain_hash{};
     std::vector<ResourceStock> stocks;
     std::uint64_t canonical_hash{}, snapshot_hash{}, metadata_hash{};
     [[nodiscard]] core::Result<void> validate() const;
@@ -168,8 +173,8 @@ struct ResourceDailyLedger final
 [[nodiscard]] core::Result<ResourceDailyLedger>
 apply_resource_daily_cycle(NaturalResourceWorld &, const std::vector<ResourceDailyDelta> &,
                            std::uint64_t completed_world_day = 0U);
-using ResourceDailyDeltaProvider =
-    std::function<core::Result<std::vector<ResourceDailyDelta>>(std::uint64_t, simulation::WorldSeason)>;
+using ResourceDailyDeltaProvider = std::function<core::Result<std::vector<ResourceDailyDelta>>(
+    std::uint64_t, simulation::WorldSeason)>;
 
 /// Produces deterministic, game-scale daily changes from existing regional climate data.
 /// Climate indices are relative gameplay inputs, not physical weather measurements.
@@ -184,10 +189,12 @@ calculate_resource_daily_deltas(const NaturalResourceWorld &, const generation::
                                                                 ResourceDailyDeltaProvider);
 
 /// The referenced world, geography and climate artifacts must outlive the pipeline.
-[[nodiscard]] core::Result<void> register_resource_daily_system(
-    simulation::SimulationPipeline &, NaturalResourceWorld &, const simulation::WorldCalendar &,
-    std::uint64_t ticks_per_day, const generation::MacroGeography &,
-    const generation::ClimateBiomes &);
+[[nodiscard]] core::Result<void> register_resource_daily_system(simulation::SimulationPipeline &,
+                                                                NaturalResourceWorld &,
+                                                                const simulation::WorldCalendar &,
+                                                                std::uint64_t ticks_per_day,
+                                                                const generation::MacroGeography &,
+                                                                const generation::ClimateBiomes &);
 class NaturalResourcesGenerationStage final : public generation::GenerationStage
 {
   public:
