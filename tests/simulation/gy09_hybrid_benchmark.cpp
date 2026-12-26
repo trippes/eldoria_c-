@@ -43,6 +43,7 @@ struct Profile final
     std::size_t events;
 };
 
+// RSS collection is fail-closed: unavailable or invalid OS measurements abort the benchmark.
 std::uint64_t peak_rss_bytes()
 {
 #ifdef _WIN32
