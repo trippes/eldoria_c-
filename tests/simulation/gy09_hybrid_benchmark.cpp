@@ -177,8 +177,14 @@ void run_profile(const Profile &profile, Report &report)
     ExecutionBudget budget{profile.name};
     struct BudgetScope final
     {
-        explicit BudgetScope(ExecutionBudget &value) { active_budget = &value; }
-        ~BudgetScope() { active_budget = nullptr; }
+        explicit BudgetScope(ExecutionBudget &value)
+        {
+            active_budget = &value;
+        }
+        ~BudgetScope()
+        {
+            active_budget = nullptr;
+        }
     } budget_scope{budget};
     budget.checkpoint();
 
