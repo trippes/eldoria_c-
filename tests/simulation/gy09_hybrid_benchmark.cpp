@@ -6,6 +6,7 @@
 #include "eldoria/simulation/regional_event_ledger.hpp"
 
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -16,6 +17,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -41,20 +43,34 @@ struct Profile final
     std::size_t events;
 };
 
-std::uint64_t peak_rss_bytes() noexcept
+std::uint64_t peak_rss_bytes()
 {
 #ifdef _WIN32
     PROCESS_MEMORY_COUNTERS_EX counters{};
-    if (GetProcessMemoryInfo(GetCurrentProcess(),
-                             reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&counters),
-                             sizeof(counters)))
-        return static_cast<std::uint64_t>(counters.PeakWorkingSetSize);
-    return 0;
+    if (!GetProcessMemoryInfo(GetCurrentProcess(),
+                              reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&counters),
+                              sizeof(counters)))
+        throw std::system_error{static_cast<int>(GetLastError()), std::system_category(),
+                                "GetProcessMemoryInfo failed"};
+    if (counters.PeakWorkingSetSize == 0)
+        throw std::runtime_error{"GetProcessMemoryInfo returned an invalid zero peak working set"};
+    return static_cast<std::uint64_t>(counters.PeakWorkingSetSize);
 #else
     rusage usage{};
-    if (getrusage(RUSAGE_SELF, &usage) == 0)
-        return static_cast<std::uint64_t>(usage.ru_maxrss) * 1024U;
-    return 0;
+    if (getrusage(RUSAGE_SELF, &usage) != 0)
+        throw std::system_error{errno, std::generic_category(), "getrusage(RUSAGE_SELF) failed"};
+    if (usage.ru_maxrss <= 0)
+        throw std::runtime_error{"getrusage returned an invalid zero or negative peak RSS"};
+
+    const auto peak = static_cast<std::uint64_t>(usage.ru_maxrss);
+#ifdef __APPLE__
+    constexpr std::uint64_t rss_unit_bytes = 1U;
+#else
+    constexpr std::uint64_t rss_unit_bytes = 1024U;
+#endif
+    if (peak > UINT64_MAX / rss_unit_bytes)
+        throw std::overflow_error{"Peak RSS byte conversion overflow"};
+    return peak * rss_unit_bytes;
 #endif
 }
 
@@ -120,16 +136,19 @@ struct Report final
         if (!output)
             throw std::runtime_error{"Cannot open GY-09 benchmark report"};
         output << "profile,scenario,milliseconds,peak_rss_bytes,serialized_bytes,"
-                  "region_count,event_count,catchup_days,ecology_hash,resource_hash\n";
+                  "region_count,event_count,catchup_days,ecology_hash,resource_hash\\n";
     }
     void row(const Profile &profile, std::string_view scenario, double milliseconds,
              std::uint64_t bytes, std::size_t regions, std::size_t events, std::uint64_t days,
              std::uint64_t ecology_hash, std::uint64_t resource_hash)
     {
-        output << profile.name << ',' << scenario << ',' << milliseconds << ',' << peak_rss_bytes()
-               << ',' << bytes << ',' << regions << ',' << events << ',' << days << ','
-               << ecology_hash << ',' << resource_hash << '\n';
+        const auto rss = peak_rss_bytes();
+        output << profile.name << ',' << scenario << ',' << milliseconds << ',' << rss << ','
+               << bytes << ',' << regions << ',' << events << ',' << days << ',' << ecology_hash
+               << ',' << resource_hash << '\\n';
         output.flush();
+        if (!output)
+            throw std::runtime_error{"Failed to write GY-09 benchmark report row"};
     }
 };
 
@@ -445,10 +464,10 @@ void run_profile(const Profile &profile, Report &report)
     report.row(profile, "event_queue_save_load", event_save_load_ms, event_snapshot_bytes,
                profile.regions, profile.events, 0, 0, 0);
 
-    if (peak_rss_bytes() > 4ULL * 1024ULL * 1024ULL * 1024ULL)
+    if (peak_rss_bytes() > memory_limit_bytes)
         throw std::runtime_error("GY-09 combined benchmark exceeded the 4 GiB peak RSS budget");
     std::cerr << "[GY-09 benchmark] completed " << profile.name
-              << " peak_rss_bytes=" << peak_rss_bytes() << '\n';
+              << " peak_rss_bytes=" << peak_rss_bytes() << '\\n';
 }
 } // namespace
 
@@ -472,18 +491,18 @@ int main(int argc, char **argv)
                 continue;
             selected_any = true;
             std::cerr << "[GY-09 benchmark] starting " << profile.name << " " << profile.columns
-                      << "x" << profile.rows << '\n';
+                      << "x" << profile.rows << '\\n';
             run_profile(profile, report);
         }
         if (!selected_any)
             throw std::runtime_error("No benchmark profile selected");
         std::cout << "GY-09 benchmark report: " << output << " peak RSS=" << peak_rss_bytes()
-                  << " bytes\n";
+                  << " bytes\\n";
         return 0;
     }
     catch (const std::exception &error)
     {
-        std::cerr << "GY-09 benchmark failed: " << error.what() << '\n';
+        std::cerr << "GY-09 benchmark failed: " << error.what() << '\\n';
         return 1;
     }
 }
