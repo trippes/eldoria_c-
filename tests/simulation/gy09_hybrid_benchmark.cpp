@@ -2,6 +2,10 @@
 #include "eldoria/generation/climate_config.hpp"
 #include "eldoria/generation/generation_context.hpp"
 #include "eldoria/resources/gy09_global_daily_barrier.hpp"
+#include "eldoria/resources/natural_resources_persistence.hpp"
+#include "eldoria/simulation/gy09_world_context.hpp"
+#include "eldoria/simulation/persistence/ecology_snapshot_participant.hpp"
+#include "eldoria/simulation/persistence/gy09_world_session.hpp"
 #include "eldoria/simulation/persistence/regional_lifecycle_participant.hpp"
 #include "eldoria/simulation/regional_event_ledger.hpp"
 
@@ -31,6 +35,8 @@
 using namespace eldoria;
 namespace resources = eldoria::resources;
 namespace simulation = eldoria::simulation;
+namespace persistence = eldoria::simulation::persistence;
+namespace world = eldoria::world;
 
 namespace
 {
@@ -210,9 +216,8 @@ void run_profile(const Profile &profile, Report &report)
 
     const auto gen = generation_config(profile);
     const auto mc = macro_config(profile);
-    generation::GenerationContext context{gen};
+    auto generation_context = std::make_shared<generation::GenerationContext>(gen);
 
-    generation::MacroGeography geography;
     const auto geography_ms =
         measure("macro_geography_generation",
                 [&]
@@ -220,24 +225,31 @@ void run_profile(const Profile &profile, Report &report)
                     auto result = generation::generate_macro_geography(gen, mc);
                     if (!result)
                         throw std::runtime_error(result.error().message);
-                    geography = std::move(result.value());
-                    auto stored = context.put_output("macro_geography", geography);
+                    auto stored = generation_context->put_output("macro_geography",
+                                                                  std::move(result.value()));
                     if (!stored)
                         throw std::runtime_error(stored.error().message);
                 });
+    auto geography_ref = generation_context->output<generation::MacroGeography>("macro_geography");
+    if (!geography_ref)
+        throw std::runtime_error(geography_ref.error().message);
+    const auto &geography = geography_ref.value().get();
+    std::shared_ptr<const generation::MacroGeography> geography_ptr{generation_context, &geography};
     report.row(profile, "macro_geography_generation", geography_ms, 0, profile.regions,
                profile.events, 0, 0, 0);
 
-    generation::ClimateBiomes climate;
+    std::shared_ptr<const generation::ClimateBiomes> climate_ptr;
     const auto climate_ms = measure("climate_biomes_generation",
                                     [&]
                                     {
                                         auto result = generation::generate_climate_biomes(
-                                            context, mc, generation::ClimateConfig{});
+                                            *generation_context, mc, generation::ClimateConfig{});
                                         if (!result)
                                             throw std::runtime_error(result.error().message);
-                                        climate = std::move(result.value());
+                                        climate_ptr = std::make_shared<const generation::ClimateBiomes>(
+                                            std::move(result.value()));
                                     });
+    const auto &climate = *climate_ptr;
     report.row(profile, "climate_biomes_generation", climate_ms, 0, profile.regions, profile.events,
                0, 0, 0);
 
@@ -252,12 +264,12 @@ void run_profile(const Profile &profile, Report &report)
         measure("natural_resource_generation",
                 [&]
                 {
-                    auto result = resource_stage.execute(context);
+                    auto result = resource_stage.execute(*generation_context);
                     if (!result)
                         throw std::runtime_error(result.error().message);
                 });
     auto resource_ref =
-        context.output<resources::NaturalResourceWorld>(resources::resource_generation_output_key);
+        generation_context->output<resources::NaturalResourceWorld>(resources::resource_generation_output_key);
     if (!resource_ref)
         throw std::runtime_error(resource_ref.error().message);
     const auto initial_resources = resource_ref.value().get();
@@ -265,9 +277,58 @@ void run_profile(const Profile &profile, Report &report)
                profile.events, 0, ecology::ecology_state_hash(ecology_state),
                initial_resources.canonical_hash);
 
-    const auto calendar_definition = standard_calendar();
-    const auto ticks_per_day = calendar_definition.ticks_per_day();
-    simulation::WorldCalendar calendar{calendar_definition, {}};
+    auto calendar_definition =
+        std::make_shared<const simulation::WorldDefinition>(standard_calendar());
+    const auto ticks_per_day = calendar_definition->calendar_definition().ticks_per_day();
+    simulation::WorldCalendar calendar{calendar_definition->calendar_definition(), {}};
+
+    auto geography_world = std::make_shared<const world::WorldDefinition>(gen.world_definition);
+    const auto world_bounds = geography_world->bounds;
+    const world::ContinentRecord continent{{1}, geography_world->id, world_bounds};
+    const world::GeographicRegionRecord region{{1}, continent.id, world_bounds};
+    std::size_t local_area_side = 1U;
+    while (local_area_side * local_area_side < profile.regions)
+        ++local_area_side;
+    if (local_area_side * local_area_side != profile.regions ||
+        profile.columns % local_area_side != 0U || profile.rows % local_area_side != 0U)
+        throw std::runtime_error("GY-09 benchmark region profile cannot form a regular LocalArea grid");
+    const auto local_area_width = profile.columns / static_cast<std::uint32_t>(local_area_side);
+    const auto local_area_height = profile.rows / static_cast<std::uint32_t>(local_area_side);
+    std::vector<simulation::LocalAreaWorldLink> local_area_links;
+    local_area_links.reserve(profile.regions);
+    for (std::size_t y = 0; y < local_area_side; ++y)
+    {
+        for (std::size_t x = 0; x < local_area_side; ++x)
+        {
+            const auto id = y * local_area_side + x + 1U;
+            const world::LocalAreaRecord local_area{
+                {id}, region.id,
+                {{static_cast<std::int32_t>(x * local_area_width),
+                  static_cast<std::int32_t>(y * local_area_height)},
+                 {static_cast<std::int32_t>((x + 1U) * local_area_width),
+                  static_cast<std::int32_t>((y + 1U) * local_area_height)}}};
+            local_area_links.push_back({geography_world->id, continent, region, local_area});
+        }
+    }
+    auto association = simulation::build_local_area_macro_association(
+        *geography_world, geography, std::move(local_area_links));
+    if (!association)
+        throw std::runtime_error(association.error().message);
+
+    simulation::Gy09WorldContextInput context_input;
+    context_input.geography_world = std::move(geography_world);
+    context_input.simulation_world = calendar_definition;
+    context_input.macro_geography = std::move(geography_ptr);
+    context_input.climate_biomes = std::move(climate_ptr);
+    context_input.species_catalog =
+        std::make_shared<const ecology::SpeciesCatalog>(catalog);
+    context_input.resource_catalog_hash = resources::resource_catalog_canonical_hash();
+    context_input.association =
+        std::make_shared<const simulation::LocalAreaMacroAssociation>(std::move(association.value()));
+    auto gy09_context_result = simulation::Gy09WorldContext::create(std::move(context_input));
+    if (!gy09_context_result)
+        throw std::runtime_error(gy09_context_result.error().message);
+    const auto gy09_context = gy09_context_result.value();
 
     for (const std::uint64_t days : {1ULL, 30ULL, 360ULL})
     {
@@ -408,7 +469,7 @@ void run_profile(const Profile &profile, Report &report)
     report.row(profile, "deactivation_reactivation_long_catchup", reactivation_ms, 0, 1,
                profile.events, 360, 0, 0);
 
-    simulation::RegionalEventLedger ledger{world::WorldId{7}, profile.events};
+    auto ledger = std::make_shared<simulation::RegionalEventLedger>(world::WorldId{7}, profile.events);
     const auto enqueue_ms =
         measure("event_enqueue_density",
                 [&]
@@ -432,7 +493,7 @@ void run_profile(const Profile &profile, Report &report)
                                                : simulation::RegionalEventImportance::important;
                         event.deterministic_sequence = i;
                         event.payload.assign(32U, std::byte{0x2A});
-                        auto result = ledger.enqueue(std::move(event));
+                        auto result = ledger->enqueue(std::move(event));
                         if (!result)
                             throw std::runtime_error(result.error().message);
                     }
@@ -445,25 +506,129 @@ void run_profile(const Profile &profile, Report &report)
         measure("event_queue_save_load",
                 [&]
                 {
-                    auto pending = ledger.pending_events();
+                    auto pending = ledger->pending_events();
                     if (pending.size() != profile.events)
                         throw std::runtime_error("Event queue lost a pending event");
                     if (!pending.empty())
                     {
-                        auto receipt = ledger.record_receipt(
+                        auto receipt = ledger->record_receipt(
                             {pending.front().id, pending.front().consumer_system_id,
                              pending.front().world_tick + 1U, 0xE109ULL});
                         if (!receipt)
                             throw std::runtime_error(receipt.error().message);
                     }
-                    const auto bytes = ledger.serialize();
+                    const auto bytes = ledger->serialize();
                     event_snapshot_bytes = bytes.size();
                     auto restored = simulation::RegionalEventLedger::deserialize(bytes);
-                    if (restored.canonical_hash() != ledger.canonical_hash())
+                    if (restored.canonical_hash() != ledger->canonical_hash())
                         throw std::runtime_error("Durable event receipt snapshot parity mismatch");
                 });
     report.row(profile, "event_queue_save_load", event_save_load_ms, event_snapshot_bytes,
                profile.regions, profile.events, 0, 0, 0);
+
+    std::uint64_t combined_save_bytes = 0;
+    const auto combined_save_load_ms =
+        measure("combined_world_session_save_load",
+                [&]
+                {
+                    persistence::SaveGame initial_save;
+                    const auto &calendar = calendar_definition->calendar_definition();
+                    initial_save.calendar_definition_id = calendar.id;
+                    initial_save.calendar_definition_version = calendar.version;
+                    initial_save.world_tick = 0;
+                    initial_save.calendar_year = 2500;
+                    initial_save.month = 3;
+                    initial_save.day = 4;
+
+                    auto session = persistence::WorldSession::restore(
+                        calendar_definition, initial_save, {}, {});
+
+                    auto add_participant = [&](std::unique_ptr<persistence::SnapshotParticipant> p)
+                    {
+                        auto added = session->register_snapshot_participant(std::move(p));
+                        if (!added)
+                            throw std::runtime_error(added.error().message);
+                    };
+
+                    add_participant(std::make_unique<persistence::RegionalLifecycleSnapshotParticipant>(
+                        mixed_lod));
+                    add_participant(
+                        std::make_unique<simulation::RegionalEventLedgerParticipant>(ledger));
+
+                    auto ecology_participants =
+                        persistence::create_ecology_snapshot_participants(catalog, ecology_state);
+                    for (auto &participant : ecology_participants)
+                        add_participant(std::move(participant));
+
+                    auto resource_participants =
+                        resources::create_natural_resource_snapshot_participants(initial_resources);
+                    for (auto &participant : resource_participants)
+                        add_participant(std::move(participant));
+
+                    persistence::SnapshotParticipantRegistry base_registry;
+                    persistence::register_ecology_snapshot_factories(base_registry);
+                    resources::register_natural_resource_snapshot_factories(base_registry);
+                    const auto validation_registry =
+                        persistence::Gy09WorldSession::participant_registry(gy09_context, base_registry);
+
+                    persistence::Gy09WorldSessionSlot slot;
+                    auto composed = slot.set(std::move(session), gy09_context);
+                    if (!composed)
+                        throw std::runtime_error(composed.error().message);
+                    const auto before = slot.get()->snapshot();
+
+                    const auto save_path = std::filesystem::temp_directory_path() /
+                                            (std::string{"eldoria-gy09-combined-"} + profile.name +
+                                             ".save");
+                    std::error_code file_error;
+                    std::filesystem::remove(save_path, file_error);
+                    slot.save(save_path);
+                    combined_save_bytes = std::filesystem::file_size(save_path);
+
+                    slot.load(save_path, gy09_context, {}, {}, nullptr, base_registry);
+                    const auto after = slot.get()->snapshot();
+                    if (after.world_tick != before.world_tick ||
+                        after.participants.size() != before.participants.size())
+                        throw std::runtime_error("Combined WorldSession snapshot identity/count mismatch");
+
+                    const auto restored_participants = validation_registry.restore(after.participants);
+                    const auto restored_ecology =
+                        persistence::assemble_ecology_snapshot(restored_participants);
+                    if (ecology::ecology_state_hash(restored_ecology.state) !=
+                            ecology::ecology_state_hash(ecology_state) ||
+                        ecology::species_catalog_hash(restored_ecology.species_catalog) !=
+                            ecology::species_catalog_hash(catalog))
+                        throw std::runtime_error("Combined SaveGame ecology restore parity mismatch");
+
+                    auto restored_resources =
+                        resources::assemble_natural_resource_snapshot(restored_participants);
+                    if (!restored_resources ||
+                        restored_resources.value().canonical_hash != initial_resources.canonical_hash)
+                        throw std::runtime_error("Combined SaveGame resource restore parity mismatch");
+
+                    const persistence::RegionalLifecycleSnapshotParticipant *restored_lifecycle = nullptr;
+                    const simulation::RegionalEventLedgerParticipant *restored_ledger = nullptr;
+                    for (const auto &participant : restored_participants.active)
+                    {
+                        if (const auto *lifecycle =
+                                dynamic_cast<const persistence::RegionalLifecycleSnapshotParticipant *>(
+                                    participant.get()))
+                            restored_lifecycle = lifecycle;
+                        if (const auto *events =
+                                dynamic_cast<const simulation::RegionalEventLedgerParticipant *>(
+                                    participant.get()))
+                            restored_ledger = events;
+                    }
+                    if (restored_lifecycle == nullptr || restored_ledger == nullptr ||
+                        restored_lifecycle->manager().canonical_hash() != mixed_lod.canonical_hash() ||
+                        restored_ledger->ledger()->canonical_hash() != ledger->canonical_hash())
+                        throw std::runtime_error("Combined SaveGame GY-09 lifecycle/event restore parity mismatch");
+
+                    std::filesystem::remove(save_path, file_error);
+                });
+    report.row(profile, "combined_world_session_save_load", combined_save_load_ms,
+               combined_save_bytes, profile.regions, profile.events, 0,
+               ecology::ecology_state_hash(ecology_state), initial_resources.canonical_hash);
 
     if (peak_rss_bytes() > memory_limit_bytes)
         throw std::runtime_error("GY-09 combined benchmark exceeded the 4 GiB peak RSS budget");
