@@ -94,7 +94,7 @@ struct ExecutionBudget final
             throw std::runtime_error{"GY-09 profile time budget exhausted: " + profile_name};
         scenario_deadline = std::min(profile_deadline, now + scenario_timeout);
         std::cerr << "[GY-09 benchmark] " << profile_name << '/' << scenario
-                  << " started (scenario limit 90s)\\n";
+                  << " started (scenario limit 90s)\n";
     }
 
     void checkpoint() const
@@ -124,7 +124,7 @@ template <typename Callback> double measure(std::string_view scenario, Callback 
     active_budget->checkpoint();
     const auto elapsed =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    std::cerr << "[GY-09 benchmark] " << scenario << " completed in " << elapsed << " ms\\n";
+    std::cerr << "[GY-09 benchmark] " << scenario << " completed in " << elapsed << " ms\n";
     return elapsed;
 }
 
@@ -136,7 +136,7 @@ struct Report final
         if (!output)
             throw std::runtime_error{"Cannot open GY-09 benchmark report"};
         output << "profile,scenario,milliseconds,peak_rss_bytes,serialized_bytes,"
-                  "region_count,event_count,catchup_days,ecology_hash,resource_hash\\n";
+                  "region_count,event_count,catchup_days,ecology_hash,resource_hash\n";
     }
     void row(const Profile &profile, std::string_view scenario, double milliseconds,
              std::uint64_t bytes, std::size_t regions, std::size_t events, std::uint64_t days,
@@ -145,7 +145,7 @@ struct Report final
         const auto rss = peak_rss_bytes();
         output << profile.name << ',' << scenario << ',' << milliseconds << ',' << rss << ','
                << bytes << ',' << regions << ',' << events << ',' << days << ',' << ecology_hash
-               << ',' << resource_hash << '\\n';
+               << ',' << resource_hash << '\n';
         output.flush();
         if (!output)
             throw std::runtime_error{"Failed to write GY-09 benchmark report row"};
@@ -467,7 +467,7 @@ void run_profile(const Profile &profile, Report &report)
     if (peak_rss_bytes() > memory_limit_bytes)
         throw std::runtime_error("GY-09 combined benchmark exceeded the 4 GiB peak RSS budget");
     std::cerr << "[GY-09 benchmark] completed " << profile.name
-              << " peak_rss_bytes=" << peak_rss_bytes() << '\\n';
+              << " peak_rss_bytes=" << peak_rss_bytes() << '\n';
 }
 } // namespace
 
@@ -491,18 +491,18 @@ int main(int argc, char **argv)
                 continue;
             selected_any = true;
             std::cerr << "[GY-09 benchmark] starting " << profile.name << " " << profile.columns
-                      << "x" << profile.rows << '\\n';
+                      << "x" << profile.rows << '\n';
             run_profile(profile, report);
         }
         if (!selected_any)
             throw std::runtime_error("No benchmark profile selected");
         std::cout << "GY-09 benchmark report: " << output << " peak RSS=" << peak_rss_bytes()
-                  << " bytes\\n";
+                  << " bytes\n";
         return 0;
     }
     catch (const std::exception &error)
     {
-        std::cerr << "GY-09 benchmark failed: " << error.what() << '\\n';
+        std::cerr << "GY-09 benchmark failed: " << error.what() << '\n';
         return 1;
     }
 }
