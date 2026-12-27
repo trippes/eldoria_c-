@@ -529,8 +529,7 @@ void run_profile(const Profile &profile, Report &report)
     report.row(profile, "event_queue_save_load", event_save_load_ms, event_snapshot_bytes,
                profile.regions, profile.events, 0, 0, 0);
 
-    // Combined persistence coverage: lifecycle, event receipts, ecology, and resources share one
-    // SaveGame round-trip.
+    // One SaveGame round-trip covers durable GY-09 state and verifies canonical restore parity.
     std::uint64_t combined_save_bytes = 0;
     const auto combined_save_load_ms = measure(
         "combined_world_session_save_load",
